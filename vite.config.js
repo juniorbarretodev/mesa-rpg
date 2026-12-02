@@ -8,7 +8,8 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         lobby: resolve(__dirname, 'lobby.html'),
         master: resolve(__dirname, 'master.html'),
-        player: resolve(__dirname, 'player.html')
+        player: resolve(__dirname, 'player.html'),
+        profile: resolve(__dirname, 'profile.html')
       }
     }
   }

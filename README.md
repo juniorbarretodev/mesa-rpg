@@ -1,0 +1,92 @@
+# 🎲 Mesa RPG — Mesa Virtual de RPG Online
+
+Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** controla o mapa, os NPCs e o combate, e os **jogadores** acompanham tudo pelo navegador, com ficha de personagem, chat e rolagem de dados sincronizados.
+
+## ✨ Funcionalidades
+
+- **Contas e perfil**: cadastro com apelido e senha, avatar e perfil global.
+- **Salas com código**: o mestre cria uma sala e compartilha um código de 5 caracteres com os jogadores.
+- **Painel do mestre**
+  - Carregar mapa, desenhar sobre ele e posicionar tokens (aliados, inimigos, NPCs) arrastando com o mouse.
+  - Ver e ajustar em tempo real o HP das fichas dos jogadores.
+  - Adicionar NPCs (hostil, neutro ou amigável) a partir de modelos prontos.
+- **Painel do jogador**: ficha com atributos, habilidades, grimório e itens.
+- **Sistema de combate**
+  - Fase de iniciativa (NPCs rolam automaticamente, jogadores rolam 1d20 + modificador).
+  - Ordem de turnos com rodadas, que o mestre pode reordenar arrastando.
+  - Detecção de habilidades pelo chat (ex.: escrever "lanço bola de fogo" dispara a habilidade correspondente), com cálculo e aplicação de dano.
+- **Chat e dados em tempo real**, com histórico de rolagens.
+- **Efeitos sonoros** para dados, ataques, magias e eventos de batalha.
+
+## 🛠️ Tecnologias
+
+| Camada | Tecnologia |
+| --- | --- |
+| Front-end | HTML, CSS e JavaScript (ES Modules), sem framework |
+| Build | [Vite](https://vitejs.dev/) (multi-página) |
+| Autenticação | Firebase Authentication |
+| Dados persistentes (salas, fichas, perfis) | Cloud Firestore |
+| Sincronização em tempo real (chat, mapa, combate, presença) | Firebase Realtime Database |
+
+## 📁 Estrutura
+
+```
+├── index.html          # Login e cadastro
+├── lobby.html          # Sala de espera
+├── master.html         # Painel do mestre
+├── player.html         # Painel do jogador
+├── profile.html        # Edição de perfil
+├── js/
+│   ├── firebase.js     # Inicialização do Firebase (lê variáveis do .env)
+│   ├── auth.js         # Login, cadastro e perfil
+│   ├── room.js         # Criação/entrada em salas e presença
+│   ├── chat.js         # Chat e envio de rolagens
+│   ├── battle.js       # Iniciativa, turnos e resolução de ações
+│   ├── map.js          # Mapa, desenho e tokens
+│   ├── master.js       # Ferramentas do mestre
+│   ├── sheet.js        # Ficha de personagem
+│   ├── dice.js         # Rolagem de dados
+│   ├── sounds.js       # Efeitos sonoros
+│   └── utils.js        # Escape de HTML / renderização segura
+├── css/                # Estilos por módulo
+├── public/sounds/      # Arquivos de áudio
+└── firebase/           # Regras de segurança (Firestore, Realtime DB, Storage)
+```
+
+## 🚀 Como rodar localmente
+
+**Pré-requisitos:** Node.js 18+ e um projeto no [Firebase Console](https://console.firebase.google.com/) com Authentication (e-mail/senha), Firestore e Realtime Database ativados.
+
+```bash
+# 1. Instale as dependências
+npm install
+
+# 2. Configure as credenciais do Firebase
+cp .env.example .env
+# edite o .env com os dados do seu projeto
+
+# 3. Rode o servidor de desenvolvimento
+npm run dev
+```
+
+Para gerar a versão de produção: `npm run build` (saída em `dist/`).
+
+### Regras de segurança
+
+Publique as regras da pasta `firebase/` no seu projeto (pelo Console ou pela Firebase CLI):
+
+- `firestore.rules`: perfis, salas e fichas
+- `database.rules.json`: chat, mapa, presença e estado de batalha
+- `storage.rules`: uploads de avatares e mapas
+
+## 🔒 Segurança
+
+- Todo conteúdo enviado por usuários (mensagens, apelidos, nomes de tokens) é escapado antes de ser renderizado, para evitar XSS.
+- As regras do Realtime Database limitam a escrita de cada caminho: só o mestre altera o mapa, cada jogador escreve apenas a própria presença e mensagens de chat não podem ser editadas depois de enviadas.
+
+## 🗺️ Próximos passos
+
+- [ ] Testes automatizados para a lógica de dados e iniciativa
+- [ ] Separar o JavaScript embutido nos HTML em módulos
+- [ ] Layout responsivo para celular
+- [ ] Deploy com Firebase Hosting a partir de `dist/`
