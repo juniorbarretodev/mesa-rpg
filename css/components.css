@@ -236,6 +236,7 @@
 .text-muted { color: var(--color-text-muted); }
 .text-gold { color: var(--color-accent-gold); }
 .text-red { color: var(--color-accent-red); }
+.text-purple { color: #a855f7; }
 .text-green { color: var(--color-accent-green); }
 
 .mt-sm { margin-top: 0.5rem; }

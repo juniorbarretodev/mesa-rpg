@@ -7,6 +7,7 @@ import { MapSystem } from './map.js';
 import { DiceSystem } from './dice.js';
 import { SoundManager } from './sounds.js';
 import { ChatSystem, BATTLE_PHASES } from './chat.js';
+import { escapeHtml } from './utils.js';
 
 export const BattleSystem = {
   battleState: null,
@@ -207,7 +208,7 @@ export const BattleSystem = {
     const npcOrder = initiativeOrder.filter(e => e.type === 'npc');
     for (const npc of npcOrder) {
       await ChatSystem.sendMessage(
-        `<span style="color:#ef4444;font-weight:bold;">${npc.name}</span> <span style="color:#ef4444;">rolou iniciativa: 🎲 <span style="font-size:1.2rem;font-weight:bold;">${npc.roll}</span> (Mod ${npc.dexMod >= 0 ? '+' : ''}${npc.dexMod}) → <span style="font-size:1.2rem;font-weight:bold;">${npc.total}</span></span>`,
+        `🔴 **${npc.name}** rolou iniciativa: 🎲 **${npc.roll}** (Mod ${npc.dexMod >= 0 ? '+' : ''}${npc.dexMod}) → **${npc.total}**`,
         'initiative'
       );
     }
@@ -355,7 +356,7 @@ export const BattleSystem = {
       // Send initiative result to chat in purple
       const nick = AuthSystem.currentNick || AuthSystem.currentUser?.displayName || 'Jogador';
       await ChatSystem.sendMessage(
-        `<span style="color:#a855f7;font-weight:bold;">${nick}</span> <span style="color:#a855f7;">rolou iniciativa: 🎲 <span style="font-size:1.2rem;font-weight:bold;">${rollVal}</span> (Mod ${mod >= 0 ? '+' : ''}${mod}) → <span style="font-size:1.2rem;font-weight:bold;">${total}</span></span>`,
+        `**${nick}** rolou iniciativa: 🎲 **${rollVal}** (Mod ${mod >= 0 ? '+' : ''}${mod}) → **${total}**`,
         'initiative'
       );
 
@@ -701,7 +702,7 @@ export const BattleSystem = {
             ${pos}
           </span>
           <span style="flex:1;color:#e8d8b0;font-size:0.8rem;font-family:'Cinzel',serif;">
-            ${typeLabel} ${p.name}
+            ${typeLabel} ${escapeHtml(p.name)}
           </span>
           <span style="color:#a08050;font-size:0.7rem;font-family:monospace;">
             ${roll} ${modStr} = ${total}
@@ -829,7 +830,7 @@ export const BattleSystem = {
                 border-radius:50%;font-size:0.65rem;font-weight:bold;
                 ${isFirst ? 'background:#c9a84c;color:#1a1208;' : 'background:#333;color:#888;'}">${pos}</span>
               <span style="flex:1;color:#e8d8b0;font-size:0.75rem;font-family:'Cinzel',serif;">
-                ${typeLabel} ${p.name} ${p.id === myId ? '(você)' : ''}
+                ${typeLabel} ${escapeHtml(p.name)} ${p.id === myId ? '(você)' : ''}
                 ${isCurrent && isMyTurn ? '<span style="color:#22c55e;font-weight:bold;"> — SUA VEZ!</span>' : ''}
               </span>
               <span style="color:#a08050;font-size:0.65rem;font-family:monospace;">${roll} ${modStr} = ${total}</span>
@@ -954,7 +955,7 @@ export const BattleSystem = {
         return `
         <div style="display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:4px;background:#0a0705;border-radius:6px;
           border-left:3px solid ${p.roll !== null ? '#22c55e' : '#666'};">
-          <span style="flex:1;color:#e8d8b0;">${p.name}</span>
+          <span style="flex:1;color:#e8d8b0;">${escapeHtml(p.name)}</span>
           <span style="color:#8a6a1a;font-size:0.75rem;">${modLabel}</span>
           <span style="color:#e8c97a;font-family:monospace;min-width:50px;text-align:right;">
             ${p.roll !== null ? `🎲 ${p.roll} ${modLabel.includes('+') ? '+' : ''}→ <strong style="color:#22c55e;font-size:1.1rem;">${p.total}</strong>` : '<em style="color:#666;">Aguardando...</em>'}

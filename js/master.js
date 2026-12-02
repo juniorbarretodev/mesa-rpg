@@ -6,6 +6,7 @@ import { RoomSystem } from './room.js';
 import { MapSystem, TokenTypes } from './map.js';
 import { BattleSystem } from './battle.js';
 import { SoundManager } from './sounds.js';
+import { escapeHtml, safeImageUrl } from './utils.js';
 
 export const MasterSystem = {
   playerSheets: {},
@@ -78,8 +79,8 @@ export const MasterSystem = {
     container.innerHTML = sheets.map(sheet => {
       const hpPct = Math.max(0, Math.min(100, ((sheet.hp || 0) / (sheet.hpMax || 20)) * 100));
       const avatarContent = sheet.avatarUrl
-        ? `<img src="${sheet.avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
-        : `<span style="font-size:1.2rem;">${sheet.name?.[0]?.toUpperCase() || '?'}</span>`;
+        ? `<img src="${safeImageUrl(sheet.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
+        : `<span style="font-size:1.2rem;">${escapeHtml(sheet.name?.[0]?.toUpperCase() || '?')}</span>`;
 
       return `
         <div class="master-sheet-card" data-player-id="${sheet.id}" draggable="true" ondragstart="MasterSystem.onPlayerCardDragStart(event, '${sheet.id}')">
@@ -89,10 +90,10 @@ export const MasterSystem = {
             </div>
             <div style="flex:1;min-width:0;">
               <div style="font-family:'Cinzel',serif;font-size:0.75rem;color:#e8c97a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                ${sheet.name || 'Sem nome'}
+                ${escapeHtml(sheet.name || 'Sem nome')}
               </div>
               <div style="font-size:0.65rem;color:#a08050;">
-                ${sheet.class || 'Aventureiro'} Nv.${sheet.level || 1}
+                ${escapeHtml(sheet.class || 'Aventureiro')} Nv.${sheet.level || 1}
               </div>
             </div>
           </div>

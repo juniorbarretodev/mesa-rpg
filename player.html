@@ -609,6 +609,7 @@
     import { collection, onSnapshot } from "firebase/firestore";
     import { ref as dbRef, onValue as onRtdbValue, set } from "firebase/database";
     import { db, rtdb } from './js/firebase.js';
+    import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
     import { AuthSystem } from './js/auth.js';
     import { RoomSystem } from './js/room.js';
     import { ChatSystem } from './js/chat.js';
@@ -856,7 +857,7 @@
       if (avatarEl) {
         if (sheet.avatarUrl) {
           avatarEl.textContent = '';
-          avatarEl.innerHTML = `<img src="${sheet.avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+          avatarEl.innerHTML = `<img src="${safeImageUrl(sheet.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
         } else {
           avatarEl.textContent = sheet.name?.[0]?.toUpperCase() || '?';
         }
@@ -878,7 +879,7 @@
 
       const generalTab = document.getElementById('generalTab');
       const avatarContent = sheet.avatarUrl
-        ? `<img src="${sheet.avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
+        ? `<img src="${safeImageUrl(sheet.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
         : (sheet.name?.[0]?.toUpperCase() || '?');
       generalTab.innerHTML = `
         <div style="display: flex; gap: 1rem; align-items: center;">
@@ -969,18 +970,18 @@
         const time = new Date(m.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
         if (m.type === 'roll') {
-          return `<div class="message"><span class="message-sender">${m.senderNick}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div class="message-roll">🎲 ${m.text}</div></div>`;
+          return `<div class="message"><span class="message-sender">${escapeHtml(m.senderNick)}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div class="message-roll">🎲 ${formatChatText(m.text)}</div></div>`;
         }
         if (m.type === 'system') {
-          return `<div class="message message-system"><span class="text-muted" style="font-size: 0.75rem;">${time}</span> ${m.text}</div>`;
+          return `<div class="message message-system"><span class="text-muted" style="font-size: 0.75rem;">${time}</span> ${formatChatText(m.text)}</div>`;
         }
         if (m.type === 'battle') {
-          return `<div class="message message-battle"><span class="message-sender">${m.senderNick}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div>${m.text}</div></div>`;
+          return `<div class="message message-battle"><span class="message-sender">${escapeHtml(m.senderNick)}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div>${formatChatText(m.text)}</div></div>`;
         }
         if (m.type === 'initiative') {
-          return `<div class="message"><span class="text-muted" style="font-size: 0.75rem;">${time}</span> ${m.text}</div>`;
+          return `<div class="message text-purple"><span class="text-muted" style="font-size: 0.75rem;">${time}</span> ${formatChatText(m.text)}</div>`;
         }
-        return `<div class="message"><span class="message-sender">${m.senderNick}:</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div>${m.text}</div></div>`;
+        return `<div class="message"><span class="message-sender">${escapeHtml(m.senderNick)}:</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div>${formatChatText(m.text)}</div></div>`;
       }).join('');
       container.scrollTop = container.scrollHeight;
     }
@@ -1014,7 +1015,7 @@
         const tokenEl = document.createElement('div');
         tokenEl.className = `map-token ${token.type}${!token.visible ? ' hidden' : ''}`;
         tokenEl.style.cssText = `left: ${token.x}px; top: ${token.y}px; border-color: ${token.color};`;
-        tokenEl.innerHTML = `<span>${token.name?.charAt(0).toUpperCase() || '?'}</span><div class="token-name">${token.name}</div>`;
+        tokenEl.innerHTML = `<span>${escapeHtml(token.name?.charAt(0).toUpperCase() || '?')}</span><div class="token-name">${escapeHtml(token.name)}</div>`;
         tokensLayer.appendChild(tokenEl);
       });
     }

@@ -556,6 +556,7 @@
     import { ref, onValue, update, set } from "firebase/database";
     import { rtdb } from './js/firebase.js';
     import { AuthSystem } from './js/auth.js';
+    import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
     import { RoomSystem } from './js/room.js';
     import { ChatSystem } from './js/chat.js';
     import { MasterSystem } from './js/master.js';
@@ -646,8 +647,8 @@
       const container = document.getElementById('playersList');
       container.innerHTML = players.map(p => `
         <div class="player-item">
-          <div class="player-avatar">${p.nick?.[0]?.toUpperCase() || '?'}</div>
-          <span class="player-name">${p.nick}</span>
+          <div class="player-avatar">${escapeHtml(p.nick?.[0]?.toUpperCase() || '?')}</div>
+          <span class="player-name">${escapeHtml(p.nick)}</span>
           <span class="player-status ${!p.online ? 'offline' : ''}">${p.online ? 'Online' : 'Offline'}</span>
         </div>
       `).join('');
@@ -660,9 +661,9 @@
         const typeClass = m.type === 'roll' ? 'text-gold' : m.type === 'action' ? 'text-green' : m.type === 'battle' ? 'text-red' : m.type === 'initiative' ? 'text-purple' : m.type === 'system' ? 'text-purple' : '';
         
         if (m.type === 'roll') {
-          return `<div class="message"><span class="message-sender">${m.senderNick}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div class="message-roll">🎲 ${m.text}</div></div>`;
+          return `<div class="message"><span class="message-sender">${escapeHtml(m.senderNick)}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div class="message-roll">🎲 ${formatChatText(m.text)}</div></div>`;
         }
-        return `<div class="message ${typeClass}"><span class="message-sender">${m.senderNick}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div>${m.text}</div></div>`;
+        return `<div class="message ${typeClass}"><span class="message-sender">${escapeHtml(m.senderNick)}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div>${formatChatText(m.text)}</div></div>`;
       }).join('');
       container.scrollTop = container.scrollHeight;
     }
@@ -671,8 +672,8 @@
       const container = document.getElementById('rollHistory');
       container.innerHTML = rolls.slice(-10).reverse().map(r => `
         <div class="mb-sm" style="padding: 0.5rem; background: var(--color-bg-secondary); border-radius: var(--radius-sm);">
-          <strong>${r.rolledBy}</strong> <span class="text-gold">${r.dice}</span> = ${r.total}
-          ${r.context ? `<div class="text-muted" style="font-size: 0.8rem;">${r.context}</div>` : ''}
+          <strong>${escapeHtml(r.rolledBy)}</strong> <span class="text-gold">${escapeHtml(r.dice)}</span> = ${r.total}
+          ${r.context ? `<div class="text-muted" style="font-size: 0.8rem;">${escapeHtml(r.context)}</div>` : ''}
         </div>
       `).join('') || '<p class="text-muted" style="font-size: 0.85rem;">Nenhuma rolagem ainda</p>';
     }
@@ -689,9 +690,9 @@
           padding: 0.5rem;
           background: var(--color-bg-secondary);
           border-radius: var(--radius-sm);
-          border-left: 3px solid ${t.color};
+          border-left: 3px solid ${escapeHtml(t.color)};
         ">
-          <span>${t.name}</span>
+          <span>${escapeHtml(t.name)}</span>
           ${t.hpMax > 0 ? `<span class="text-muted" style="font-size: 0.8rem;">${t.hp}/${t.hpMax} HP</span>` : ''}
         </div>
       `).join('') || '<p class="text-muted" style="font-size: 0.85rem;">Nenhum token</p>';

@@ -109,6 +109,7 @@
 
   <script type="module">
     import { AuthSystem } from './js/auth.js';
+    import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
     import { RoomSystem } from './js/room.js';
     import { ChatSystem } from './js/chat.js';
     import { DiceSystem } from './js/dice.js';
@@ -159,7 +160,7 @@
         if (profile) {
           document.getElementById('yourNick').textContent = profile.nick || AuthSystem.currentNick;
           if (profile.avatarUrl) {
-            document.getElementById('yourAvatar').innerHTML = `<img src="${profile.avatarUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+            document.getElementById('yourAvatar').innerHTML = `<img src="${safeImageUrl(profile.avatarUrl)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
           } else {
             document.getElementById('yourAvatar').textContent = (profile.nick || AuthSystem.currentNick)?.[0].toUpperCase();
           }
@@ -209,13 +210,13 @@
 
       container.innerHTML = players.map(p => {
         const avatarContent = p.avatarUrl 
-          ? `<img src="${p.avatarUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`
-          : p.nick?.[0]?.toUpperCase() || '?';
+          ? `<img src="${safeImageUrl(p.avatarUrl)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`
+          : escapeHtml(p.nick?.[0]?.toUpperCase() || '?');
           
         return `
           <div class="player-item">
             <div class="player-avatar">${avatarContent}</div>
-            <span class="player-name">${p.nick}</span>
+            <span class="player-name">${escapeHtml(p.nick)}</span>
             <span class="player-status ${p.role === 'master' ? 'master' : ''} ${!p.online ? 'offline' : ''}">${p.role === 'master' ? 'Mestre' : p.online ? 'Online' : 'Offline'}</span>
           </div>
         `;
@@ -233,7 +234,7 @@
       container.innerHTML = messages.map(m => {
         const time = new Date(m.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         const typeClass = m.type === 'action' ? 'text-green' : m.type === 'roll' ? 'text-gold' : '';
-        return `<div class="mb-sm"><strong class="${typeClass}">${m.senderNick}</strong> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><br>${m.text}</div>`;
+        return `<div class="mb-sm"><strong class="${typeClass}">${escapeHtml(m.senderNick)}</strong> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><br>${formatChatText(m.text)}</div>`;
       }).join('');
       
       container.scrollTop = container.scrollHeight;
