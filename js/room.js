@@ -54,9 +54,7 @@ export const RoomSystem = {
 
     await setDoc(doc(db, 'rooms', code), roomData);
 
-    await set(ref(rtdb, `rooms/${code}`), {
-      masterId: user.uid
-    });
+    await set(ref(rtdb, `rooms/${code}/masterId`), user.uid);
 
     await set(ref(rtdb, `rooms/${code}/presence/${user.uid}`), {
       online: true,
