@@ -1,0 +1,326 @@
+/* ==========================================================
+   Tema pixel art — usa as peças do kit (public/img/ui) para que
+   botões, painéis e barras combinem com as ilustrações.
+   Carregado depois dos <style> internos de cada página.
+   ========================================================== */
+
+/* ---------- Tipografia ---------- */
+body {
+  font-family: var(--font-ui);
+  letter-spacing: 0.01em;
+}
+
+/* Texto corrido continua numa fonte legível */
+.chat-messages,
+.message,
+.input,
+input,
+textarea,
+select,
+.text-body {
+  font-family: var(--font-text);
+}
+
+.panel-title,
+.card-header {
+  font-family: var(--font-heading);
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Botões (9-slice: cantos de 8px) ---------- */
+.btn {
+  --btn-skin: secondary;
+  position: relative;
+  border-style: solid;
+  border-width: 8px;
+  border-color: transparent;
+  border-image: url('/img/ui/buttons/secondary-normal.png') 8 fill / 8px stretch;
+  border-radius: 0;
+  background: none;
+  padding: 0.15rem 0.6rem;
+  min-height: 32px;
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: 0.95rem;
+  line-height: 1.1;
+  color: var(--color-text-primary);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  image-rendering: pixelated;
+  transition: none;
+  box-shadow: none;
+}
+
+.btn:hover { border-image-source: url('/img/ui/buttons/secondary-hover.png'); background: none; box-shadow: none; }
+.btn:active { border-image-source: url('/img/ui/buttons/secondary-pressed.png'); transform: translateY(1px); }
+
+.btn-primary { border-image-source: url('/img/ui/buttons/primary-normal.png'); color: #fff6dc; }
+.btn-primary:hover { border-image-source: url('/img/ui/buttons/primary-hover.png'); }
+.btn-primary:active { border-image-source: url('/img/ui/buttons/primary-pressed.png'); }
+
+.btn-secondary { border-image-source: url('/img/ui/buttons/secondary-normal.png'); }
+.btn-secondary:hover { border-image-source: url('/img/ui/buttons/secondary-hover.png'); }
+.btn-secondary:active { border-image-source: url('/img/ui/buttons/secondary-pressed.png'); }
+
+.btn-danger { border-image-source: url('/img/ui/buttons/danger-normal.png'); color: #fff0f0; }
+.btn-danger:hover { border-image-source: url('/img/ui/buttons/danger-hover.png'); }
+.btn-danger:active { border-image-source: url('/img/ui/buttons/danger-pressed.png'); }
+
+.btn-success { border-image-source: url('/img/ui/buttons/success-normal.png'); color: #f0fff0; }
+.btn-success:hover { border-image-source: url('/img/ui/buttons/success-hover.png'); }
+.btn-success:active { border-image-source: url('/img/ui/buttons/success-pressed.png'); }
+
+.btn-warning { border-image-source: url('/img/ui/buttons/warning-normal.png'); color: #fff6dc; }
+.btn-warning:hover { border-image-source: url('/img/ui/buttons/warning-hover.png'); }
+.btn-warning:active { border-image-source: url('/img/ui/buttons/warning-pressed.png'); }
+
+.btn:disabled,
+.btn[disabled] {
+  border-image-source: url('/img/ui/buttons/secondary-disabled.png');
+  color: var(--color-text-muted);
+  opacity: 1;
+  transform: none;
+}
+
+.btn-sm {
+  padding: 0 0.45rem;
+  min-height: 30px;
+  font-size: 0.85rem;
+}
+
+.btn-lg {
+  padding: 0.35rem 1.25rem;
+  font-size: 1.1rem;
+}
+
+/* Botões pequenos de ajuste (+1, -5…): moldura de 2px em vez do 9-slice */
+.btn-xs {
+  border-width: 2px;
+  border-image: none;
+  border-style: solid;
+  border-color: #0d0c1c;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.12);
+  min-height: 0;
+  min-width: 22px;
+  padding: 1px 5px;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  background: var(--color-bg-tertiary);
+}
+.btn-xs:hover { border-image: none; filter: brightness(1.15); background: var(--color-bg-tertiary); }
+.btn-xs:active { border-image: none; box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35); }
+.btn-xs.btn-primary, .btn-xs.btn-primary:hover { background: var(--color-accent-gold-dark); border-image: none; }
+.btn-xs.btn-danger, .btn-xs.btn-danger:hover { background: #8e2a3b; border-image: none; }
+.btn-xs.btn-success, .btn-xs.btn-success:hover { background: #3d7f4b; border-image: none; }
+.btn-xs.btn-warning, .btn-xs.btn-warning:hover { background: #a06a20; border-image: none; }
+.btn-xs.btn-secondary, .btn-xs.btn-secondary:hover { background: #3a3760; border-image: none; }
+
+.btn-xs.active { outline: 2px solid var(--color-accent-gold-light); outline-offset: 1px; }
+
+/* Botão só de ícone (fechar, remover) */
+.icon-btn {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  line-height: 1;
+  padding: 2px 4px;
+}
+.icon-btn:hover { color: var(--color-accent-red); }
+
+.btn .ui-icon,
+.btn .dice-icon {
+  margin: -4px 0;
+}
+
+/* ---------- Painéis (9-slice: cantos de 16px) ---------- */
+.panel,
+.card,
+.login-card,
+.modal,
+.npc-modal-box {
+  border-style: solid;
+  border-width: 16px;
+  border-color: transparent;
+  border-image: url('/img/ui/panels/painel.png') 16 fill / 16px stretch;
+  border-radius: 0;
+  background: none;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  image-rendering: pixelated;
+}
+
+.panel {
+  padding: 0.5rem 0.6rem;
+}
+
+.card:hover {
+  border-color: transparent;
+}
+
+.login-card {
+  padding: 1rem 1.25rem;
+  backdrop-filter: none;
+}
+
+.panel-title {
+  border-bottom: 2px solid var(--color-border);
+  padding-bottom: 0.4rem;
+}
+
+/* Caixas internas (itens de lista, histórico): moldura simples de 2px */
+.player-item,
+.message-roll,
+.token-item,
+.master-sheet-card {
+  border-radius: 0 !important;
+  border: 2px solid var(--color-border);
+  background: var(--color-bg-secondary);
+}
+
+/* Caixa interna dentro de um painel */
+.inner-box {
+  background: var(--color-bg-secondary);
+  border: 2px solid var(--color-border);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- Campos ---------- */
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+.input,
+input[type="text"],
+input[type="number"],
+input[type="password"],
+select,
+textarea {
+  border-radius: 0;
+  border: 2px solid var(--color-border);
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.input:focus,
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--color-accent-gold);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 0 2px rgba(201, 168, 76, 0.25);
+}
+
+/* ---------- Badges ---------- */
+.badge,
+.player-status,
+.status-badge {
+  border-radius: 0;
+  border: 2px solid currentColor;
+  font-family: var(--font-ui);
+  letter-spacing: 0.04em;
+  padding: 0.1rem 0.5rem;
+  background: rgba(0, 0, 0, 0.25);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+}
+
+.player-status { color: var(--color-accent-green); background: rgba(79, 159, 95, 0.15); }
+.player-status.offline { color: var(--color-text-muted); background: rgba(0, 0, 0, 0.25); }
+.player-status.master { color: var(--color-accent-purple); background: rgba(155, 111, 224, 0.15); }
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-accent-gold-light);
+  text-transform: none;
+}
+
+.status-badge img,
+.status-icon {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+
+/* ---------- Ícones do kit dentro de títulos e botões ---------- */
+.ui-icon {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  vertical-align: -6px;
+  margin-right: 6px;
+  image-rendering: pixelated;
+}
+
+.ui-icon-sm {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+
+/* ---------- Barras de recurso (HP / mana) ---------- */
+.pixel-bar {
+  position: relative;
+  height: 16px;
+  background: url('/img/ui/resources/barra.png') 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.pixel-bar-fill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 7px;
+  /* largura útil = 100% - 14px (bordas da barra); --pct vai de 0 a 100 */
+  width: calc((100% - 14px) * var(--pct, 100) / 100);
+  /* Faixas copiadas do hp.png do kit: brilho no topo e sombra embaixo */
+  background: linear-gradient(to bottom,
+    #e4ad9b 0 12.5%, #a7253a 12.5% 25%, #9a243a 25% 37.5%, #8e2439 37.5% 50%,
+    #822339 50% 62.5%, #762238 62.5% 75%, #6a2138 75% 87.5%, #5d2037 87.5% 100%);
+  transition: width 0.3s steps(6);
+}
+
+.pixel-bar-fill.mana {
+  background: linear-gradient(to bottom,
+    #b9d6cb 0 12.5%, #3590b7 12.5% 25%, #3386ab 25% 37.5%, #317b9f 37.5% 50%,
+    #2f7193 50% 62.5%, #2d6687 62.5% 75%, #2c5c7c 75% 87.5%, #2a5170 87.5% 100%);
+}
+
+/* HP baixo: preenchimento âmbar / crítico */
+.pixel-bar-fill.warn { filter: hue-rotate(35deg) saturate(1.2); }
+
+.pixel-bar-sm {
+  height: 10px;
+}
+
+.pixel-bar-sm .pixel-bar-fill {
+  top: 2px;
+  bottom: 2px;
+  left: 4px;
+  width: calc((100% - 8px) * var(--pct, 100) / 100);
+}
+
+/* ---------- Mensagens do chat ---------- */
+.message-sender {
+  font-family: var(--font-ui);
+  color: var(--color-accent-gold-light);
+}
+
+.message-roll {
+  padding: 2px 6px;
+}
+
+/* ---------- Barra de rolagem ---------- */
+::-webkit-scrollbar-thumb {
+  background: var(--color-accent-gold-dark);
+  border-radius: 0;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg-primary);
+}

@@ -121,3 +121,41 @@ export function playerAvatarHtml(player, className) {
   }
   return `<img src="${heroPortraitForClass(className)}" class="pixel" style="${style}" alt="">`;
 }
+
+// ---------- Barras e status (peças de interface do kit) ----------
+
+// Barra de HP em pixel art; pct de 0 a 100. "small" para cards compactos.
+export function hpBarHtml(pct, { small = false, mana = false } = {}) {
+  const p = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+  const warn = !mana && p <= 25 ? ' warn' : '';
+  return `<div class="pixel-bar${small ? ' pixel-bar-sm' : ''}" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100">`
+       + `<div class="pixel-bar-fill${mana ? ' mana' : ''}${warn}" style="--pct:${p}"></div></div>`;
+}
+
+const STATUS_ICONS = {
+  envenenado: 'veneno', veneno: 'veneno',
+  queimando: 'queimando', queimado: 'queimando',
+  congelado: 'congelado', paralizado: 'congelado', paralisado: 'congelado',
+  atordoado: 'atordoado', assustado: 'atordoado',
+  abencoado: 'abencoado',
+  sangrando: 'sangramento',
+  protegido: 'escudo', escudo: 'escudo',
+  invisivel: 'invisivel', cego: 'invisivel'
+};
+
+export function statusIconSrc(name) {
+  const key = String(name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+  const file = STATUS_ICONS[key];
+  return file ? `${IMG}/ui/status/${file}.png` : '';
+}
+
+// Badges de status com o ícone do kit (quando houver) + nome escapado.
+export function statusBadgesHtml(list) {
+  return (list || [])
+    .filter(s => s && s !== '—')
+    .map(s => {
+      const icon = statusIconSrc(s);
+      return `<span class="status-badge">${icon ? `<img src="${icon}" alt="">` : ''}${escapeHtml(s)}</span>`;
+    })
+    .join('');
+}

@@ -84,7 +84,7 @@ export const BattleSystem = {
     }
 
     if (toggleBtn && RoomSystem.isMaster) {
-      toggleBtn.textContent = active ? '⚔️ Desativar Batalha' : '⚔️ Ativar Batalha';
+      toggleBtn.textContent = active ? 'Desativar Batalha' : 'Ativar Batalha';
       toggleBtn.classList.toggle('btn-danger', active);
       toggleBtn.classList.toggle('btn-success', !active);
     }
@@ -689,26 +689,25 @@ export const BattleSystem = {
       const roll = p.roll ?? '?';
       const modStr = p.dexMod >= 0 ? `+${p.dexMod}` : `${p.dexMod}`;
       const total = p.total ?? '';
-      const typeLabel = p.type === 'npc' ? '🔴' : '';
+      const typeLabel = p.type === 'npc' ? '<img class="status-icon" src="/img/ui/markers/batalha.png" alt="NPC" style="display:inline;vertical-align:-3px;">' : '';
 
       return `
         <div class="initiative-item" draggable="true" data-idx="${idx}"
-          style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin:3px 0;background:#0a0705;
-            border-radius:6px;border-left:3px solid ${isFirst ? '#c9a84c' : '#333'};
+          style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin:3px 0;background:#141226;
+            border-radius:2px;border-left:3px solid ${isFirst ? '#c9a84c' : '#3a3760'};
             cursor:grab;user-select:none;">
           <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
             border-radius:50%;font-size:0.7rem;font-weight:bold;flex-shrink:0;
-            ${isFirst ? 'background:#c9a84c;color:#1a1208;' : 'background:#333;color:#888;'}">
+            ${isFirst ? 'background:#c9a84c;color:#25243f;' : 'background:#3a3760;color:#8a7f9a;'}">
             ${pos}
           </span>
-          <span style="flex:1;color:#e8d8b0;font-size:0.8rem;font-family:'Cinzel',serif;">
+          <span style="flex:1;color:#e8d8b0;font-size:0.8rem;font-family:var(--font-ui);">
             ${typeLabel} ${escapeHtml(p.name)}
           </span>
-          <span style="color:#a08050;font-size:0.7rem;font-family:monospace;">
+          <span style="color:#b8a888;font-size:0.7rem;font-family:var(--font-ui);">
             ${roll} ${modStr} = ${total}
           </span>
-          <button class="remove-init-btn" data-idx="${idx}"
-            style="background:none;border:none;color:#666;cursor:pointer;font-size:0.75rem;margin-left:4px;">✕</button>
+          <button class="remove-init-btn icon-btn" data-idx="${idx}" title="Remover">✕</button>
         </div>
       `;
     }).join('');
@@ -779,10 +778,10 @@ export const BattleSystem = {
     let rollButtonHtml = '';
     if (needsToRoll) {
       rollButtonHtml = `
-        <div style="padding:8px;margin-bottom:6px;background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.3);border-radius:6px;text-align:center;">
-          <div style="color:#c4b5fd;font-size:0.75rem;margin-bottom:6px;font-family:'Cinzel',serif;">Sua vez de rolar iniciativa!</div>
-          <button id="playerInitRollBtn" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;padding:10px 28px;border-radius:8px;cursor:pointer;font-size:1.1rem;font-weight:bold;letter-spacing:1px;box-shadow:0 2px 8px rgba(124,58,237,0.4);">
-            🎲 1d20
+        <div style="padding:8px;margin-bottom:6px;background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.3);border-radius:2px;text-align:center;">
+          <div style="color:#c9b4f0;font-size:0.75rem;margin-bottom:6px;font-family:var(--font-ui);">Sua vez de rolar iniciativa!</div>
+          <button id="playerInitRollBtn" class="btn btn-primary btn-lg">
+            <img class="dice-icon" src="/img/ui/dice/d20.png" alt=""> Rolar 1d20
           </button>
         </div>
       `;
@@ -792,8 +791,8 @@ export const BattleSystem = {
       const totalDisplay = myEntry.total !== undefined && myEntry.total !== null ? myEntry.total : '';
       const modStr = modVal >= 0 ? `+${modVal}` : `${modVal}`;
       rollButtonHtml = `
-        <div style="padding:6px 8px;margin-bottom:6px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:6px;text-align:center;">
-          <span style="color:#22c55e;font-size:0.8rem;font-family:monospace;">✅ Iniciativa: ${rollDisplay} ${modStr} = ${totalDisplay}</span>
+        <div style="padding:6px 8px;margin-bottom:6px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:2px;text-align:center;">
+          <span style="color:#6abf78;font-size:0.8rem;font-family:var(--font-ui);">Iniciativa: ${rollDisplay} ${modStr} = ${totalDisplay}</span>
         </div>
       `;
     }
@@ -809,8 +808,8 @@ export const BattleSystem = {
     });
 
     container.innerHTML = `
-      <div style="background:#1a1208;border:1px solid #8a6a1a;border-radius:6px;padding:8px;margin-bottom:8px;">
-        <h4 style="color:#e8c97a;margin:0 0 6px;font-family:'Cinzel',serif;font-size:0.75rem;letter-spacing:1px;">&#x2694; Iniciativa — Rodada ${this.battleState?.round || 1}</h4>
+      <div class="inner-box" style="padding:8px;margin-bottom:8px;">
+        <h4 style="color:#f4d78a;margin:0 0 6px;font-family:var(--font-ui);font-size:0.75rem;letter-spacing:1px;"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/batalha.png" alt="">Iniciativa — Rodada ${this.battleState?.round || 1}</h4>
         ${rollButtonHtml}
         <div class="initiative-list-players">
           ${visibleOrder.map((p, idx) => {
@@ -821,19 +820,19 @@ export const BattleSystem = {
             const modVal = p.dexMod !== undefined && p.dexMod !== null ? p.dexMod : 0;
             const modStr = modVal >= 0 ? `+${modVal}` : `${modVal}`;
             const total = p.total !== undefined && p.total !== null ? p.total : '';
-            const typeLabel = p.type === 'npc' || p.type === 'enemy' ? '🔴' : '';
+            const typeLabel = p.type === 'npc' || p.type === 'enemy' ? '<img class="status-icon" src="/img/ui/markers/batalha.png" alt="NPC" style="display:inline;vertical-align:-3px;">' : '';
             return `<div style="display:flex;align-items:center;gap:8px;padding:4px 8px;margin:2px 0;
-              border-radius:4px;background:#0a0705;
-              border-left:3px solid ${isCurrent ? '#c9a84c' : isFirst ? '#555' : '#333'};
+              border-radius:2px;background:#141226;
+              border-left:3px solid ${isCurrent ? '#c9a84c' : isFirst ? '#4a4770' : '#3a3760'};
               ${isCurrent ? 'background:rgba(201,168,76,0.15);' : ''}">
               <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;
                 border-radius:50%;font-size:0.65rem;font-weight:bold;
-                ${isFirst ? 'background:#c9a84c;color:#1a1208;' : 'background:#333;color:#888;'}">${pos}</span>
-              <span style="flex:1;color:#e8d8b0;font-size:0.75rem;font-family:'Cinzel',serif;">
+                ${isFirst ? 'background:#c9a84c;color:#25243f;' : 'background:#3a3760;color:#8a7f9a;'}">${pos}</span>
+              <span style="flex:1;color:#e8d8b0;font-size:0.75rem;font-family:var(--font-ui);">
                 ${typeLabel} ${escapeHtml(p.name)} ${p.id === myId ? '(você)' : ''}
-                ${isCurrent && isMyTurn ? '<span style="color:#22c55e;font-weight:bold;"> — SUA VEZ!</span>' : ''}
+                ${isCurrent && isMyTurn ? '<span style="color:#6abf78;font-weight:bold;"> — SUA VEZ!</span>' : ''}
               </span>
-              <span style="color:#a08050;font-size:0.65rem;font-family:monospace;">${roll} ${modStr} = ${total}</span>
+              <span style="color:#b8a888;font-size:0.65rem;font-family:var(--font-ui);">${roll} ${modStr} = ${total}</span>
             </div>`;
           }).join('')}
         </div>
@@ -846,7 +845,7 @@ export const BattleSystem = {
         if (rollBtn.disabled) return;
 
         rollBtn.disabled = true;
-        rollBtn.innerHTML = '⏳ Rolando...';
+        rollBtn.innerHTML = 'Rolando...';
 
         const rollVal = Math.floor(Math.random() * 20) + 1;
 
@@ -873,13 +872,13 @@ export const BattleSystem = {
     panel.id = 'initiativePanel';
     panel.innerHTML = `
       <div class="panel">
-        <h3 class="panel-title">⚔️ Iniciativa</h3>
+        <h3 class="panel-title"><img class="ui-icon" src="/img/ui/markers/batalha.png" alt="">Iniciativa</h3>
         <div class="initiative-list"></div>
         <div id="npcInitDropdown" style="margin-top:8px;display:flex;gap:4px;align-items:center;">
-          <select id="npcInitSelect" style="flex:1;background:#0a0705;border:1px solid #8a6a1a;color:#e8d8b0;padding:4px;border-radius:3px;font-size:0.7rem;">
+          <select id="npcInitSelect" style="flex:1;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;padding:4px;border-radius:2px;font-size:0.7rem;">
             <option value="">+ Adicionar NPC</option>
           </select>
-          <button id="addNpcInitBtn" style="background:#c9a84c;border:none;color:white;padding:4px 8px;border-radius:3px;cursor:pointer;font-size:0.7rem;">OK</button>
+          <button id="addNpcInitBtn" class="btn btn-xs btn-primary">OK</button>
         </div>
       </div>
     `;
@@ -925,12 +924,12 @@ export const BattleSystem = {
     modal.id = 'initiativeModal';
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:10000;';
     modal.innerHTML = `
-      <div style="background:#1a1208;border:2px solid #c9a84c;border-radius:12px;padding:24px;min-width:400px;max-width:500px;width:90%;">
-        <h3 style="color:#e8c97a;margin:0 0 16px;font-family:'Cinzel',serif;font-size:1.1rem;letter-spacing:1px;">⏱️ Fase de Iniciativa</h3>
-        <p style="color:#a08050;font-size:0.85rem;margin:0 0 12px;">Aguardando jogadores rolarem 1d20...</p>
+      <div class="npc-modal-box" style="padding:12px;min-width:min(400px, 92vw);max-width:500px;width:90%;">
+        <h3 style="color:#f4d78a;margin:0 0 16px;font-size:1.1rem;letter-spacing:1px;"><img class="ui-icon" src="/img/ui/markers/aguardando.png" alt="">Fase de Iniciativa</h3>
+        <p style="color:#b8a888;font-size:0.85rem;margin:0 0 12px;">Aguardando jogadores rolarem 1d20...</p>
         <div id="initiativeRollList" style="max-height:300px;overflow-y:auto;font-size:0.85rem;"></div>
         <div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end;">
-          <button id="finalizeInitBtn" style="background:#22c55e;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:bold;">
+          <button id="finalizeInitBtn" class="btn btn-success">
             Finalizar Iniciativa
           </button>
         </div>
@@ -953,12 +952,12 @@ export const BattleSystem = {
           ? `Init: ${p.mod >= 0 ? '+' : ''}${p.mod}`
           : `DEX: +${p.dexMod}`;
         return `
-        <div style="display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:4px;background:#0a0705;border-radius:6px;
-          border-left:3px solid ${p.roll !== null ? '#22c55e' : '#666'};">
+        <div style="display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:4px;background:#141226;border-radius:2px;
+          border-left:3px solid ${p.roll !== null ? '#6abf78' : '#8a7f9a'};">
           <span style="flex:1;color:#e8d8b0;">${escapeHtml(p.name)}</span>
-          <span style="color:#8a6a1a;font-size:0.75rem;">${modLabel}</span>
-          <span style="color:#e8c97a;font-family:monospace;min-width:50px;text-align:right;">
-            ${p.roll !== null ? `🎲 ${p.roll} ${modLabel.includes('+') ? '+' : ''}→ <strong style="color:#22c55e;font-size:1.1rem;">${p.total}</strong>` : '<em style="color:#666;">Aguardando...</em>'}
+          <span style="color:#8f7a3f;font-size:0.75rem;">${modLabel}</span>
+          <span style="color:#f4d78a;font-family:var(--font-ui);min-width:50px;text-align:right;">
+            ${p.roll !== null ? `🎲 ${p.roll} ${modLabel.includes('+') ? '+' : ''}→ <strong style="color:#6abf78;font-size:1.1rem;">${p.total}</strong>` : '<em style="color:#8a7f9a;">Aguardando...</em>'}
           </span>
         </div>
       `}).join('');
@@ -1342,16 +1341,16 @@ export const BattleSystem = {
           const isYourTurn = isCurrentTurn && (p.id === AuthSystem.currentUser?.uid);
 
           html += `
-            <div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin:2px 0;border-radius:4px;
-              ${isCurrentTurn ? 'background:rgba(212,175,55,0.3);' : ''}">
+            <div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin:2px 0;border-radius:2px;
+              ${isCurrentTurn ? 'background:rgba(201,168,76,0.3);' : ''}">
               <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
                 border-radius:50%;font-size:0.75rem;font-weight:bold;
-                ${isFirst ? 'background:#c9a84c;color:#1a1208;' : 'background:#333;color:#888;'}">
+                ${isFirst ? 'background:#c9a84c;color:#25243f;' : 'background:#3a3760;color:#8a7f9a;'}">
                 ${posNumber}
               </span>
-              <span style="${isYourTurn ? 'color:#22c55e;font-weight:bold;' : 'color:#e8d8b0;'}">${p.name}</span>
-              <span style="color:#a08050;font-size:0.75rem;">(DEX +${p.dexMod || 0})</span>
-              <span style="font-family:monospace;color:${isFirst ? '#c9a84c' : '#e8c97a'};">${p.initiative}</span>
+              <span style="${isYourTurn ? 'color:#6abf78;font-weight:bold;' : 'color:#e8d8b0;'}">${p.name}</span>
+              <span style="color:#b8a888;font-size:0.75rem;">(DEX +${p.dexMod || 0})</span>
+              <span style="font-family:var(--font-ui);color:${isFirst ? '#c9a84c' : '#f4d78a'};">${p.initiative}</span>
             </div>
           `;
         });

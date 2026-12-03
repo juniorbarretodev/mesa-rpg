@@ -9,10 +9,11 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/art.css">
   <link rel="icon" type="image/png" href="/img/brand/favicon.png">
+  <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body class="page lobby-bg">
-  <header class="main-header" style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(212, 175, 55, 0.2);">
+  <header class="main-header" style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(201, 168, 76, 0.2);">
     <div class="container">
       <div class="flex flex-between flex-center">
         <h1 style="font-size: 1.5rem; margin: 0; display:flex; align-items:center; gap:8px;"><img src="/img/brand/favicon.png" alt="" width="32" height="32" class="pixel"> <span id="roomName">Carregando...</span></h1>
@@ -31,7 +32,7 @@
         <div class="lobby-main">
           <div class="panel">
             <div class="panel-header">
-              <h2 class="panel-title">🎮 Jogadores</h2>
+              <h2 class="panel-title"><img class="ui-icon" src="/img/ui/tabs/geral.png" alt="">Jogadores</h2>
               <span id="playerCount" class="badge badge-blue">0 jogadores</span>
             </div>
             <div id="playersList" class="players-list">
@@ -44,7 +45,7 @@
 
           <div class="panel mt-md">
             <div class="panel-header">
-              <h2 class="panel-title">💬 Chat</h2>
+              <h2 class="panel-title">Chat</h2>
             </div>
             <div id="chatMessages" style="height: 300px; overflow-y: auto; padding: 1rem 0;">
               <p class="text-center text-muted">Aguardando mensagens...</p>
@@ -58,7 +59,7 @@
 
         <div class="lobby-sidebar">
           <div class="panel" id="userProfileShort" style="margin-bottom: 20px;">
-            <h3 class="panel-title mb-md">👤 Seu Perfil</h3>
+            <h3 class="panel-title mb-md">Seu Perfil</h3>
             <div class="flex items-center gap-md">
               <div class="player-avatar" id="yourAvatar" style="width: 50px; height: 50px;">?</div>
               <div class="flex flex-col">
@@ -69,17 +70,17 @@
           </div>
 
           <div id="masterActions" class="panel hidden">
-            <h3 class="panel-title mb-md">🎭 Ações do Mestre</h3>
+            <h3 class="panel-title mb-md"><img class="ui-icon" src="/img/ui/markers/mestre.png" alt="">Ações do Mestre</h3>
             <button class="btn btn-success btn-block mb-sm" id="startSessionBtn">
               ▶️ Iniciar Sessão
             </button>
             <button class="btn btn-secondary btn-block" id="testSoundBtn">
-              🔊 Testar Som
+              Testar Som
             </button>
           </div>
 
           <div class="panel">
-            <h3 class="panel-title mb-md">📋 Status</h3>
+            <h3 class="panel-title mb-md">Status</h3>
             <div class="flex flex-col gap-sm">
               <div class="flex flex-between">
                 <span class="text-muted">Sua função:</span>
@@ -94,7 +95,7 @@
           </div>
 
           <div class="panel">
-            <h3 class="panel-title mb-md">🎲 Dados Rápidos</h3>
+            <h3 class="panel-title mb-md"><img class="ui-icon" src="/img/ui/dice/d20.png" alt="">Dados Rápidos</h3>
             <div class="flex gap-sm flex-wrap">
               <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d4"><img class="dice-icon" src="/img/ui/dice/d4.png" alt="">1d4</button>
               <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d6"><img class="dice-icon" src="/img/ui/dice/d6.png" alt="">1d6</button>

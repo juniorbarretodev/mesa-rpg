@@ -7,20 +7,20 @@ import { MapSystem, TokenTypes } from './map.js';
 import { BattleSystem } from './battle.js';
 import { SoundManager } from './sounds.js';
 import { escapeHtml, safeImageUrl } from './utils.js';
-import { Portraits, PortraitGroupsByAlignment, heroPortraitForClass } from './assets.js';
+import { Portraits, PortraitGroupsByAlignment, heroPortraitForClass, hpBarHtml, statusBadgesHtml } from './assets.js';
 
 export const MasterSystem = {
   playerSheets: {},
   playerInitMods: {},
   listeners: [],
   npcTemplates: [
-    { name: 'Orc', hp: 30, type: TokenTypes.ENEMY, color: '#dc2626' },
-    { name: 'Goblin', hp: 10, type: TokenTypes.ENEMY, color: '#16a34a' },
-    { name: 'Esqueleto', hp: 20, type: TokenTypes.ENEMY, color: '#e5e5e5' },
-    { name: 'Lobo', hp: 15, type: TokenTypes.ENEMY, color: '#6b7280' },
-    { name: 'Mago', hp: 25, type: TokenTypes.NPC, color: '#3b82f6' },
-    { name: 'Aldeão', hp: 8, type: TokenTypes.NPC, color: '#92400e' },
-    { name: 'Guarda', hp: 20, type: TokenTypes.NPC, color: '#1e40af' }
+    { name: 'Orc', hp: 30, type: TokenTypes.ENEMY, color: '#c0394f' },
+    { name: 'Goblin', hp: 10, type: TokenTypes.ENEMY, color: '#4f9f5f' },
+    { name: 'Esqueleto', hp: 20, type: TokenTypes.ENEMY, color: '#e8d8b0' },
+    { name: 'Lobo', hp: 15, type: TokenTypes.ENEMY, color: '#8a7f9a' },
+    { name: 'Mago', hp: 25, type: TokenTypes.NPC, color: '#5ec8e5' },
+    { name: 'Aldeão', hp: 8, type: TokenTypes.NPC, color: '#8f5a2c' },
+    { name: 'Guarda', hp: 20, type: TokenTypes.NPC, color: '#2b3a67' }
   ],
 
   async initialize() {
@@ -86,45 +86,43 @@ export const MasterSystem = {
       return `
         <div class="master-sheet-card" data-player-id="${sheet.id}" draggable="true" ondragstart="MasterSystem.onPlayerCardDragStart(event, '${sheet.id}')">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-            <div style="width:40px;height:40px;border-radius:50%;border:2px solid #c9a84c;background:#1a1208;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <div style="width:40px;height:40px;border-radius:50%;border:2px solid #c9a84c;background:#25243f;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
               ${avatarContent}
             </div>
             <div style="flex:1;min-width:0;">
-              <div style="font-family:'Cinzel',serif;font-size:0.75rem;color:#e8c97a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              <div style="font-family:var(--font-ui);font-size:0.75rem;color:#f4d78a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                 ${escapeHtml(sheet.name || 'Sem nome')}
               </div>
-              <div style="font-size:0.65rem;color:#a08050;">
+              <div style="font-size:0.65rem;color:#b8a888;">
                 ${escapeHtml(sheet.class || 'Aventureiro')} Nv.${sheet.level || 1}
               </div>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
-            <button class="btn btn-sm btn-danger" style="padding:2px 6px;font-size:0.7rem;" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -5)">-5</button>
-            <button class="btn btn-sm btn-danger" style="padding:2px 6px;font-size:0.7rem;" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -1)">-1</button>
-            <span style="font-family:'Cinzel',serif;font-size:0.8rem;color:#e8d8b0;margin:0 4px;">
+            <button class="btn btn-xs btn-danger" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -5)">-5</button>
+            <button class="btn btn-xs btn-danger" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -1)">-1</button>
+            <span style="font-family:var(--font-ui);font-size:0.8rem;color:#e8d8b0;margin:0 4px;">
               ${sheet.hp || 0}/${sheet.hpMax || 20}
             </span>
-            <button class="btn btn-sm btn-success" style="padding:2px 6px;font-size:0.7rem;" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 1)">+1</button>
-            <button class="btn btn-sm btn-success" style="padding:2px 6px;font-size:0.7rem;" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 5)">+5</button>
+            <button class="btn btn-xs btn-success" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 1)">+1</button>
+            <button class="btn btn-xs btn-success" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 5)">+5</button>
           </div>
           <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
-            <label style="font-size:0.6rem;color:#8a6a1a;">HP Max:</label>
-            <button class="btn btn-sm btn-secondary" style="padding:1px 5px;font-size:0.65rem;" onclick="MasterSystem.adjustPlayerHPMax('${sheet.id}', -5)">-5</button>
+            <label style="font-size:0.7rem;color:#8f7a3f;">HP Max:</label>
+            <button class="btn btn-xs btn-secondary" onclick="MasterSystem.adjustPlayerHPMax('${sheet.id}', -5)">-5</button>
             <input type="number" value="${sheet.hpMax || 20}" min="1"
-              style="width:40px;background:#0a0705;border:1px solid #8a6a1a;color:#e8d8b0;
-                border-radius:3px;padding:2px;text-align:center;font-size:0.65rem;"
+              style="width:40px;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;
+                border-radius:2px;padding:2px;text-align:center;font-size:0.65rem;"
               onchange="MasterSystem.setPlayerHPMax('${sheet.id}', this.value)">
-            <button class="btn btn-sm btn-secondary" style="padding:1px 5px;font-size:0.65rem;" onclick="MasterSystem.adjustPlayerHPMax('${sheet.id}', 5)">+5</button>
+            <button class="btn btn-xs btn-secondary" onclick="MasterSystem.adjustPlayerHPMax('${sheet.id}', 5)">+5</button>
           </div>
-          <div style="height:6px;background:#333;border-radius:3px;overflow:hidden;margin-bottom:6px;">
-            <div style="height:100%;width:${hpPct}%;background:${hpPct > 50 ? '#16a34a' : hpPct > 25 ? '#ca8a04' : '#dc2626'};transition:width 0.3s;"></div>
-          </div>
+          <div style="margin-bottom:6px;">${hpBarHtml(hpPct)}</div>
           ${(sheet.status || []).length > 0 ? `
-            <div style="font-size:0.6rem;color:#f1c40f;">⚠ ${escapeHtml(sheet.status.join(', '))}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px;font-size:0.7rem;">${statusBadgesHtml(sheet.status)}</div>
           ` : ''}
           <div style="display:flex;gap:4px;margin-top:6px;">
-            <button class="btn btn-sm btn-secondary" style="flex:1;font-size:0.65rem;" onclick="MasterSystem.showStatusModal('${sheet.id}', '${sheet.name}')">Status</button>
-            <button class="btn btn-sm btn-secondary" style="flex:1;font-size:0.65rem;" onclick="MasterSystem.dragPlayerToMap('${sheet.id}')">🗺</button>
+            <button class="btn btn-sm btn-secondary" style="flex:1;" onclick="MasterSystem.showStatusModal('${sheet.id}', '${sheet.name}')">Status</button>
+            <button class="btn btn-sm btn-secondary" style="flex:1;" onclick="MasterSystem.dragPlayerToMap('${sheet.id}')" title="Colocar no mapa">Mapa</button>
           </div>
         </div>
       `;
@@ -268,8 +266,8 @@ export const MasterSystem = {
     modal.className = 'modal-overlay-npc';
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;';
     modal.innerHTML = `
-      <div style="background:#1a1208;border:1px solid #8a6a1a;border-radius:8px;padding:24px;min-width:300px;">
-        <h3 style="color:#e8c97a;margin-bottom:16px;">Status: ${playerName}</h3>
+      <div class="npc-modal-box" style="padding:12px;min-width:min(300px, 92vw);">
+        <h3 style="color:#f4d78a;margin-bottom:16px;">Status: ${escapeHtml(playerName)}</h3>
         <div class="status-grid">
           ${availableStatus.map(status => `
             <label class="status-checkbox">
@@ -320,9 +318,9 @@ export const MasterSystem = {
     // Remove qualquer modal aberto
     document.querySelectorAll('.modal-overlay-npc').forEach(el => el.remove());
 
-    const COLORS = { hostile: '#dc2626', neutral: '#ca8a04', friendly: '#16a34a' };
+    const COLORS = { hostile: '#c0394f', neutral: '#d08a2c', friendly: '#4f9f5f' };
     const LABELS = { hostile: 'Hostil',  neutral: 'Neutro',  friendly: 'Amigável' };
-    const color  = COLORS[type] || '#888';
+    const color  = COLORS[type] || '#8a7f9a';
     const label  = LABELS[type] || 'NPC';
 
     const modal = document.createElement('div');
@@ -333,35 +331,34 @@ export const MasterSystem = {
     ].join(';');
 
     modal.innerHTML = `
-      <div style="background:#1a1208;border:2px solid ${color};border-radius:8px;
-                  padding:24px;min-width:300px;max-width:360px;width:90%;">
-        <h3 style="color:${color};margin:0 0 16px;font-family:'Cinzel',serif;
+      <div class="npc-modal-box" style="padding:12px;min-width:min(300px, 92vw);max-width:380px;width:90%;">
+        <h3 style="color:${color};margin:0 0 16px;font-family:var(--font-ui);
                    font-size:1rem;letter-spacing:2px;">+ NPC ${label}</h3>
 
-        <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#a08050;">Nome</label>
+        <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#b8a888;">Nome</label>
         <input id="_npcName" type="text" placeholder="Nome do NPC" autofocus
-          style="width:100%;background:#0a0705;border:1px solid #8a6a1a;color:#e8d8b0;
-                 padding:8px;border-radius:4px;margin-bottom:12px;box-sizing:border-box;">
+          style="width:100%;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;
+                 padding:8px;border-radius:2px;margin-bottom:12px;box-sizing:border-box;">
 
         <div style="display:flex;gap:8px;margin-bottom:16px;">
           <div style="flex:1;">
-            <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#a08050;">HP</label>
+            <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#b8a888;">HP</label>
             <input id="_npcHp" type="number" value="20" min="1"
-              style="width:100%;background:#0a0705;border:1px solid #8a6a1a;color:#e8d8b0;
-                     padding:8px;border-radius:4px;box-sizing:border-box;">
+              style="width:100%;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;
+                     padding:8px;border-radius:2px;box-sizing:border-box;">
           </div>
           <div style="flex:1;">
-            <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#a08050;">HP Máx</label>
+            <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#b8a888;">HP Máx</label>
             <input id="_npcHpMax" type="number" value="20" min="1"
-              style="width:100%;background:#0a0705;border:1px solid #8a6a1a;color:#e8d8b0;
-                     padding:8px;border-radius:4px;box-sizing:border-box;">
+              style="width:100%;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;
+                     padding:8px;border-radius:2px;box-sizing:border-box;">
           </div>
         </div>
 
-        <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#a08050;">Retrato</label>
+        <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#b8a888;">Retrato</label>
         <div class="portrait-picker" id="_npcPortraits">
           <button type="button" class="portrait-option selected" data-src="" data-label="" title="Sem retrato"
-            style="color:#a08050;font-size:0.65rem;">—</button>
+            style="color:#b8a888;font-size:0.65rem;">—</button>
           ${(PortraitGroupsByAlignment[type] || ['npcs', 'enemies', 'objects'])
             .flatMap(group => Portraits[group])
             .map(p => `<button type="button" class="portrait-option" data-src="${p.src}" data-label="${escapeHtml(p.label)}" title="${escapeHtml(p.label)}"><img src="${p.src}" alt="${escapeHtml(p.label)}"></button>`)
@@ -369,14 +366,10 @@ export const MasterSystem = {
         </div>
 
         <div style="display:flex;gap:8px;justify-content:flex-end;">
-          <button id="_npcCancel"
-            style="background:transparent;border:1px solid #8a6a1a;color:#c9a84c;
-                   padding:8px 16px;border-radius:4px;cursor:pointer;font-size:0.85rem;">
+          <button id="_npcCancel" class="btn btn-sm btn-secondary">
             Cancelar
           </button>
-          <button id="_npcConfirm"
-            style="background:${color};border:none;color:white;padding:8px 16px;
-                   border-radius:4px;cursor:pointer;font-weight:bold;font-size:0.85rem;">
+          <button id="_npcConfirm" class="btn btn-sm ${({ hostile: 'btn-danger', neutral: 'btn-warning', friendly: 'btn-success' })[type] || 'btn-primary'}">
             Criar NPC
           </button>
         </div>
@@ -426,7 +419,7 @@ export const MasterSystem = {
     // delay de 5s para evitar conflitos de comunicação
     setTimeout(() => { this._npcCreating = false; }, 5000);
 
-    const COLORS  = { hostile: '#dc2626', neutral: '#ca8a04', friendly: '#16a34a' };
+    const COLORS  = { hostile: '#c0394f', neutral: '#d08a2c', friendly: '#4f9f5f' };
     const TYPEKEY = { hostile: 'enemy',   neutral: 'npc',     friendly: 'friendly' };
 
     if (!this.npcCards) this.npcCards = {};
@@ -440,7 +433,7 @@ export const MasterSystem = {
       status:    '—',
       alignment: type,
       type:      TYPEKEY[type] || 'npc',
-      color:     COLORS[type]  || '#888',
+      color:     COLORS[type]  || '#8a7f9a',
       imageUrl
     };
 
@@ -453,14 +446,13 @@ export const MasterSystem = {
     const container = document.getElementById('npcCardsContainer');
     if (!container) return;
 
-    const COLORS  = { hostile: '#dc2626', neutral: '#ca8a04', friendly: '#16a34a' };
+    const COLORS  = { hostile: '#c0394f', neutral: '#d08a2c', friendly: '#4f9f5f' };
     const LABELS  = { hostile: 'Hostil',  neutral: 'Neutro',  friendly: 'Amigável' };
     const STATUSES = ['—','Caído','Sangrando','Paralizado','Atordoado','Envenenado','Assustado','Cego'];
 
-    const color  = COLORS[npc.alignment]  || npc.color || '#888';
+    const color  = COLORS[npc.alignment]  || npc.color || '#8a7f9a';
     const label  = LABELS[npc.alignment]  || 'NPC';
     const hpPct  = Math.max(0, Math.min(100, (npc.hp / npc.hpMax) * 100));
-    const barBg  = hpPct > 50 ? '#16a34a' : hpPct > 25 ? '#ca8a04' : '#dc2626';
 
     // Remove card anterior se existir (re-render)
     document.getElementById(`npc-card-${npc.id}`)?.remove();
@@ -469,97 +461,79 @@ export const MasterSystem = {
     card.id        = `npc-card-${npc.id}`;
     card.draggable = true;
     card.style.cssText = `
-      width:150px;background:#1a1208;border:2px solid ${color};border-radius:6px;
+      width:150px;background:#25243f;border:2px solid ${color};border-radius:2px;
       padding:10px;position:relative;flex-shrink:0;cursor:grab;user-select:none;
     `;
 
     card.innerHTML = `
       <!-- botão remover -->
-      <button data-action="remove"
-        style="position:absolute;top:4px;right:4px;background:none;border:none;
-               color:#666;cursor:pointer;font-size:0.8rem;line-height:1;">✕</button>
+      <button data-action="remove" class="icon-btn" title="Remover" style="position:absolute;top:2px;right:2px;">✕</button>
 
       ${npc.imageUrl ? `<img class="npc-card-portrait" src="${safeImageUrl(npc.imageUrl)}" alt="" style="color:${color};">` : ''}
 
       <!-- nome -->
-      <div style="font-family:'Cinzel',serif;font-size:0.72rem;color:${color};
+      <div style="font-family:var(--font-ui);font-size:0.72rem;color:${color};
                   margin-bottom:5px;padding-right:18px;white-space:nowrap;
                   overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(npc.name)}">
         ${escapeHtml(npc.name)}
       </div>
 
       <!-- badge tipo -->
-      <span style="font-size:0.5rem;background:${color}22;border:1px solid ${color};
+      <span style="font-size:0.7rem;background:${color}22;border:1px solid ${color};
                    color:${color};padding:1px 5px;border-radius:2px;
-                   font-family:'Cinzel',serif;letter-spacing:1px;">${label}</span>
+                   font-family:var(--font-ui);letter-spacing:1px;">${label}</span>
 
       <!-- controles HP -->
       <div style="margin-top:8px;">
         <div style="display:flex;align-items:center;gap:3px;margin-bottom:4px;">
-          <button data-action="hp-minus"
-            style="background:#dc2626;border:none;color:white;width:20px;height:20px;
-                   border-radius:3px;cursor:pointer;font-size:0.9rem;flex-shrink:0;">−</button>
+          <button data-action="hp-minus" class="btn btn-xs btn-danger">−</button>
           <input data-action="hp-input" type="number"
             value="${npc.hp}" min="0" max="${npc.hpMax}"
-            style="width:36px;text-align:center;background:#0a0705;border:1px solid #8a6a1a;
-                   color:#e8d8b0;border-radius:3px;padding:2px;font-size:0.75rem;">
-          <span data-action="hpmax-display" style="color:#666;font-size:0.7rem;flex-shrink:0;">/${npc.hpMax}</span>
-          <button data-action="hp-plus"
-            style="background:#16a34a;border:none;color:white;width:20px;height:20px;
-                   border-radius:3px;cursor:pointer;font-size:0.9rem;flex-shrink:0;">+</button>
+            style="width:36px;text-align:center;background:#141226;border:1px solid #8f7a3f;
+                   color:#e8d8b0;border-radius:2px;padding:2px;font-size:0.75rem;">
+          <span data-action="hpmax-display" style="color:#8a7f9a;font-size:0.7rem;flex-shrink:0;">/${npc.hpMax}</span>
+          <button data-action="hp-plus" class="btn btn-xs btn-success">+</button>
         </div>
         <!-- barra HP -->
-        <div style="height:5px;background:#333;border-radius:3px;overflow:hidden;">
-          <div data-action="hp-bar"
-            style="height:100%;width:${hpPct}%;background:${barBg};transition:width 0.3s;"></div>
+        <div class="pixel-bar pixel-bar-sm">
+          <div data-action="hp-bar" class="pixel-bar-fill${hpPct <= 25 ? ' warn' : ''}" style="--pct:${hpPct}"></div>
         </div>
       </div>
 
       <!-- HP Max -->
       <div style="display:flex;align-items:center;gap:3px;margin-top:6px;">
-        <label style="font-size:0.55rem;color:#8a6a1a;">HP Max:</label>
-        <button data-action="hpmax-minus"
-          style="background:#555;border:none;color:white;width:18px;height:18px;
-                 border-radius:2px;cursor:pointer;font-size:0.75rem;flex-shrink:0;">−</button>
+        <label style="font-size:0.7rem;color:#8f7a3f;">HP Max:</label>
+        <button data-action="hpmax-minus" class="btn btn-xs btn-secondary">−</button>
         <input data-action="hpmax-input" type="number"
           value="${npc.hpMax}" min="1"
-          style="width:36px;text-align:center;background:#0a0705;border:1px solid #8a6a1a;
-                 color:#e8d8b0;border-radius:3px;padding:2px;font-size:0.65rem;">
-        <button data-action="hpmax-plus"
-          style="background:#555;border:none;color:white;width:18px;height:18px;
-                 border-radius:2px;cursor:pointer;font-size:0.75rem;flex-shrink:0;">+</button>
+          style="width:36px;text-align:center;background:#141226;border:1px solid #8f7a3f;
+                 color:#e8d8b0;border-radius:2px;padding:2px;font-size:0.65rem;">
+        <button data-action="hpmax-plus" class="btn btn-xs btn-secondary">+</button>
       </div>
 
       <!-- Init Mod -->
       <div style="display:flex;align-items:center;gap:3px;margin-top:4px;">
-        <label style="font-size:0.55rem;color:#c9a84c;">Init:</label>
-        <button data-action="initmod-minus"
-          style="background:#555;border:none;color:white;width:18px;height:18px;
-                 border-radius:2px;cursor:pointer;font-size:0.75rem;flex-shrink:0;">−</button>
+        <label style="font-size:0.7rem;color:#c9a84c;">Init:</label>
+        <button data-action="initmod-minus" class="btn btn-xs btn-secondary">−</button>
         <input data-action="initmod-input" type="number"
           value="${npc.initMod || 0}"
-          style="width:36px;text-align:center;background:#0a0705;border:1px solid #8a6a1a;
-                 color:#c9a84c;border-radius:3px;padding:2px;font-size:0.65rem;">
-        <button data-action="initmod-plus"
-          style="background:#555;border:none;color:white;width:18px;height:18px;
-                 border-radius:2px;cursor:pointer;font-size:0.75rem;flex-shrink:0;">+</button>
+          style="width:36px;text-align:center;background:#141226;border:1px solid #8f7a3f;
+                 color:#c9a84c;border-radius:2px;padding:2px;font-size:0.65rem;">
+        <button data-action="initmod-plus" class="btn btn-xs btn-secondary">+</button>
       </div>
 
       <!-- status -->
       <select data-action="status"
-        style="width:100%;margin-top:8px;background:#0a0705;border:1px solid #8a6a1a;
-               color:#a08050;border-radius:3px;padding:3px;font-size:0.62rem;">
+        style="width:100%;margin-top:8px;background:#141226;border:1px solid #8f7a3f;
+               color:#b8a888;border-radius:2px;padding:3px;font-size:0.7rem;">
         ${STATUSES.map(s => `<option value="${s}"${npc.status===s?' selected':''}>${s}</option>`).join('')}
       </select>
       ${npc.status && npc.status !== '—'
-        ? `<div style="margin-top:3px;font-size:0.58rem;color:#f1c40f;text-align:center;">⚠ ${npc.status}</div>`
+        ? `<div style="margin-top:3px;font-size:0.7rem;color:#f4d78a;text-align:center;">${escapeHtml(npc.status)}</div>`
         : ''}
 
       <!-- add to map -->
-      <button data-action="map"
-        style="width:100%;margin-top:6px;background:#c9a84c;border:none;color:white;
-               padding:4px 8px;border-radius:3px;cursor:pointer;font-size:0.7rem;">
-        &#x1F5FA;&#xFE0F; Adicionar ao Mapa
+      <button data-action="map" class="btn btn-sm btn-primary" style="width:100%;margin-top:6px;">Adicionar ao Mapa
       </button>
     `;
 
@@ -641,7 +615,7 @@ export const MasterSystem = {
     const pct = Math.max(0, Math.min(100, (hp / hpMax) * 100));
     const bar = document.querySelector(`#npc-card-${npcId} [data-action="hp-bar"]`);
     const inp = document.querySelector(`#npc-card-${npcId} [data-action="hp-input"]`);
-    if (bar) { bar.style.width = pct + '%'; bar.style.background = pct>50?'#16a34a':pct>25?'#ca8a04':'#dc2626'; }
+    if (bar) { bar.style.setProperty('--pct', pct); bar.classList.toggle('warn', pct <= 25); }
     if (inp) inp.value = hp;
   },
 
@@ -653,7 +627,7 @@ export const MasterSystem = {
     const hpInput = card.querySelector('[data-action="hp-input"]');
     const hpMaxInput = card.querySelector('[data-action="hpmax-input"]');
     const hpMaxLabel = card.querySelector('[data-action="hpmax-display"]');
-    if (bar) { bar.style.width = pct + '%'; bar.style.background = pct>50?'#16a34a':pct>25?'#ca8a04':'#dc2626'; }
+    if (bar) { bar.style.setProperty('--pct', pct); bar.classList.toggle('warn', pct <= 25); }
     if (hpInput) hpInput.value = hp;
     if (hpMaxInput) hpMaxInput.value = hpMax;
     // Update the "/MAX" span

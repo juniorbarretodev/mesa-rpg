@@ -28,7 +28,7 @@
 }
 
 .btn-secondary:hover {
-  background: rgba(212, 175, 55, 0.1);
+  background: rgba(201, 168, 76, 0.1);
 }
 
 .btn-danger {
@@ -37,7 +37,7 @@
 }
 
 .btn-danger:hover {
-  background: #b91c1c;
+  background: #9a2a3d;
 }
 
 .btn-success {
@@ -46,11 +46,11 @@
 }
 
 .btn-success:hover {
-  background: #15803d;
+  background: #3d7f4b;
 }
 
 .btn-warning {
-  background: #ca8a04;
+  background: #d08a2c;
   color: white;
 }
 
@@ -98,7 +98,7 @@
 .input:focus {
   outline: none;
   border-color: var(--color-accent-gold);
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+  box-shadow: 0 0 0 3px rgba(201, 168, 76, 0.1);
 }
 
 .input::placeholder {
@@ -124,7 +124,7 @@
 }
 
 .card:hover {
-  border-color: rgba(212, 175, 55, 0.2);
+  border-color: rgba(201, 168, 76, 0.2);
   box-shadow: var(--shadow-md);
 }
 
@@ -152,27 +152,27 @@
 }
 
 .badge-gold {
-  background: rgba(212, 175, 55, 0.2);
+  background: rgba(201, 168, 76, 0.2);
   color: var(--color-accent-gold);
 }
 
 .badge-red {
-  background: rgba(220, 38, 38, 0.2);
+  background: rgba(192, 57, 79, 0.2);
   color: var(--color-accent-red);
 }
 
 .badge-green {
-  background: rgba(22, 163, 74, 0.2);
+  background: rgba(79, 159, 95, 0.2);
   color: var(--color-accent-green);
 }
 
 .badge-blue {
-  background: rgba(37, 99, 235, 0.2);
+  background: rgba(94, 200, 229, 0.2);
   color: var(--color-accent-blue);
 }
 
 .badge-purple {
-  background: rgba(124, 58, 237, 0.2);
+  background: rgba(155, 111, 224, 0.2);
   color: var(--color-accent-purple);
 }
 
@@ -206,7 +206,7 @@
 
 .divider {
   height: 1px;
-  background: linear-gradient(to right, transparent, rgba(212, 175, 55, 0.3), transparent);
+  background: linear-gradient(to right, transparent, rgba(201, 168, 76, 0.3), transparent);
   margin: 1.5rem 0;
 }
 
@@ -236,7 +236,7 @@
 .text-muted { color: var(--color-text-muted); }
 .text-gold { color: var(--color-accent-gold); }
 .text-red { color: var(--color-accent-red); }
-.text-purple { color: #a855f7; }
+.text-purple { color: #9b6fe0; }
 .text-green { color: var(--color-accent-green); }
 
 .mt-sm { margin-top: 0.5rem; }
@@ -270,7 +270,7 @@
 .modal {
   background: var(--color-bg-card);
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  border: 1px solid rgba(201, 168, 76, 0.3);
   max-width: 500px;
   width: 90%;
   max-height: 90vh;
@@ -288,7 +288,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem;
-  border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+  border-bottom: 1px solid rgba(201, 168, 76, 0.2);
 }
 
 .modal-close {
@@ -313,7 +313,7 @@
   justify-content: flex-end;
   gap: 0.75rem;
   padding: 1.25rem;
-  border-top: 1px solid rgba(212, 175, 55, 0.2);
+  border-top: 1px solid rgba(201, 168, 76, 0.2);
 }
 
 /* Profile Specific */

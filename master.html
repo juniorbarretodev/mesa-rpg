@@ -44,8 +44,8 @@
     }
 
     @keyframes pulse-red {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
-      50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(192, 57, 79, 0.5); }
+      50% { box-shadow: 0 0 0 10px rgba(192, 57, 79, 0); }
     }
 
     .dice-container {
@@ -182,23 +182,23 @@
     }
 
     .map-token.enemy {
-      border-color: #dc2626 !important;
-      background-color: rgba(220, 38, 38, 0.3) !important;
+      border-color: #c0394f !important;
+      background-color: rgba(192, 57, 79, 0.3) !important;
     }
 
     .map-token.npc {
-      border-color: #3b82f6 !important;
-      background-color: rgba(59, 130, 246, 0.3) !important;
+      border-color: #5ec8e5 !important;
+      background-color: rgba(94, 200, 229, 0.3) !important;
     }
 
     .map-token.object {
-      border-color: #6b7280 !important;
-      background-color: rgba(107, 114, 128, 0.3) !important;
+      border-color: #8a7f9a !important;
+      background-color: rgba(138, 127, 154, 0.3) !important;
     }
 
     .map-token.player {
-      border-color: #d4af37 !important;
-      background-color: rgba(212, 175, 55, 0.3) !important;
+      border-color: #c9a84c !important;
+      background-color: rgba(201, 168, 76, 0.3) !important;
     }
 
     .token-name {
@@ -210,7 +210,7 @@
       white-space: nowrap;
       background: rgba(0,0,0,0.7);
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius:2px;
       color: white;
     }
 
@@ -225,7 +225,7 @@
       align-items: center;
       justify-content: center;
       background: var(--color-bg-secondary);
-      border: 2px dashed rgba(212, 175, 55, 0.3);
+      border: 2px dashed rgba(201, 168, 76, 0.3);
       border-radius: var(--radius-lg);
       cursor: pointer;
       transition: all var(--transition-fast);
@@ -233,11 +233,11 @@
 
     .map-drop-zone:hover, .map-drop-zone.drag-over {
       border-color: var(--color-accent-gold);
-      background: rgba(212, 175, 55, 0.1);
+      background: rgba(201, 168, 76, 0.1);
     }
 
     .drag-over {
-      background: rgba(212, 175, 55, 0.2) !important;
+      background: rgba(201, 168, 76, 0.2) !important;
     }
 
     #mapDropZone { cursor: default; pointer-events: none; }
@@ -295,13 +295,13 @@
     .hp-bar {
       height: 6px;
       background: var(--color-bg-tertiary);
-      border-radius: 3px;
+      border-radius:2px;
       overflow: hidden;
     }
 
     .hp-bar-fill {
       height: 100%;
-      background: linear-gradient(90deg, #dc2626, #ef4444);
+      background: linear-gradient(90deg, #c0394f, #d65a6e);
       transition: width 0.3s;
     }
 
@@ -348,7 +348,7 @@
 
     .modal-content {
       background: var(--color-bg-card);
-      border: 1px solid rgba(212, 175, 55, 0.3);
+      border: 1px solid rgba(201, 168, 76, 0.3);
       border-radius: var(--radius-lg);
       padding: 1.5rem;
       max-width: 400px;
@@ -418,23 +418,24 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body class="page battle-mode">
   <div class="turn-indicator" id="turnIndicator"></div>
-  <div class="battle-indicator" id="battleIndicator">⚔️ MODO BATALHA</div>
+  <div class="battle-indicator" id="battleIndicator"><img class="ui-icon" src="/img/ui/markers/batalha.png" alt="">MODO BATALHA</div>
 
-  <header style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(212, 175, 55, 0.2);">
+  <header style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(201, 168, 76, 0.2);">
     <div class="container">
       <div class="flex flex-between flex-center">
         <div class="flex gap-md flex-center">
-          <h1 style="font-size: 1.25rem; margin: 0;">🎭 <span id="masterNick">Mestre</span></h1>
+          <h1 style="font-size: 1.25rem; margin: 0; display:flex; align-items:center;"><img class="ui-icon" src="/img/ui/markers/mestre.png" alt=""><span id="masterNick">Mestre</span></h1>
           <span class="badge badge-gold" id="roomName">Mesa</span>
         </div>
         <div class="flex gap-md">
-          <button class="btn btn-success btn-sm" id="toggleBattleBtn">⚔️ Ativar Batalha</button>
-          <button class="btn btn-warning btn-sm" id="finalizeInitBtn" style="display:none;background:#ca8a04;color:white;border:none;">⏱️ Finalizar Iniciativa</button>
-          <button class="btn btn-warning btn-sm" id="masterEndTurnBtn" style="display:none;background:#f59e0b;color:#1a1208;border:none;">⏭️ Fim de Turno</button>
+          <button class="btn btn-success btn-sm" id="toggleBattleBtn">Ativar Batalha</button>
+          <button class="btn btn-warning btn-sm" id="finalizeInitBtn" style="display:none;"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/aguardando.png" alt="">Finalizar Iniciativa</button>
+          <button class="btn btn-warning btn-sm" id="masterEndTurnBtn" style="display:none;"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/turno.png" alt="">Fim de Turno</button>
           <button class="btn btn-danger btn-sm" id="endSessionBtn">Encerrar</button>
         </div>
       </div>
@@ -446,7 +447,7 @@
       <div class="master-layout">
         <aside class="sidebar-left">
           <div class="panel">
-            <h3 class="panel-title">🎲 Dados Rápidos</h3>
+            <h3 class="panel-title"><img class="ui-icon" src="/img/ui/dice/d20.png" alt="">Dados Rápidos</h3>
             <div class="dice-container mb-md">
               <div class="dice-display" id="diceDisplay">-</div>
             </div>
@@ -460,32 +461,32 @@
               <button class="btn btn-secondary btn-sm dice-btn" data-dice="2d6"><img class="dice-icon" src="/img/ui/dice/2d6.png" alt="">2d6</button>
               <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d100"><img class="dice-icon" src="/img/ui/dice/d100.png" alt="">d100</button>
             </div>
-            <input type="text" class="input mb-sm" id="customDiceInput" placeholder="Ex: 2d6+3">
+            <input type="text" class="input mb-sm" id="customDiceInput" style="width:100%;box-sizing:border-box;" placeholder="Ex: 2d6+3">
             <button class="btn btn-primary btn-block" id="rollCustomBtn">Rolar</button>
           </div>
 
           <div class="panel">
-            <h3 class="panel-title">📜 Histórico</h3>
+            <h3 class="panel-title">Histórico</h3>
             <div id="rollHistory" style="max-height: 150px; overflow-y: auto;"></div>
           </div>
 
           <div class="panel">
-            <h3 class="panel-title">🗺️ Mapa</h3>
+            <h3 class="panel-title">Mapa</h3>
             <div class="flex gap-sm mb-sm">
-              <button class="btn btn-secondary btn-sm" id="loadMapBtn">🗺 Carregar Mapa</button>
-              <button class="btn btn-secondary btn-sm" id="toggleGridBtn">🔲 Grid</button>
+              <button class="btn btn-secondary btn-sm" id="loadMapBtn">Carregar Mapa</button>
+              <button class="btn btn-secondary btn-sm" id="toggleGridBtn">Grade</button>
             </div>
             <select id="presetMapSelect" class="input" style="width:100%;font-size:0.85rem;padding:6px;">
-              <option value="">📜 Mapas prontos...</option>
+              <option value="">Mapas prontos...</option>
             </select>
           </div>
 
           <div class="panel">
-            <h3 class="panel-title">⚔️ NPCs</h3>
+            <h3 class="panel-title"><img class="ui-icon" src="/img/ui/markers/batalha.png" alt="">NPCs</h3>
             <div style="margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap;">
-              <button onclick="MasterSystem.openNpcModal('hostile')" class="btn btn-sm" style="background:#dc2626;color:white;border:none;">+ Hostil</button>
-              <button onclick="MasterSystem.openNpcModal('neutral')" class="btn btn-sm" style="background:#ca8a04;color:white;border:none;">+ Neutro</button>
-              <button onclick="MasterSystem.openNpcModal('friendly')" class="btn btn-sm" style="background:#16a34a;color:white;border:none;">+ Amigável</button>
+              <button onclick="MasterSystem.openNpcModal('hostile')" class="btn btn-sm btn-danger">+ Hostil</button>
+              <button onclick="MasterSystem.openNpcModal('neutral')" class="btn btn-sm btn-warning">+ Neutro</button>
+              <button onclick="MasterSystem.openNpcModal('friendly')" class="btn btn-sm btn-success">+ Amigável</button>
             </div>
             <div id="npcCardsContainer" style="display:flex;gap:8px;flex-wrap:wrap;padding:4px 0;min-height:40px;"></div>
           </div>
@@ -497,7 +498,7 @@
           </div>
 
           <div class="panel mt-md chat-container">
-            <h3 class="panel-title">💬 Chat</h3>
+            <h3 class="panel-title">Chat</h3>
             <div class="chat-messages" id="chatMessages" style="height: 200px; overflow-y: auto; padding: 0.5rem; background: var(--color-bg-secondary); border-radius: var(--radius-md);"></div>
             <form id="chatForm" class="flex gap-sm mt-md">
                <input type="text" id="chatInput" class="input" placeholder="Conectando..." autocomplete="off" disabled>
@@ -508,49 +509,30 @@
 
         <aside class="sidebar-right">
           <div class="panel">
-            <h3 class="panel-title">👥 Jogadores</h3>
+            <h3 class="panel-title"><img class="ui-icon" src="/img/ui/tabs/geral.png" alt="">Jogadores</h3>
             <div id="playersList" class="players-list"></div>
           </div>
 
           <div class="panel">
-            <h3 class="panel-title">🪙 Fichas dos Jogadores</h3>
+            <h3 class="panel-title"><img class="ui-icon" src="/img/ui/tabs/grimorio.png" alt="">Fichas dos Jogadores</h3>
             <div id="masterPlayerSheets"></div>
           </div>
 
           <div class="panel">
-            <h3 class="panel-title">🎭 Tokens</h3>
+            <h3 class="panel-title">Tokens</h3>
             <div id="tokensList" class="tokens-panel"></div>
           </div>
 
           <div class="panel">
-            <h3 class="panel-title">🖌️ Ferramentas</h3>
-            <div id="drawToolbar" style="display:flex;align-items:center;gap:6px;padding:6px;
-              background:#1a1208;border:1px solid #8a6a1a;border-radius:4px;flex-wrap:wrap;">
-              <span style="font-family:'Cinzel',serif;font-size:0.5rem;color:#8a6a1a;letter-spacing:1px;">DESENHO</span>
-
-              <button id="btnPen" onclick="DrawSystem.setTool('pen')"
-                title="Caneta"
-                style="width:30px;height:30px;background:#1a1208;border:1px solid #8a6a1a;
-                  color:#c9a84c;border-radius:4px;cursor:pointer;font-size:1rem;">✏️</button>
-
-              <button id="btnEraser" onclick="DrawSystem.setTool('eraser')"
-                title="Borracha"
-                style="width:30px;height:30px;background:#1a1208;border:1px solid #8a6a1a;
-                  color:#c9a84c;border-radius:4px;cursor:pointer;font-size:1rem;">🧹</button>
-
-              <input type="color" id="drawColor" value="#e74c3c"
-                title="Cor"
-                style="width:30px;height:30px;padding:0;border:1px solid #8a6a1a;
-                  border-radius:4px;cursor:pointer;background:none;">
-
-              <input type="range" id="drawSize" min="2" max="30" value="4"
-                title="Espessura"
+            <h3 class="panel-title">Desenho</h3>
+            <div id="drawToolbar" class="inner-box" style="display:flex;align-items:center;gap:6px;padding:6px;flex-wrap:wrap;">
+              <button id="btnPen" class="btn btn-xs btn-secondary" onclick="DrawSystem.setTool('pen')" title="Caneta">Caneta</button>
+              <button id="btnEraser" class="btn btn-xs btn-secondary" onclick="DrawSystem.setTool('eraser')" title="Borracha">Borracha</button>
+              <input type="color" id="drawColor" value="#c0394f" title="Cor"
+                style="width:28px;height:24px;padding:0;cursor:pointer;">
+              <input type="range" id="drawSize" min="2" max="30" value="4" title="Espessura"
                 style="width:60px;accent-color:#c9a84c;">
-
-              <button id="btnClearDraw" onclick="DrawSystem.clear()"
-                title="Limpar desenho"
-                style="width:30px;height:30px;background:#1a1208;border:1px solid #8b1a1a;
-                  color:#e74c3c;border-radius:4px;cursor:pointer;font-size:0.9rem;">🗑</button>
+              <button id="btnClearDraw" class="btn btn-xs btn-danger" onclick="DrawSystem.clear()" title="Limpar desenho">Limpar</button>
             </div>
           </div>
         </aside>
@@ -596,7 +578,7 @@
           onRoomUpdate: (room) => {
             document.getElementById('battleIndicator').classList.toggle('active', room.battleMode);
             if (room.battleMode) {
-              document.getElementById('toggleBattleBtn').textContent = '⚔️ Desativar Batalha';
+              document.getElementById('toggleBattleBtn').textContent = 'Desativar Batalha';
               document.getElementById('toggleBattleBtn').classList.remove('btn-success');
               document.getElementById('toggleBattleBtn').classList.add('btn-danger');
             }
@@ -792,13 +774,13 @@
         document.getElementById('battleIndicator').classList.toggle('active', result);
         const btn = document.getElementById('toggleBattleBtn');
         if (result) {
-          btn.textContent = '⚔️ Desativar Batalha';
+          btn.textContent = 'Desativar Batalha';
           btn.classList.remove('btn-success');
           btn.classList.add('btn-danger');
           // Mostra botão de fim de turno quando batalha ativa
           document.getElementById('masterEndTurnBtn').style.display = 'inline-block';
         } else {
-          btn.textContent = '⚔️ Ativar Batalha';
+          btn.textContent = 'Ativar Batalha';
           btn.classList.remove('btn-danger');
           btn.classList.add('btn-success');
           // Esconde botão de fim de turno quando batalha inativa
@@ -814,7 +796,7 @@
       await BattleSystem.endTurn();
       setTimeout(() => {
         btn.disabled = false;
-        btn.textContent = '⏭️ Fim de Turno';
+        btn.textContent = 'Fim de Turno';
       }, 4000);
     });
 
@@ -877,7 +859,7 @@
           if (this.tool === 'eraser') {
             this.ctx.clearRect(pos.x - size, pos.y - size, size * 2, size * 2);
           } else {
-            this.ctx.strokeStyle = document.getElementById('drawColor')?.value || '#e74c3c';
+            this.ctx.strokeStyle = document.getElementById('drawColor')?.value || '#c0394f';
             this.ctx.lineWidth   = size;
             this.ctx.lineCap     = 'round';
             this.ctx.lineJoin    = 'round';
@@ -926,8 +908,8 @@
         if (!this.canvas) return;
         this.canvas.style.pointerEvents = this.tool !== 'none' ? 'all' : 'none';
         this.canvas.style.cursor = this.tool === 'pen' ? 'crosshair' : this.tool === 'eraser' ? 'cell' : 'default';
-        document.getElementById('btnPen')?.style.setProperty('border-color',    this.tool === 'pen'    ? '#e8c97a' : '#8a6a1a');
-        document.getElementById('btnEraser')?.style.setProperty('border-color', this.tool === 'eraser' ? '#e8c97a' : '#8a6a1a');
+        document.getElementById('btnPen')?.classList.toggle('active', this.tool === 'pen');
+        document.getElementById('btnEraser')?.classList.toggle('active', this.tool === 'eraser');
       },
 
       clear() {

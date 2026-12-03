@@ -297,7 +297,7 @@ export const MapSystem = {
       
       const pos = getPos(e);
       ctx.beginPath();
-      ctx.strokeStyle = '#d4af37';
+      ctx.strokeStyle = '#c9a84c';
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
       ctx.moveTo(lastX, lastY);
@@ -414,10 +414,10 @@ export const MapSystem = {
 
   getDefaultColor(type) {
     const colors = {
-      [TokenTypes.PLAYER]: '#d4af37',
-      [TokenTypes.ENEMY]: '#dc2626',
-      [TokenTypes.NPC]: '#3b82f6',
-      [TokenTypes.OBJECT]: '#6b7280'
+      [TokenTypes.PLAYER]: '#c9a84c',
+      [TokenTypes.ENEMY]: '#c0394f',
+      [TokenTypes.NPC]: '#5ec8e5',
+      [TokenTypes.OBJECT]: '#8a7f9a'
     };
     return colors[type] || colors[TokenTypes.NPC];
   },
@@ -483,14 +483,14 @@ export const MapSystem = {
           left: 0;
           width: 100%;
           height: 4px;
-          background: #333;
+          background: #3a3760;
           border-radius: 2px;
         `;
         const hpFill = document.createElement('div');
         hpFill.style.cssText = `
           width: ${(token.hp / token.hpMax) * 100}%;
           height: 100%;
-          background: ${token.hp / token.hpMax > 0.5 ? '#22c55e' : token.hp / token.hpMax > 0.25 ? '#eab308' : '#dc2626'};
+          background: ${token.hp / token.hpMax > 0.5 ? '#6abf78' : token.hp / token.hpMax > 0.25 ? '#d08a2c' : '#c0394f'};
           border-radius: 2px;
         `;
         hpBar.appendChild(hpFill);
@@ -515,7 +515,7 @@ export const MapSystem = {
         const removeBtn = document.createElement('div');
         removeBtn.style.cssText = `
           position:absolute;top:-6px;right:-6px;width:18px;height:18px;
-          background:#dc2626;color:white;border-radius:50%;display:flex;align-items:center;
+          background:#c0394f;color:white;border-radius:50%;display:flex;align-items:center;
           justify-content:center;font-size:11px;cursor:pointer;z-index:20;
           border:1px solid rgba(255,255,255,0.3);line-height:1;
         `;

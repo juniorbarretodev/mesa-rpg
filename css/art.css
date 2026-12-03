@@ -107,8 +107,8 @@ body.page.lobby-bg {
   overflow-y: auto;
   margin-bottom: 14px;
   padding: 4px;
-  background: #0a0705;
-  border: 1px solid #3a2a10;
+  background: #141226;
+  border: 1px solid #3a3760;
   border-radius: 4px;
 }
 
@@ -118,7 +118,7 @@ body.page.lobby-bg {
   padding: 0;
   border: 2px solid transparent;
   border-radius: 6px;
-  background: #1a1208;
+  background: #25243f;
   cursor: pointer;
 }
 
@@ -131,7 +131,7 @@ body.page.lobby-bg {
 }
 
 .portrait-option:hover {
-  border-color: #8a6a1a;
+  border-color: #8f7a3f;
 }
 
 .portrait-option.selected {
