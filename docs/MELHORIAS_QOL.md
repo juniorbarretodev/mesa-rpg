@@ -1,0 +1,108 @@
+# Melhorias de qualidade de vida — Mesa RPG
+
+Levantamento de dez/2026, em duas frentes:
+
+1. **Leitura do código** (`js/battle.js`, `js/master.js`, `js/map.js`, `js/sheet.js`,
+   `js/chat.js`, `player.html`): o que existe, o que está quebrado e o que é lento.
+2. **Pesquisa** sobre o que mestres e jogadores valorizam em mesas virtuais (VTTs).
+   Cada fonte está marcada como **clara** (documentação ou anúncio oficial) ou
+   **interpretativa** (opinião de fórum, review), como combinado.
+   Observação: li os trechos que a busca retornou, não as páginas inteiras;
+   nas linhas de fórum, o link aponta para a discussão onde a opinião apareceu.
+
+Esforço estimado: **P** = algumas horas, **M** = um dia, **G** = vários dias.
+
+---
+
+## 1. O que a pesquisa diz
+
+| Achado | Fonte | Tipo |
+| --- | --- | --- |
+| O essencial de uma VTT é o **mapa compartilhado com tokens**; dados, iniciativa e ficha são "extras" que dá para resolver por fora | Fórum EN World, ["What's the bare minimum for a VTT?"](https://www.enworld.org/threads/whats-the-bare-minimum-for-a-vtt.714916/) | Interpretativa (opiniões de vários mestres) |
+| **Névoa de guerra** divide opiniões: uns querem como básico, outros vivem sem | Mesmo tópico do EN World | Interpretativa |
+| **Rastreador de iniciativa automático** é das funções mais elogiadas: tira a conta e a ordenação das mãos do mestre | [EN World — Run an RPG Campaign Online](https://www.enworld.org/posts/9989967/) | Interpretativa (artigo de opinião) |
+| **Condições com ícone no token**: a D&D Beyond lançou em jul/2026 o rastreamento das condições básicas sincronizado com a ficha, e em set/2026 os ícones no próprio token | [Anúncio D&D Beyond](https://www.dndbeyond.com/posts/2212-condition-tracking-comes-to-the-maps-vtt) e [changelog](https://www.dndbeyond.com/changelog) | **Clara** |
+| Simplicidade é um diferencial: o Owlbear Rodeo é elogiado por ser leve, com névoa, cronômetro e **régua de medida** | [Review da PC Gamer](https://www.pcgamer.com/owlbear-rodeo-is-a-more-lightweight-virtual-tabletop-for-your-dandd-needs) | Interpretativa (review editorial) |
+| Iniciativa e dados no Owlbear Rodeo são extensões oficiais com **visão compartilhada** entre mestre e jogadores | [Extensões oficiais do Owlbear Rodeo](https://extensions.owlbear.rodeo/initiative-tracker) | **Clara** |
+| Fichas engessadas incomodam: a VTT deve "sair do caminho" e não impor regras | [Fórum da Paizo](https://paizo.com/threads/rzs2r6e9) | Interpretativa |
+| No Roll20, automação de condições depende de scripts pagos ou da comunidade; marcadores esquecidos ligados são queixa comum | [Central de ajuda do Roll20](https://help.roll20.net/hc/en-us/articles/36126561603479-What-are-Automations) (clara) e fórum do Roll20 (interpretativa) | Mista |
+
+**Leitura geral:** a Mesa RPG já cobre o núcleo (mapa, tokens, iniciativa, dados,
+chat). O ganho maior agora não é inventar recursos grandes, e sim **fazer as
+funções existentes funcionarem até o fim** e tirar atrito do combate.
+
+---
+
+## 2. Funções quebradas ou incompletas (corrigir primeiro)
+
+| # | Problema | Onde | Impacto | Esforço |
+| --- | --- | --- | --- | --- |
+| F1 | **NPCs só existem na memória do mestre.** Recarregar a página apaga todos os cards de NPC (os tokens no mapa ficam, mas sem card para ajustar HP) | `js/master.js` (`npcCards`) | Alto | M |
+| F2 | **Poção não cura.** Rola 1d4, mas não soma ao HP; e **apaga o item inteiro** mesmo com quantidade 2 | `player.html` (`useItem`), `js/sheet.js` (`removeItem`) | Alto | P |
+| F3 | **Bônus de ataque ignorado.** A ficha mostra "1d6 +2", mas rola só 1d6 | `player.html` (`attachAbilityListeners`) | Alto | P |
+| F4 | **Mana nunca é gasta.** O custo é só verificado; também não há barra de mana na tela | `js/battle.js` (`processBattleAction`) | Médio | P |
+| F5 | **Token "invisível" aparece para os jogadores** com 30% de opacidade, entregando a posição | `js/map.js` (render do token) | Médio | P |
+| F6 | **Esperas artificiais** de 3 s ao iniciar batalha, passar turno e encerrar, e de 5 s entre NPCs, "para evitar conflitos". Isso esconde uma condição de corrida em vez de resolvê-la | `js/battle.js`, `js/master.js` | Alto (combate parece travado) | M |
+| F7 | **Dano aplicado pelo nome parcial:** "Orc" acerta o primeiro token cujo nome contém "Orc" (pode ser o "Orc Chefe") | `js/battle.js` (`masterConfirmDamage`) | Médio | P |
+| F8 | **Arrastar token só funciona com mouse.** No celular e no tablet o jogador não consegue mover o próprio token | `js/map.js` (só `mousedown`) | Alto (o portal já é responsivo) | P |
+| F9 | **Chat baixa o histórico inteiro a cada mensagem** e redesenha tudo. Em sessões longas fica lento | `js/chat.js` | Médio | P |
+| F10 | **Nome com apóstrofo quebra o botão "Status"** do mestre (ex.: "D'Artagnan"), porque o nome vai dentro de um `onclick` | `js/master.js` | Baixo | P |
+| F11 | **Jogador não consegue editar a ficha:** as funções de adicionar ataque, magia e item existem, mas nenhuma tela as usa | `js/sheet.js` | Alto | M |
+| F12 | **Ficha sem atributos** (FOR, DES…). A iniciativa pede "DEX", que o jogador digita à mão | `js/sheet.js`, `player.html` | Médio | M |
+
+---
+
+## 3. Novas funções de qualidade de vida
+
+### 3.1 Combate (maior ganho)
+
+| Melhoria | Por quê | Evidência | Esforço |
+| --- | --- | --- | --- |
+| **Status com duração em rodadas**, que expira sozinho e aparece como ícone no token | Mestre esquece de tirar "Atordoado"; os ícones do kit já existem | D&D Beyond (clara); queixa no fórum do Roll20 (interpretativa) | M |
+| **Barra de HP no token** (cheia para o mestre; para jogadores, só "ferido / muito ferido" nos inimigos) | Ver o estado da luta sem abrir cards | Padrão em VTTs (interpretativa) | P |
+| **Dano/cura direto no token**: clicar, digitar o valor, aplicar | Hoje o dano passa pelo chat e confirmação | Sugestão minha (interpretativa) | M |
+| **Vários alvos de uma vez** (bola de fogo em 3 goblins) | Área é comum em RPG | Sugestão minha | M |
+| **Desfazer** o último dano, cura ou passagem de turno | Clique errado em combate é comum | Sugestão minha | M |
+| **Mestre rola a iniciativa por quem demora** e atalho para passar o turno | Iniciativa trava se alguém está ausente | Elogio ao rastreador automático (interpretativa) | P |
+| **Cronômetro de turno opcional** | Mantém o ritmo | Owlbear Rodeo (PC Gamer, interpretativa) | P |
+
+### 3.2 Dados
+
+| Melhoria | Por quê | Esforço |
+| --- | --- | --- |
+| **Notação completa**: `d20`, `1d20+1d4+3`, vantagem/desvantagem | Hoje só aceita `XdY+Z` | P |
+| **Comando no chat**: `/r 2d6+3`, `/r d20 vant` | Mais rápido que procurar botão | P |
+| **Rolagem secreta do mestre** (só ele vê) | Testes ocultos são básicos para o mestre | M |
+| **Botões de vantagem/desvantagem** ao lado do d20 | Regra mais usada do D&D 5e | P |
+
+### 3.3 Mapa
+
+| Melhoria | Evidência | Esforço |
+| --- | --- | --- |
+| **Encaixe na grade** ao soltar o token | Padrão em VTTs (interpretativa) | P |
+| **Régua de distância** (quadrados e metros) | Owlbear Rodeo (interpretativa) | M |
+| **Ping**: clicar e segurar para chamar atenção num ponto | Sugestão minha | P |
+| **Zoom e arrastar o mapa** | Mapas grandes no celular | M |
+| **Névoa de guerra simples** (opcional) | EN World: divide opiniões (interpretativa) | G |
+
+### 3.4 Mestre e sessão
+
+| Melhoria | Esforço |
+| --- | --- |
+| **Bestiário**: salvar NPCs como modelos e reutilizar entre sessões (resolve junto o F1) | M |
+| **Notas privadas do mestre** por sessão | P |
+| **Descanso curto/longo**: um botão restaura HP e mana do grupo | P |
+
+---
+
+## 4. Ordem sugerida
+
+1. **Fase 1 — fazer o que existe funcionar** (≈2–3 dias): F1 a F10. Em
+   especial F6 (esperas), F2/F3 (poção e bônus) e F8 (toque no celular).
+2. **Fase 2 — combate fluido**: status com duração e ícone no token, HP no token,
+   dano direto no token, desfazer, iniciativa pelo mestre.
+3. **Fase 3 — dados**: notação completa, `/r` no chat, vantagem, rolagem secreta.
+4. **Fase 4 — ficha**: editor de ataques/magias/itens (F11) e atributos (F12).
+5. **Fase 5 — mapa**: grade com encaixe, régua, ping, zoom; névoa por último.
+
+Depois disso vem a avaliação da interface (se é intuitiva), já com as funções no lugar.
