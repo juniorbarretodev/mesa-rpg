@@ -4,6 +4,8 @@ import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
 import { tokenInnerHtml, tokenHasArt, EmptyStates } from './assets.js';
 import { SoundManager } from './sounds.js';
+import { Vitals } from './vitals.js';
+import { escapeHtml } from './utils.js';
 
 const IMGBB_API_KEY = '00e4e8b63e8248b4e584774dad7cff00';
 const IMGBB_URL = 'https://api.imgbb.com/1/upload';
@@ -457,6 +459,8 @@ export const MapSystem = {
       if (!token.id) token.id = key;
       // Ensure token has a name — skip unnamed tokens
       if (!token.name || typeof token.name !== 'string') return;
+      // Peça escondida: jogadores não veem nem a posição; o mestre vê translúcida
+      if (token.visible === false && !RoomSystem.isMaster) return;
 
       const canMove = RoomSystem.isMaster ||
         (token.type === TokenTypes.PLAYER && token.ownerId === AuthSystem.currentUser?.uid);
@@ -469,7 +473,7 @@ export const MapSystem = {
         top: ${token.y}px;
         border-color: ${token.color};
         background-color: ${token.imageUrl ? 'transparent' : token.color + '33'};
-        ${!token.visible && !RoomSystem.isMaster ? 'opacity: 0.3;' : ''}
+        ${token.visible === false ? 'opacity: 0.45;' : ''}
       `;
 
       tokenEl.innerHTML = tokenInnerHtml(token);
@@ -588,14 +592,16 @@ export const MapSystem = {
   },
 
   showTokenEditor(token) {
+    // Peça de jogador: vida e nome vêm da ficha, e o tipo não muda
+    const isPlayer = token.type === 'player';
     const modal = document.createElement('div');
     modal.className = 'modal-overlay';
     modal.innerHTML = `
       <div class="modal-content">
-        <h3>Editar Token: ${token.name}</h3>
+        <h3>Editar peça: ${escapeHtml(token.name)}</h3>
         <div class="form-group">
           <label for="tokenName">Nome</label>
-          <input type="text" id="tokenName" value="${token.name}">
+          <input type="text" id="tokenName" value="${escapeHtml(token.name)}" ${isPlayer ? 'disabled title="O nome vem da ficha do jogador"' : ''}>
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -607,14 +613,14 @@ export const MapSystem = {
             <input type="number" id="tokenHpMax" value="${token.hpMax}" min="1">
           </div>
         </div>
-        <div class="form-group">
+        ${isPlayer ? '<p class="text-muted" style="font-size:0.85rem;">Peça de jogador: a vida salva aqui vai direto para a ficha.</p>' : `<div class="form-group">
           <label for="tokenType">Tipo</label>
           <select id="tokenType">
             <option value="enemy" ${token.type === 'enemy' ? 'selected' : ''}>Inimigo</option>
             <option value="npc" ${token.type === 'npc' ? 'selected' : ''}>NPC</option>
             <option value="object" ${token.type === 'object' ? 'selected' : ''}>Objeto</option>
           </select>
-        </div>
+        </div>`}
         <div class="form-group">
           <label>
             <input type="checkbox" id="tokenVisible" ${token.visible ? 'checked' : ''}>
@@ -632,13 +638,19 @@ export const MapSystem = {
     document.body.appendChild(modal);
 
     modal.querySelector('#saveToken').addEventListener('click', async () => {
-      await this.updateToken(token.id, {
-        name: document.getElementById('tokenName').value,
-        hp: parseInt(document.getElementById('tokenHp').value) || 0,
-        hpMax: parseInt(document.getElementById('tokenHpMax').value) || 1,
-        type: document.getElementById('tokenType').value,
-        visible: document.getElementById('tokenVisible').checked
-      });
+      const hpMax = Math.max(1, parseInt(document.getElementById('tokenHpMax').value) || 1);
+      const vitals = {
+        hp: Math.max(0, Math.min(hpMax, parseInt(document.getElementById('tokenHp').value) || 0)),
+        hpMax
+      };
+      if (!isPlayer) vitals.name = document.getElementById('tokenName').value.trim() || token.name;
+
+      // Vida e nome vão para a fonte (ficha ou card do NPC); a peça é espelhada
+      const hasSource = await Vitals.writeForToken(token, vitals);
+      const tokenUpdates = { ...vitals, visible: document.getElementById('tokenVisible').checked };
+      if (!isPlayer) tokenUpdates.type = document.getElementById('tokenType').value;
+      if (hasSource) { delete tokenUpdates.hp; delete tokenUpdates.hpMax; }
+      await this.updateToken(token.id, tokenUpdates);
       document.body.removeChild(modal);
     });
 

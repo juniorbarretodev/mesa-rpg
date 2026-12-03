@@ -106,3 +106,21 @@ funções existentes funcionarem até o fim** e tirar atrito do combate.
 5. **Fase 5 — mapa**: grade com encaixe, régua, ping, zoom; névoa por último.
 
 Depois disso vem a avaliação da interface (se é intuitiva), já com as funções no lugar.
+
+---
+
+## 5. Andamento
+
+**Etapa 1 — vida numa fonte só (feita):**
+- A vida do jogador vive na ficha; a do NPC, no card salvo na sala
+  (`rooms/{sala}/npcs`). A peça no mapa é só espelho (`js/vitals.js`).
+  Dano na peça, no card ou na ficha chega aos três lugares.
+- **F1** NPCs salvos: recarregar a página não apaga mais os cards. Removido o
+  bloqueio de 5 s ao criar NPC.
+- **F2** Poção cura de verdade e gasta 1 unidade; o item só some ao zerar.
+- **F4** Mana é descontada ao usar magia.
+- **F5** Peça invisível não aparece mais para os jogadores.
+- **F7** Dano procura o nome exato antes de aceitar nome parcial.
+- Jogador que chega a 0 de vida cai inconsciente (a peça fica no mapa).
+- Regras do Firebase: o mestre pode alterar só vida, condições e recursos das
+  fichas; só o mestre grava os NPCs. **É preciso publicar as regras novas.**

@@ -53,10 +53,17 @@ service cloud.firestore {
     }
     
     match /sheets/{roomId}/players/{playerId} {
-      allow read: if isAuthenticated() && 
-        (isInRoom(roomId) && (isMaster(get(/databases/$(database)/documents/rooms/$(roomId)).data) || playerId == request.auth.uid));
-      
+      // Todos na sala veem as fichas (faixa do grupo); o dono edita tudo.
+      allow read: if isAuthenticated() && isInRoom(roomId) &&
+        (isRoomPlayer(roomId) || isMaster(get(/databases/$(database)/documents/rooms/$(roomId)).data));
+
       allow write: if isAuthenticated() && playerId == request.auth.uid && isInRoom(roomId);
+
+      // O mestre altera só vida, condições e recursos (dano, cura, poções).
+      allow update: if isAuthenticated() && isInRoom(roomId) &&
+        isMaster(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['hp', 'hpMax', 'status', 'conditions', 'resources', 'updatedAt']);
     }
     
     match /history/{roomId}/{sessionId} {

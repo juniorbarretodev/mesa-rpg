@@ -147,6 +147,19 @@ export const SheetSystem = {
     await this.updateSheet({ items });
   },
 
+  // Gasta 1 unidade do item (ele só some ao zerar) e, se curar, soma ao HP
+  // na mesma gravação. Retorna o HP final.
+  async consumeItem(itemId, heal = 0) {
+    const sheet = this.currentSheet;
+    const items = (sheet.items || [])
+      .map(i => i.id === itemId ? { ...i, quantity: (i.quantity ?? 1) - 1 } : i)
+      .filter(i => (i.quantity ?? 1) > 0);
+    const updates = { items };
+    if (heal > 0) updates.hp = Math.min(sheet.hpMax, (sheet.hp || 0) + heal);
+    await this.updateSheet(updates);
+    return updates.hp ?? sheet.hp;
+  },
+
   async removeItem(itemId) {
     const items = (this.currentSheet.items || []).filter(i => i.id !== itemId);
     await this.updateSheet({ items });

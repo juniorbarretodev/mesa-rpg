@@ -29,6 +29,10 @@
           }
         },
 
+        "npcs": {
+          ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid"
+        },
+
         "map": {
           ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid"
         },

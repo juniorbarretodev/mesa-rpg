@@ -1,5 +1,5 @@
 import { doc, updateDoc, onSnapshot, collection } from "firebase/firestore";
-import { ref, onValue, set } from "firebase/database";
+import { ref, onValue, set, remove } from "firebase/database";
 import { rtdb, db } from './firebase.js';
 import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
@@ -30,6 +30,40 @@ export const MasterSystem = {
     }
     await this.subscribeToPlayerSheets();
     await this.subscribeToPlayerInitMods();
+    this.subscribeToNpcs();
+  },
+
+  // NPCs ficam salvos na sala (rooms/{sala}/npcs): recarregar a página não os perde.
+  // Esta escuta também espelha vida/condição de cada NPC nas suas peças.
+  subscribeToNpcs() {
+    const code = RoomSystem.currentRoomCode;
+    if (!code) return;
+    const npcsRef = ref(rtdb, `rooms/${code}/npcs`);
+    let first = true;
+    const listener = onValue(npcsRef, (snap) => {
+      const next = snap.val() || {};
+      const prev = this.npcCards || {};
+      Object.values(next).forEach(npc => {
+        const old = prev[npc.id];
+        if (old && JSON.stringify(old) === JSON.stringify(npc)) return;
+        if (old && !first) this._npcHpSound(npc, old.hp);
+        if (old && old.status !== npc.status && !first) SoundManager.playStatus(npc.status);
+        this._renderNpcCard(npc);
+        this._syncNpcToken(npc.id, { hp: npc.hp, hpMax: npc.hpMax, name: npc.name, status: npc.status });
+      });
+      Object.keys(prev).filter(id => !next[id]).forEach(id => {
+        document.getElementById(`npc-card-${id}`)?.remove();
+      });
+      this.npcCards = next;
+      first = false;
+    });
+    this.listeners.push({ ref: npcsRef, listener, type: 'rtdb' });
+  },
+
+  _saveNpc(npcId, fields) {
+    const code = RoomSystem.currentRoomCode;
+    if (!code || !this.npcCards?.[npcId]) return;
+    return set(ref(rtdb, `rooms/${code}/npcs/${npcId}`), { ...this.npcCards[npcId], ...fields });
   },
 
   async subscribeToPlayerInitMods() {
@@ -57,9 +91,8 @@ export const MasterSystem = {
         if (doc.id !== AuthSystem.currentUser?.uid) {
           this.playerSheets[doc.id] = sheet;
         }
-        if (avatarChanged) {
-          this.syncPlayerToken(doc.id);
-        }
+        // Qualquer mudança na ficha (dano, poção, condição, avatar) vai para a peça
+        this.syncPlayerToken(doc.id, sheet);
       });
       this.renderPlayerSheets();
     });
@@ -173,14 +206,15 @@ export const MasterSystem = {
     SoundManager.playTokenPlace();
   },
 
-  syncPlayerToken(playerId) {
+  syncPlayerToken(playerId, freshSheet = null) {
     try {
-      const sheet = this.playerSheets[playerId];
+      const sheet = freshSheet || this.playerSheets[playerId];
       if (!sheet) return;
       const token = Object.values(MapSystem.tokens || {}).find(t => t.ownerId === playerId);
       if (!token) return;
       const updates = {};
-      if (token.hp !== sheet.hp || token.hpMax !== sheet.hpMax) {
+      if (token.hp !== sheet.hp || token.hpMax !== sheet.hpMax ||
+          JSON.stringify(token.status || []) !== JSON.stringify(sheet.status || [])) {
         updates.hp = sheet.hp;
         updates.hpMax = sheet.hpMax;
         updates.status = sheet.status || [];
@@ -420,12 +454,10 @@ export const MasterSystem = {
     });
   },
 
-  _createNpc(type, name, hp, hpMax, imageUrl = null) {
+  async _createNpc(type, name, hp, hpMax, imageUrl = null) {
+    // Evita criar duas vezes com clique duplo
     if (this._npcCreating) return;
     this._npcCreating = true;
-
-    // delay de 5s para evitar conflitos de comunicação
-    setTimeout(() => { this._npcCreating = false; }, 5000);
 
     const COLORS  = { hostile: '#c0394f', neutral: '#d08a2c', friendly: '#4f9f5f' };
     const TYPEKEY = { hostile: 'enemy',   neutral: 'npc',     friendly: 'friendly' };
@@ -445,9 +477,12 @@ export const MasterSystem = {
       imageUrl
     };
 
-    this.npcCards[npc.id] = npc;
-    this._renderNpcCard(npc);
-    try { SoundManager.playNotification(); } catch(e) {}
+    try {
+      await set(ref(rtdb, `rooms/${RoomSystem.currentRoomCode}/npcs/${npc.id}`), npc);
+      SoundManager.playNotification();
+    } finally {
+      this._npcCreating = false;
+    }
   },
 
   _renderNpcCard(npc) {
@@ -462,8 +497,8 @@ export const MasterSystem = {
     const label  = LABELS[npc.alignment]  || 'NPC';
     const hpPct  = Math.max(0, Math.min(100, (npc.hp / npc.hpMax) * 100));
 
-    // Remove card anterior se existir (re-render)
-    document.getElementById(`npc-card-${npc.id}`)?.remove();
+    // Re-render no mesmo lugar (a ordem dos cards não muda)
+    const previousCard = document.getElementById(`npc-card-${npc.id}`);
 
     const card = document.createElement('div');
     card.id        = `npc-card-${npc.id}`;
@@ -581,7 +616,8 @@ export const MasterSystem = {
       e.dataTransfer.effectAllowed = 'copy';
     });
 
-    container.appendChild(card);
+    if (previousCard) previousCard.replaceWith(card);
+    else container.appendChild(card);
   },
 
   // Dano, cura e derrota de NPC
@@ -592,110 +628,73 @@ export const MasterSystem = {
     else SoundManager.play('combate/impacto');
   },
 
+  // Todas as alterações gravam o NPC salvo; a escuta (subscribeToNpcs)
+  // redesenha o card, toca o som e espelha nas peças.
   _adjustNpcHP(npcId, delta) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
-    const oldHp = npc.hp;
-    npc.hp = Math.max(0, Math.min(npc.hpMax, npc.hp + delta));
-    this._npcHpSound(npc, oldHp);
-    this._updateNpcCardHP(npcId, npc.hp, npc.hpMax);
-    this._syncNpcToken(npcId, npc.hp);
+    this._saveNpc(npcId, { hp: Math.max(0, Math.min(npc.hpMax, npc.hp + delta)) });
   },
 
   _adjustNpcHPMax(npcId, delta) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
-    npc.hpMax = Math.max(1, npc.hpMax + delta);
-    if (npc.hp > npc.hpMax) npc.hp = npc.hpMax;
-    const pct = (npc.hp / npc.hpMax) * 100;
-    this._updateNpcCardFull(npcId, npc.hp, npc.hpMax);
-    this._syncNpcToken(npcId, npc.hp);
+    const hpMax = Math.max(1, npc.hpMax + delta);
+    this._saveNpc(npcId, { hpMax, hp: Math.min(npc.hp, hpMax) });
   },
 
   _setNpcHPMax(npcId, value) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
-    npc.hpMax = Math.max(1, parseInt(value) || 1);
-    if (npc.hp > npc.hpMax) npc.hp = npc.hpMax;
-    this._updateNpcCardFull(npcId, npc.hp, npc.hpMax);
-    this._syncNpcToken(npcId, npc.hp);
+    const hpMax = Math.max(1, parseInt(value) || 1);
+    this._saveNpc(npcId, { hpMax, hp: Math.min(npc.hp, hpMax) });
   },
 
   _setNpcHP(npcId, value) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
-    const oldHp = npc.hp;
-    npc.hp = Math.max(0, Math.min(npc.hpMax, parseInt(value) || 0));
-    this._npcHpSound(npc, oldHp);
-    this._updateNpcCardHP(npcId, npc.hp, npc.hpMax);
-    this._syncNpcToken(npcId, npc.hp);
-  },
-
-  _updateNpcCardHP(npcId, hp, hpMax) {
-    const pct = Math.max(0, Math.min(100, (hp / hpMax) * 100));
-    const bar = document.querySelector(`#npc-card-${npcId} [data-action="hp-bar"]`);
-    const inp = document.querySelector(`#npc-card-${npcId} [data-action="hp-input"]`);
-    if (bar) { bar.style.setProperty('--pct', pct); bar.classList.toggle('warn', pct <= 25); }
-    if (inp) inp.value = hp;
-  },
-
-  _updateNpcCardFull(npcId, hp, hpMax) {
-    const card = document.getElementById(`npc-card-${npcId}`);
-    if (!card) return;
-    const pct = Math.max(0, Math.min(100, (hp / hpMax) * 100));
-    const bar = card.querySelector('[data-action="hp-bar"]');
-    const hpInput = card.querySelector('[data-action="hp-input"]');
-    const hpMaxInput = card.querySelector('[data-action="hpmax-input"]');
-    const hpMaxLabel = card.querySelector('[data-action="hpmax-display"]');
-    if (bar) { bar.style.setProperty('--pct', pct); bar.classList.toggle('warn', pct <= 25); }
-    if (hpInput) hpInput.value = hp;
-    if (hpMaxInput) hpMaxInput.value = hpMax;
-    // Update the "/MAX" span
-    const maxSpan = card.querySelector('[data-action="hpmax-display"]');
-    if (maxSpan) maxSpan.textContent = `/${hpMax}`;
+    this._saveNpc(npcId, { hp: Math.max(0, Math.min(npc.hpMax, parseInt(value) || 0)) });
   },
 
   _setNpcStatus(npcId, status) {
-    const npc = this.npcCards?.[npcId];
-    if (!npc) return;
-    npc.status = status;
-    SoundManager.playStatus(status);
-    this._renderNpcCard(npc);  // re-render para atualizar badge
+    if (!this.npcCards?.[npcId]) return;
+    this._saveNpc(npcId, { status });
   },
 
   _adjustNpcInitMod(npcId, delta) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
-    npc.initMod = (npc.initMod || 0) + delta;
-    this._updateNpcInitMod(npcId, npc.initMod);
+    this._saveNpc(npcId, { initMod: (npc.initMod || 0) + delta });
   },
 
   _setNpcInitMod(npcId, value) {
-    const npc = this.npcCards?.[npcId];
-    if (!npc) return;
-    npc.initMod = parseInt(value) || 0;
-    this._updateNpcInitMod(npcId, npc.initMod);
+    if (!this.npcCards?.[npcId]) return;
+    this._saveNpc(npcId, { initMod: parseInt(value) || 0 });
   },
 
-  _updateNpcInitMod(npcId, value) {
-    const inp = document.querySelector(`#npc-card-${npcId} [data-action="initmod-input"]`);
-    if (inp) inp.value = value;
-  },
-
-  _removeNpc(npcId) {
-    if (this.npcCards) delete this.npcCards[npcId];
+  async _removeNpc(npcId) {
+    const code = RoomSystem.currentRoomCode;
+    if (!code) return;
     SoundManager.playTokenRemove();
-    document.getElementById(`npc-card-${npcId}`)?.remove();
     this._syncNpcToken(npcId, null, true);
+    await remove(ref(rtdb, `rooms/${code}/npcs/${npcId}`));
   },
 
-  _syncNpcToken(npcId, hp, remove = false) {
+  // Espelha o NPC em todas as suas peças (pode haver mais de uma)
+  _syncNpcToken(npcId, fields, removeTokens = false) {
     try {
-      const token = Object.values(MapSystem.tokens || {}).find(t => t.npcCardId === npcId);
-      if (!token) return;
-      if (remove) MapSystem.removeToken(token.id);
-      else        MapSystem.updateToken(token.id, { hp });
-    } catch(e) {}
+      Object.values(MapSystem.tokens || {})
+        .filter(t => t && t.npcCardId === npcId)
+        .forEach(token => {
+          if (removeTokens) return MapSystem.removeToken(token.id);
+          const changes = Object.fromEntries(
+            Object.entries(fields || {}).filter(([k, v]) => v !== undefined && JSON.stringify(token[k]) !== JSON.stringify(v))
+          );
+          if (Object.keys(changes).length) MapSystem.updateToken(token.id, changes);
+        });
+    } catch (e) {
+      console.warn('MasterSystem: falha ao espelhar NPC na peça', e);
+    }
   },
 
   // aliases públicos para onclick inline legado (caso existam)
@@ -709,7 +708,8 @@ export const MasterSystem = {
 
     const npcCardData = e.dataTransfer.getData('npcCard');
     if (npcCardData) {
-      const npc = JSON.parse(npcCardData);
+      const dragged = JSON.parse(npcCardData);
+      const npc = this.npcCards?.[dragged.id] || dragged; // vida mais recente
       await MapSystem.addToken({
         name: npc.name,
         type: npc.type,

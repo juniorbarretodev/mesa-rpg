@@ -6,6 +6,7 @@ import { RoomSystem } from './room.js';
 import { MapSystem } from './map.js';
 import { DiceSystem } from './dice.js';
 import { SoundManager } from './sounds.js';
+import { Vitals } from './vitals.js';
 import { ChatSystem, BATTLE_PHASES } from './chat.js';
 import { escapeHtml } from './utils.js';
 
@@ -1247,32 +1248,44 @@ export const BattleSystem = {
     return null;
   },
 
+  // Dano vai para a fonte da vida (ficha ou card do NPC); a peça é espelhada
+  // pelo painel do mestre. Peças sem fonte (objetos) são atualizadas direto.
   async applyDamage(targetId, damage) {
     const code = RoomSystem.currentRoomCode;
     if (!code) return;
 
     const token = MapSystem.tokens?.[targetId];
     if (token) {
-      const newHP = Math.max(0, (token.hp || 0) - damage);
-      await MapSystem.updateToken(targetId, { hp: newHP });
-      if (newHP > 0) SoundManager.play('combate/impacto');
+      const oldHP = token.hp || 0;
+      const newHP = Math.max(0, oldHP - damage);
+      const hasSource = await Vitals.writeForToken(token, { hp: newHP });
+      if (!hasSource) await MapSystem.updateToken(targetId, { hp: newHP });
 
-      if (newHP <= 0) {
+      if (token.type === 'player') {
+        // Herói não sai do tabuleiro: fica caído até ser curado
+        SoundManager.playHpChange(oldHP, newHP, token.hpMax);
+        if (newHP <= 0 && oldHP > 0) {
+          await ChatSystem.sendMessage(`**${token.name}** caiu inconsciente!`, 'system');
+        }
+      } else if (newHP <= 0) {
         await this.handleTokenDeath(targetId);
+      } else if (!token.npcCardId) {
+        // NPCs com card tocam o som pela atualização do card
+        SoundManager.play('combate/impacto');
       }
+      return;
+    }
+
+    // Sem peça no tabuleiro: altera direto a ficha do jogador
+    const sheet = this.participantsData[targetId];
+    if (sheet) {
+      const oldHP = sheet.hp || 0;
+      const newHP = Math.max(0, Math.min(sheet.hpMax || 20, oldHP - damage));
+      await Vitals.updatePlayer(targetId, { hp: newHP });
+      SoundManager.playHpChange(oldHP, newHP, sheet.hpMax);
+      this.participantsData[targetId].hp = newHP;
     } else {
-      const sheetRef = doc(db, 'sheets', code, 'players', targetId);
-      const sheet = this.participantsData[targetId];
-
-      if (sheet) {
-        const newHP = Math.max(0, Math.min(sheet.hpMax || 20, (sheet.hp || 0) - damage));
-        await updateDoc(sheetRef, { hp: newHP });
-        SoundManager.playHpChange(sheet.hp || 0, newHP, sheet.hpMax);
-
-        this.participantsData[targetId].hp = newHP;
-      } else {
-        console.warn("BattleSystem: Ficha não encontrada para aplicação de dano:", targetId);
-      }
+      console.warn("BattleSystem: Ficha não encontrada para aplicação de dano:", targetId);
     }
   },
 
@@ -1281,7 +1294,8 @@ export const BattleSystem = {
     if (!token) return;
 
     await ChatSystem.sendMessage(`💀 **${token.name}** foi derrotado!`, 'system');
-    SoundManager.playDeath(token.type === 'enemy' ? 'enemy' : token.type === 'player' ? 'player' : 'monster');
+    // NPC com card: o som de derrota sai da atualização do card
+    if (!token.npcCardId) SoundManager.playDeath(token.type === 'enemy' ? 'enemy' : 'monster');
 
     setTimeout(async () => {
       await MapSystem.removeToken(tokenId);
@@ -1311,13 +1325,17 @@ export const BattleSystem = {
     };
 
     if (ability.manaCost) {
-      const sheetRef = doc(db, 'sheets', RoomSystem.currentRoomCode, 'players', playerId);
-      const currentMana = this.playerAbilities[playerId]?.resources?.mana || 0;
+      // Lê a mana atual da ficha (a lista de habilidades não guarda recursos)
+      const sheet = await Vitals.readSheet(playerId);
+      const currentMana = sheet?.resources?.mana ?? 0;
       if (currentMana < ability.manaCost) {
         SoundManager.playError();
         await ChatSystem.sendMessage(`⚠️ **${AuthSystem.currentNick}** não tem mana suficiente!`, 'system');
         return null;
       }
+      await updateDoc(doc(db, 'sheets', RoomSystem.currentRoomCode, 'players', playerId), {
+        'resources.mana': currentMana - ability.manaCost
+      });
     }
 
     SoundManager.playAbility(ability);
@@ -1332,8 +1350,13 @@ export const BattleSystem = {
     const code = RoomSystem.currentRoomCode;
     if (!code || !RoomSystem.isMaster) return;
 
-    const targetToken = Object.values(MapSystem.tokens || {}).find(
-      t => t.name?.toLowerCase().includes(targetName?.toLowerCase())
+    // Nome exato primeiro; depois começo do nome; por último, parte do nome
+    const wanted = String(targetName || '').trim().toLowerCase();
+    const tokens = Object.values(MapSystem.tokens || {}).filter(t => t?.name);
+    const targetToken = wanted && (
+      tokens.find(t => t.name.toLowerCase() === wanted) ||
+      tokens.find(t => t.name.toLowerCase().startsWith(wanted)) ||
+      tokens.find(t => t.name.toLowerCase().includes(wanted))
     );
 
     if (targetToken) {

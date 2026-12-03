@@ -1244,14 +1244,26 @@
 
         await ChatSystem.sendMessage(`usou **${item.name}**!`);
 
-        const match = item.effect?.match(/(\d*)d(\d+)/i);
-        if (match) {
-          const result = DiceSystem.roll(match[0]);
-          await ChatSystem.sendRoll(match[0], result.results, result.total, item.name);
+        // Efeito "+1d4 HP", "2d4+2 PV", "cura 5"...: rola (se tiver dado) e cura
+        const effect = (item.effect || '').replace(/\s+/g, '');
+        const heals = /hp|pv|vida|cura/i.test(item.effect || '') || /cura/i.test(item.name);
+        const diceMatch = effect.match(/\d*d\d+([+-]\d+)?/i);
+        let amount = 0;
+        if (diceMatch) {
+          const result = DiceSystem.roll(diceMatch[0]);
+          await ChatSystem.sendRoll(diceMatch[0], result.results, result.total, item.name);
           SoundManager.playRoll(result);
+          amount = result.total;
+        } else {
+          amount = parseInt(effect.match(/\d+/)?.[0]) || 0;
         }
 
-        await SheetSystem.removeItem(itemId);
+        const heal = heals ? Math.max(0, amount) : 0;
+        const before = sheet.hp || 0;
+        const after = await SheetSystem.consumeItem(itemId, heal);
+        if (heal > 0) {
+          await ChatSystem.sendMessage(`💚 **${sheet.name || AuthSystem.currentNick}** recuperou ${after - before} de vida (${after}/${sheet.hpMax}).`, 'system');
+        }
       },
 
       async useGrimoireAbility(abilityName, charClass) {

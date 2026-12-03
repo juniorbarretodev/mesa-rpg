@@ -2,11 +2,11 @@ import { SoundManager } from './sounds.js';
 
 export const DiceSystem = {
   parse(notation) {
-    const match = notation.match(/^(\d+)d(\d+)([+-]\d+)?$/i);
+    const match = String(notation).replace(/\s+/g, '').match(/^(\d*)d(\d+)([+-]\d+)?$/i);
     if (!match) throw new Error(`Notação inválida: ${notation}`);
     
     return {
-      count: parseInt(match[1]),
+      count: parseInt(match[1]) || 1, // "d20" vale como "1d20"
       sides: parseInt(match[2]),
       modifier: match[3] ? parseInt(match[3]) : 0
     };
