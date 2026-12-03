@@ -418,6 +418,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body class="page battle-mode">
   <div class="turn-indicator" id="turnIndicator"></div>
@@ -562,7 +563,8 @@
     import { rtdb } from './js/firebase.js';
     import { AuthSystem } from './js/auth.js';
     import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
-    import { PresetMaps, EmptyStates } from './js/assets.js';
+    import { PresetMaps, EmptyStates, playerAvatarHtml } from './js/assets.js';
+    import { fitMapToWidth } from './js/map-fit.js';
     import { RoomSystem } from './js/room.js';
     import { ChatSystem } from './js/chat.js';
     import { MasterSystem } from './js/master.js';
@@ -586,6 +588,7 @@
         document.getElementById('masterNick').textContent = AuthSystem.currentNick || 'Mestre';
 
         await MapSystem.initialize('mapContainer');
+        fitMapToWidth(document.getElementById('mapContainer'));
         MapSystem.subscribeToMap();
 
         // Inscreve nos ouvintes da sala
@@ -653,7 +656,7 @@
       const container = document.getElementById('playersList');
       container.innerHTML = players.map(p => `
         <div class="player-item">
-          <div class="player-avatar">${escapeHtml(p.nick?.[0]?.toUpperCase() || '?')}</div>
+          <div class="player-avatar" style="overflow:hidden;">${playerAvatarHtml(p, MasterSystem.playerSheets?.[p.id]?.class)}</div>
           <span class="player-name">${escapeHtml(p.nick)}</span>
           <span class="player-status ${!p.online ? 'offline' : ''}">${p.online ? 'Online' : 'Offline'}</span>
         </div>
@@ -956,7 +959,11 @@
 
       getPos(e) {
         const rect = this.canvas.getBoundingClientRect();
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        // Converte da tela para os pixels internos do canvas (vale com o mapa escalado)
+        return {
+          x: (e.clientX - rect.left) * (this.canvas.width / rect.width || 1),
+          y: (e.clientY - rect.top) * (this.canvas.height / rect.height || 1)
+        };
       }
     };
 

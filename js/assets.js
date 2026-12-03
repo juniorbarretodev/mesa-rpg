@@ -109,3 +109,15 @@ export function tokenInnerHtml(token) {
 export function tokenHasArt(token) {
   return Boolean(safeImageUrl(token.avatarUrl) || safeImageUrl(token.imageUrl) || token.type === 'player');
 }
+
+// Avatar das listas de jogadores: foto do perfil, coroa para o mestre
+// ou retrato da classe (Aventureiro quando a classe não é conhecida).
+export function playerAvatarHtml(player, className) {
+  const style = 'width:100%;height:100%;object-fit:cover;border-radius:50%;';
+  const custom = safeImageUrl(player?.avatarUrl);
+  if (custom) return `<img src="${custom}" style="${style}" alt="">`;
+  if (player?.role === 'master') {
+    return `<img src="${IMG}/ui/markers/mestre.png" class="pixel" style="width:70%;height:70%;object-fit:contain;" alt="">`;
+  }
+  return `<img src="${heroPortraitForClass(className)}" class="pixel" style="${style}" alt="">`;
+}

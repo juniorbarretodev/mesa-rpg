@@ -92,5 +92,5 @@ Publique as regras da pasta `firebase/` no seu projeto (pelo Console ou pela Fir
 
 - [ ] Testes automatizados para a lógica de dados e iniciativa
 - [ ] Separar o JavaScript embutido nos HTML em módulos
-- [ ] Layout responsivo para celular
+- [x] Layout responsivo para celular
 - [ ] Deploy com Firebase Hosting a partir de `dist/`

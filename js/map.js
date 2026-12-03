@@ -276,9 +276,10 @@ export const MapSystem = {
       const rect = canvas.getBoundingClientRect();
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      // Converte da tela para os pixels internos do canvas (vale com o mapa escalado)
       return {
-        x: clientX - rect.left,
-        y: clientY - rect.top
+        x: (clientX - rect.left) * (canvas.width / rect.width || 1),
+        y: (clientY - rect.top) * (canvas.height / rect.height || 1)
       };
     };
 
@@ -550,8 +551,12 @@ export const MapSystem = {
     const onMouseMove = (e) => {
       if (!isDragging) return;
       
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
+      // O mapa pode estar reduzido com transform: scale() em telas pequenas;
+      // converte o deslocamento da tela para o tamanho lógico do mapa.
+      const parent = element.parentElement;
+      const scale = parent.getBoundingClientRect().width / parent.offsetWidth || 1;
+      const dx = (e.clientX - startX) / scale;
+      const dy = (e.clientY - startY) / scale;
       
       const newX = Math.max(0, Math.min(element.parentElement.offsetWidth - 50, initialX + dx));
       const newY = Math.max(0, Math.min(element.parentElement.offsetHeight - 50, initialY + dy));
