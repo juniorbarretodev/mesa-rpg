@@ -2,6 +2,7 @@ import { ref, set, update, onValue, off } from "firebase/database";
 import { rtdb } from './firebase.js';
 import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
+import { tokenInnerHtml, tokenHasArt, EmptyStates } from './assets.js';
 
 const IMGBB_API_KEY = '00e4e8b63e8248b4e584774dad7cff00';
 const IMGBB_URL = 'https://api.imgbb.com/1/upload';
@@ -36,8 +37,9 @@ export const MapSystem = {
         <canvas id="mapDrawingCanvas" class="map-drawing-canvas" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;"></canvas>
         <div id="tokensLayer" class="tokens-layer"></div>
         <div class="map-drop-zone" id="mapDropZone">
+          <img src="${EmptyStates.map}" alt="" class="pixel" width="96" height="96" style="opacity:0.9;margin-bottom:0.5rem;">
           <p>Arraste uma imagem de mapa aqui</p>
-          <p class="text-muted" style="font-size: 0.85rem;">ou clique para selecionar</p>
+          <p class="text-muted" style="font-size: 0.85rem;">ou use "Carregar Mapa" / "Mapas prontos"</p>
         </div>
         <input type="file" id="mapFileInput" accept="image/*" style="display: none;">
       </div>
@@ -133,6 +135,21 @@ export const MapSystem = {
     this.subscribeToMap();
   },
 
+  // Define a imagem do mapa (upload ou mapa pronto do kit de arte) e sincroniza com os jogadores.
+  async setMapImageUrl(imageUrl) {
+    if (!RoomSystem.currentRoomCode || !RoomSystem.isMaster || !imageUrl) return;
+
+    await this.saveMapData({ imageUrl });
+
+    const dropZone = document.getElementById('mapDropZone');
+    const mapImage = document.getElementById('mapImage');
+    if (dropZone) dropZone.style.display = 'none';
+    if (mapImage) {
+      mapImage.src = imageUrl;
+      mapImage.style.display = 'block';
+    }
+  },
+
   async uploadMapImage(file) {
     const code = RoomSystem.currentRoomCode;
     if (!code || !RoomSystem.isMaster) return;
@@ -150,12 +167,7 @@ export const MapSystem = {
       const data = await response.json();
 
       if (data.success) {
-        const imageUrl = data.data.url;
-        await this.saveMapData({ imageUrl });
-        
-        document.getElementById('mapDropZone').style.display = 'none';
-        document.getElementById('mapImage').src = imageUrl;
-        document.getElementById('mapImage').style.display = 'block';
+        await this.setMapImageUrl(data.data.url);
       } else {
         throw new Error(data.error?.message || 'Erro no upload');
       }
@@ -458,10 +470,8 @@ export const MapSystem = {
         ${!token.visible && !RoomSystem.isMaster ? 'opacity: 0.3;' : ''}
       `;
 
-      const innerContent = token.avatarUrl
-        ? `<img src="${token.avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
-        : (token.imageUrl ? `<img src="${token.imageUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : `<span>${token.name?.charAt(0)?.toUpperCase() || '?'}</span>`);
-      tokenEl.innerHTML = innerContent;
+      tokenEl.innerHTML = tokenInnerHtml(token);
+      if (tokenHasArt(token)) tokenEl.classList.add('has-art');
 
       if (token.hpMax > 0 && RoomSystem.isMaster) {
         const hpBar = document.createElement('div');

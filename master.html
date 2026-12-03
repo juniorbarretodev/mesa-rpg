@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel do Mestre - RPG Platform</title>
+  <title>Painel do Mestre - Mesa RPG</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/art.css">
+  <link rel="icon" type="image/png" href="/img/brand/favicon.png">
   <link rel="stylesheet" href="css/map.css">
   <style>
     .master-layout {
@@ -448,14 +450,14 @@
               <div class="dice-display" id="diceDisplay">-</div>
             </div>
             <div class="dice-buttons mb-md">
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d4">d4</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d6">d6</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d8">d8</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d10">d10</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d12">d12</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d20">d20</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="2d6">2d6</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d100">d100</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d4"><img class="dice-icon" src="/img/ui/dice/d4.png" alt="">d4</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d6"><img class="dice-icon" src="/img/ui/dice/d6.png" alt="">d6</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d8"><img class="dice-icon" src="/img/ui/dice/d8.png" alt="">d8</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d10"><img class="dice-icon" src="/img/ui/dice/d10.png" alt="">d10</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d12"><img class="dice-icon" src="/img/ui/dice/d12.png" alt="">d12</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d20"><img class="dice-icon" src="/img/ui/dice/d20.png" alt="">d20</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="2d6"><img class="dice-icon" src="/img/ui/dice/2d6.png" alt="">2d6</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d100"><img class="dice-icon" src="/img/ui/dice/d100.png" alt="">d100</button>
             </div>
             <input type="text" class="input mb-sm" id="customDiceInput" placeholder="Ex: 2d6+3">
             <button class="btn btn-primary btn-block" id="rollCustomBtn">Rolar</button>
@@ -472,6 +474,9 @@
               <button class="btn btn-secondary btn-sm" id="loadMapBtn">🗺 Carregar Mapa</button>
               <button class="btn btn-secondary btn-sm" id="toggleGridBtn">🔲 Grid</button>
             </div>
+            <select id="presetMapSelect" class="input" style="width:100%;font-size:0.85rem;padding:6px;">
+              <option value="">📜 Mapas prontos...</option>
+            </select>
           </div>
 
           <div class="panel">
@@ -557,6 +562,7 @@
     import { rtdb } from './js/firebase.js';
     import { AuthSystem } from './js/auth.js';
     import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
+    import { PresetMaps, EmptyStates } from './js/assets.js';
     import { RoomSystem } from './js/room.js';
     import { ChatSystem } from './js/chat.js';
     import { MasterSystem } from './js/master.js';
@@ -675,7 +681,7 @@
           <strong>${escapeHtml(r.rolledBy)}</strong> <span class="text-gold">${escapeHtml(r.dice)}</span> = ${r.total}
           ${r.context ? `<div class="text-muted" style="font-size: 0.8rem;">${escapeHtml(r.context)}</div>` : ''}
         </div>
-      `).join('') || '<p class="text-muted" style="font-size: 0.85rem;">Nenhuma rolagem ainda</p>';
+      `).join('') || `<div class="empty-state"><img src="${EmptyStates.rolls}" alt=""><p class="text-muted" style="font-size: 0.85rem;">Nenhuma rolagem ainda</p></div>`;
     }
 
     function renderTokens() {
@@ -736,6 +742,14 @@
 
     document.getElementById('endSessionBtn').addEventListener('click', async () => {
       await MasterSystem.endSession();
+    });
+
+    const presetMapSelect = document.getElementById('presetMapSelect');
+    PresetMaps.forEach(m => presetMapSelect.add(new Option(m.label, m.src)));
+    presetMapSelect.addEventListener('change', async () => {
+      if (!presetMapSelect.value) return;
+      await MapSystem.setMapImageUrl(presetMapSelect.value);
+      presetMapSelect.value = '';
     });
 
     document.getElementById('loadMapBtn').addEventListener('click', () => {

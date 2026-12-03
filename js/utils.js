@@ -26,11 +26,12 @@ export function formatChatText(text) {
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 }
 
-// Só aceita URLs http(s) ou data:image para usar em src de <img>.
+// Só aceita URLs http(s), data:image ou caminhos do próprio site ("/img/...")
+// para usar em src de <img>.
 export function safeImageUrl(url) {
   if (typeof url !== 'string') return '';
   const trimmed = url.trim();
-  if (/^https?:\/\//i.test(trimmed) || /^data:image\//i.test(trimmed)) {
+  if (/^https?:\/\//i.test(trimmed) || /^data:image\//i.test(trimmed) || /^\/(?![\/\\])/.test(trimmed)) {
     return escapeHtml(trimmed);
   }
   return '';

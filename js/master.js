@@ -7,6 +7,7 @@ import { MapSystem, TokenTypes } from './map.js';
 import { BattleSystem } from './battle.js';
 import { SoundManager } from './sounds.js';
 import { escapeHtml, safeImageUrl } from './utils.js';
+import { Portraits, PortraitGroupsByAlignment } from './assets.js';
 
 export const MasterSystem = {
   playerSheets: {},
@@ -137,6 +138,7 @@ export const MasterSystem = {
       playerId,
       name: sheet.name,
       avatarUrl: sheet.avatarUrl || '',
+      className: sheet.class || '',
       hp: sheet.hp,
       hpMax: sheet.hpMax
     }));
@@ -152,6 +154,7 @@ export const MasterSystem = {
       hp: sheet.hp,
       hpMax: sheet.hpMax,
       avatarUrl: sheet.avatarUrl || '',
+      className: sheet.class || '',
       color: '#c9a84c',
       ownerId: playerId
     });
@@ -166,6 +169,7 @@ export const MasterSystem = {
       hp: npc.hp,
       hpMax: npc.hpMax,
       color: npc.color,
+      imageUrl: npc.imageUrl || null,
       npcCardId: npc.id
     });
     SoundManager.playNotification();
@@ -354,6 +358,16 @@ export const MasterSystem = {
           </div>
         </div>
 
+        <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#a08050;">Retrato</label>
+        <div class="portrait-picker" id="_npcPortraits">
+          <button type="button" class="portrait-option selected" data-src="" data-label="" title="Sem retrato"
+            style="color:#a08050;font-size:0.65rem;">—</button>
+          ${(PortraitGroupsByAlignment[type] || ['npcs', 'enemies', 'objects'])
+            .flatMap(group => Portraits[group])
+            .map(p => `<button type="button" class="portrait-option" data-src="${p.src}" data-label="${escapeHtml(p.label)}" title="${escapeHtml(p.label)}"><img src="${p.src}" alt="${escapeHtml(p.label)}"></button>`)
+            .join('')}
+        </div>
+
         <div style="display:flex;gap:8px;justify-content:flex-end;">
           <button id="_npcCancel"
             style="background:transparent;border:1px solid #8a6a1a;color:#c9a84c;
@@ -382,12 +396,21 @@ export const MasterSystem = {
     modal.querySelector('#_npcConfirm').addEventListener('click', () => {
       if (this._npcCreating) return;  // guard contra duplo clique
 
-      const name  = modal.querySelector('#_npcName').value.trim() || 'NPC';
+      const picked = modal.querySelector('.portrait-option.selected');
+      const imageUrl = picked?.dataset.src || null;
+      const name  = modal.querySelector('#_npcName').value.trim() || picked?.dataset.label || 'NPC';
       const hp    = Math.max(1, parseInt(modal.querySelector('#_npcHp').value)    || 20);
       const hpMax = Math.max(1, parseInt(modal.querySelector('#_npcHpMax').value) || 20);
 
       modal.remove();
-      this._createNpc(type, name, hp, hpMax);
+      this._createNpc(type, name, hp, hpMax, imageUrl);
+    });
+
+    modal.querySelectorAll('.portrait-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        modal.querySelectorAll('.portrait-option').forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+      });
     });
 
     // Enter no campo nome confirma
@@ -396,7 +419,7 @@ export const MasterSystem = {
     });
   },
 
-  _createNpc(type, name, hp, hpMax) {
+  _createNpc(type, name, hp, hpMax, imageUrl = null) {
     if (this._npcCreating) return;
     this._npcCreating = true;
 
@@ -417,7 +440,8 @@ export const MasterSystem = {
       status:    '—',
       alignment: type,
       type:      TYPEKEY[type] || 'npc',
-      color:     COLORS[type]  || '#888'
+      color:     COLORS[type]  || '#888',
+      imageUrl
     };
 
     this.npcCards[npc.id] = npc;
@@ -455,11 +479,13 @@ export const MasterSystem = {
         style="position:absolute;top:4px;right:4px;background:none;border:none;
                color:#666;cursor:pointer;font-size:0.8rem;line-height:1;">✕</button>
 
+      ${npc.imageUrl ? `<img class="npc-card-portrait" src="${safeImageUrl(npc.imageUrl)}" alt="" style="color:${color};">` : ''}
+
       <!-- nome -->
       <div style="font-family:'Cinzel',serif;font-size:0.72rem;color:${color};
                   margin-bottom:5px;padding-right:18px;white-space:nowrap;
-                  overflow:hidden;text-overflow:ellipsis;" title="${npc.name}">
-        ${npc.name}
+                  overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(npc.name)}">
+        ${escapeHtml(npc.name)}
       </div>
 
       <!-- badge tipo -->
@@ -694,6 +720,7 @@ export const MasterSystem = {
         hp: npc.hp,
         hpMax: npc.hpMax,
         color: npc.color,
+        imageUrl: npc.imageUrl || null,
         npcCardId: npc.id
       });
       SoundManager.playNotification();
@@ -709,6 +736,7 @@ export const MasterSystem = {
         hp: p.hp,
         hpMax: p.hpMax,
         avatarUrl: p.avatarUrl,
+        className: p.className || '',
         color: '#c9a84c',
         ownerId: p.playerId
       });

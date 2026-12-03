@@ -17,6 +17,7 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
   - Detecção de habilidades pelo chat (ex.: escrever "lanço bola de fogo" dispara a habilidade correspondente), com cálculo e aplicação de dano.
 - **Chat e dados em tempo real**, com histórico de rolagens.
 - **Efeitos sonoros** para dados, ataques, magias e eventos de batalha.
+- **Arte em pixel art** própria: retratos de heróis, inimigos e NPCs nos tokens, mapas prontos, ícones de dados e ilustrações de interface.
 
 ## 🛠️ Tecnologias
 
@@ -47,9 +48,12 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 │   ├── sheet.js        # Ficha de personagem
 │   ├── dice.js         # Rolagem de dados
 │   ├── sounds.js       # Efeitos sonoros
+│   ├── assets.js       # Catálogo das imagens (retratos, mapas, ícones)
 │   └── utils.js        # Escape de HTML / renderização segura
 ├── css/                # Estilos por módulo
+├── public/img/         # Kit de arte em pixel art (tokens, mapas, UI, VFX)
 ├── public/sounds/      # Arquivos de áudio
+├── docs/arte/          # Guia de prompts e catálogo visual do kit de arte
 └── firebase/           # Regras de segurança (Firestore, Realtime DB, Storage)
 ```
 

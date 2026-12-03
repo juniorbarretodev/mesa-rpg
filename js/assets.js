@@ -1,0 +1,111 @@
+// Catálogo central dos assets de arte (public/img).
+// Arquivos em public/ são servidos pelo Vite a partir da raiz do site,
+// então '/img/...' funciona tanto em desenvolvimento quanto no build.
+
+import { escapeHtml, safeImageUrl } from './utils.js';
+
+const IMG = '/img';
+
+export const Portraits = {
+  heroes: [
+    { id: 'aventureiro', label: 'Aventureiro', src: `${IMG}/tokens/heroes/aventureiro.png` },
+    { id: 'guerreiro',   label: 'Guerreiro',   src: `${IMG}/tokens/heroes/guerreiro.png` },
+    { id: 'mago',        label: 'Mago',        src: `${IMG}/tokens/heroes/mago.png` },
+    { id: 'ladino',      label: 'Ladino',      src: `${IMG}/tokens/heroes/ladino.png` },
+    { id: 'clerigo',     label: 'Clérigo',     src: `${IMG}/tokens/heroes/clerigo.png` },
+    { id: 'patrulheiro', label: 'Patrulheiro', src: `${IMG}/tokens/heroes/patrulheiro.png` }
+  ],
+  enemies: [
+    { id: 'orc',       label: 'Orc',       src: `${IMG}/tokens/enemies/orc.png` },
+    { id: 'goblin',    label: 'Goblin',    src: `${IMG}/tokens/enemies/goblin.png` },
+    { id: 'esqueleto', label: 'Esqueleto', src: `${IMG}/tokens/enemies/esqueleto.png` },
+    { id: 'lobo',      label: 'Lobo',      src: `${IMG}/tokens/enemies/lobo.png` }
+  ],
+  npcs: [
+    { id: 'mago-anciao', label: 'Mago Ancião', src: `${IMG}/tokens/npcs/mago-anciao.png` },
+    { id: 'aldeao',      label: 'Aldeão',      src: `${IMG}/tokens/npcs/aldeao.png` },
+    { id: 'guarda',      label: 'Guarda',      src: `${IMG}/tokens/npcs/guarda.png` }
+  ],
+  objects: [
+    { id: 'bau-fechado', label: 'Baú',        src: `${IMG}/tokens/objects/bau-fechado.png` },
+    { id: 'bau-aberto',  label: 'Baú aberto', src: `${IMG}/tokens/objects/bau-aberto.png` },
+    { id: 'barril',      label: 'Barril',     src: `${IMG}/tokens/objects/barril.png` },
+    { id: 'caixote',     label: 'Caixote',    src: `${IMG}/tokens/objects/caixote.png` },
+    { id: 'fogueira',    label: 'Fogueira',   src: `${IMG}/tokens/objects/fogueira.png` },
+    { id: 'porta',       label: 'Porta',      src: `${IMG}/tokens/objects/porta.png` },
+    { id: 'pilar',       label: 'Pilar',      src: `${IMG}/tokens/objects/pilar.png` },
+    { id: 'estante',     label: 'Estante',    src: `${IMG}/tokens/objects/estante.png` },
+    { id: 'mesa',        label: 'Mesa',       src: `${IMG}/tokens/objects/mesa.png` }
+  ]
+};
+
+// Retratos sugeridos primeiro em cada tipo de NPC criado pelo mestre.
+export const PortraitGroupsByAlignment = {
+  hostile:  ['enemies', 'npcs', 'objects'],
+  neutral:  ['npcs', 'objects', 'enemies'],
+  friendly: ['npcs', 'heroes', 'objects']
+};
+
+const TokenFrames = {
+  player: `${IMG}/tokens/frames/player.png`,
+  enemy:  `${IMG}/tokens/frames/enemy.png`,
+  npc:    `${IMG}/tokens/frames/npc.png`,
+  friendly: `${IMG}/tokens/frames/npc.png`,
+  object: `${IMG}/tokens/frames/object.png`
+};
+
+export const DiceIcons = {
+  '1d4':   `${IMG}/ui/dice/d4.png`,
+  '1d6':   `${IMG}/ui/dice/d6.png`,
+  '1d8':   `${IMG}/ui/dice/d8.png`,
+  '1d10':  `${IMG}/ui/dice/d10.png`,
+  '1d12':  `${IMG}/ui/dice/d12.png`,
+  '1d20':  `${IMG}/ui/dice/d20.png`,
+  '1d100': `${IMG}/ui/dice/d100.png`,
+  '2d6':   `${IMG}/ui/dice/2d6.png`
+};
+
+export const PresetMaps = [
+  { id: 'taverna',  label: 'Taverna',        src: `${IMG}/maps/taverna.png` },
+  { id: 'masmorra', label: 'Masmorra',       src: `${IMG}/maps/masmorra.png` },
+  { id: 'floresta', label: 'Estrada na floresta', src: `${IMG}/maps/floresta.png` },
+  { id: 'caverna',  label: 'Caverna',        src: `${IMG}/maps/caverna.png` },
+  { id: 'praca',    label: 'Praça da vila',  src: `${IMG}/maps/praca.png` }
+];
+
+export const EmptyStates = {
+  players: `${IMG}/states/sem-jogadores.png`,
+  map:     `${IMG}/states/sem-mapa.png`,
+  rolls:   `${IMG}/states/sem-rolagens.png`
+};
+
+// Retrato padrão de um jogador sem avatar, escolhido pela classe da ficha.
+export function heroPortraitForClass(className) {
+  const key = String(className || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const aliases = { arqueiro: 'patrulheiro', ranger: 'patrulheiro', clerigo: 'clerigo', feiticeiro: 'mago' };
+  const id = aliases[key] || key;
+  const hero = Portraits.heroes.find(h => h.id === id) || Portraits.heroes[0];
+  return hero.src;
+}
+
+// Conteúdo interno de um token: retrato recortado em círculo + moldura do tipo.
+// Sem imagem, mantém o visual antigo (inicial do nome).
+export function tokenInnerHtml(token) {
+  const portrait = safeImageUrl(token.avatarUrl)
+    || safeImageUrl(token.imageUrl)
+    || (token.type === 'player' ? heroPortraitForClass(token.className) : '');
+
+  if (!portrait) {
+    return `<span>${escapeHtml(token.name?.charAt(0)?.toUpperCase() || '?')}</span>`;
+  }
+
+  const frame = TokenFrames[token.type] || TokenFrames.npc;
+  return `<img class="token-portrait" src="${portrait}" alt="" draggable="false">`
+       + `<img class="token-frame pixel" src="${frame}" alt="" draggable="false">`;
+}
+
+export function tokenHasArt(token) {
+  return Boolean(safeImageUrl(token.avatarUrl) || safeImageUrl(token.imageUrl) || token.type === 'player');
+}

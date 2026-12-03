@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sala de Espera - RPG Platform</title>
+  <title>Sala de Espera - Mesa RPG</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/art.css">
+  <link rel="icon" type="image/png" href="/img/brand/favicon.png">
 </head>
-<body class="page">
+<body class="page lobby-bg">
   <header class="main-header" style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(212, 175, 55, 0.2);">
     <div class="container">
       <div class="flex flex-between flex-center">
@@ -204,7 +206,7 @@
       document.getElementById('playerCount').textContent = `${players.length} jogador${players.length !== 1 ? 'es' : ''}`;
 
       if (players.length === 0) {
-        container.innerHTML = '<p class="text-center text-muted">Nenhum jogador conectado</p>';
+        container.innerHTML = '<div class="empty-state"><img src="/img/states/sem-jogadores.png" alt=""><p class="text-muted">Nenhum jogador conectado</p></div>';
         return;
       }
 

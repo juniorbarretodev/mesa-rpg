@@ -4,10 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel do Jogador - RPG Platform</title>
+  <title>Painel do Jogador - Mesa RPG</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/art.css">
+  <link rel="icon" type="image/png" href="/img/brand/favicon.png">
   <link rel="stylesheet" href="css/map.css">
   <style>
     .player-layout {
@@ -507,7 +509,7 @@
     style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(212, 175, 55, 0.2);">
     <div class="container">
       <div class="flex flex-between flex-center">
-        <h1 style="font-size: 1.25rem; margin: 0;">🏰 RPG Platform</h1>
+        <h1 style="font-size: 1.25rem; margin: 0; display:flex; align-items:center; gap:8px;"><img src="/img/brand/favicon.png" alt="" width="32" height="32" class="pixel"> Mesa RPG</h1>
         <div class="flex gap-md flex-center">
           <span class="badge badge-gold" id="roomCode">-----</span>
           <button class="btn btn-secondary btn-sm" id="soundToggle">🔊</button>
@@ -570,8 +572,8 @@
               <img id="mapImage" class="map-image" style="display: none;">
               <div id="tokensLayer" class="tokens-layer"></div>
               <div class="map-placeholder" id="mapPlaceholder">
-                <p style="font-size: 3rem; margin-bottom: 1rem;">🗺️</p>
-                <p>Mapa da Mesa</p>
+                <img src="/img/states/sem-mapa.png" alt="" class="pixel" width="128" height="128" style="margin-bottom: 0.5rem;">
+                <p>O mestre ainda não carregou um mapa</p>
               </div>
             </div>
           </div>
@@ -580,14 +582,14 @@
             <div class="panel" style="background:var(--color-bg-secondary);border-radius:var(--radius-md);padding:0.5rem;">
               <h3 class="panel-title" style="font-size:0.8rem;">&#x1F3B2; Dados Rápidos</h3>
               <div class="dice-quick-panel">
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d4">d4</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d6">d6</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d8">d8</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d10">d10</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d12">d12</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d20">d20</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="2d6">2d6</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d100">d100</button>
+                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d4"><img class="dice-icon" src="/img/ui/dice/d4.png" alt="">d4</button>
+                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d6"><img class="dice-icon" src="/img/ui/dice/d6.png" alt="">d6</button>
+                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d8"><img class="dice-icon" src="/img/ui/dice/d8.png" alt="">d8</button>
+                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d10"><img class="dice-icon" src="/img/ui/dice/d10.png" alt="">d10</button>
+                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d12"><img class="dice-icon" src="/img/ui/dice/d12.png" alt="">d12</button>
+                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d20"><img class="dice-icon" src="/img/ui/dice/d20.png" alt="">d20</button>
+                <button class="btn btn-secondary btn-sm dice-btn" data-dice="2d6"><img class="dice-icon" src="/img/ui/dice/2d6.png" alt="">2d6</button>
+                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d100"><img class="dice-icon" src="/img/ui/dice/d100.png" alt="">d100</button>
               </div>
               <div class="dice-result" id="diceResult">-</div>
               <input type="text" id="customDiceInput" class="input" placeholder="Ex: 2d12+3" style="margin-top:4px;font-size:0.8rem;">
@@ -610,6 +612,7 @@
     import { ref as dbRef, onValue as onRtdbValue, set } from "firebase/database";
     import { db, rtdb } from './js/firebase.js';
     import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
+    import { tokenInnerHtml, tokenHasArt } from './js/assets.js';
     import { AuthSystem } from './js/auth.js';
     import { RoomSystem } from './js/room.js';
     import { ChatSystem } from './js/chat.js';
@@ -1015,7 +1018,8 @@
         const tokenEl = document.createElement('div');
         tokenEl.className = `map-token ${token.type}${!token.visible ? ' hidden' : ''}`;
         tokenEl.style.cssText = `left: ${token.x}px; top: ${token.y}px; border-color: ${token.color};`;
-        tokenEl.innerHTML = `<span>${escapeHtml(token.name?.charAt(0).toUpperCase() || '?')}</span><div class="token-name">${escapeHtml(token.name)}</div>`;
+        tokenEl.innerHTML = `${tokenInnerHtml(token)}<div class="token-name">${escapeHtml(token.name)}</div>`;
+        if (tokenHasArt(token)) tokenEl.classList.add('has-art');
         tokensLayer.appendChild(tokenEl);
       });
     }
