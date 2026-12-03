@@ -851,7 +851,7 @@
 .npc-card-notes p { margin: 3px 0 0; white-space: pre-line; max-height: 6rem; overflow: auto; }
 
 /* ================= Cena mostrada aos jogadores ================= */
-.scene-card {
+.scene-banner {
   position: relative;
   display: flex;
   width: 100%;
@@ -864,12 +864,12 @@
   background: linear-gradient(180deg, #25243f, #1b1a33);
   border: 2px solid var(--color-accent-gold-dark);
 }
-.scene-card[hidden] { display: none; }
-.scene-card-img { width: 96px; height: 72px; object-fit: cover; image-rendering: pixelated; flex-shrink: 0; border: 1px solid var(--color-border); }
-.scene-card-body { min-width: 0; }
-.scene-card-title { margin: 0 0 4px; font-size: 1rem; color: var(--color-accent-gold-light); }
-.scene-card-text { margin: 0; font-size: 0.85rem; line-height: 1.5; color: var(--color-text-primary); max-height: 7.5em; overflow: auto; }
-.scene-card-close { position: absolute; top: 4px; right: 4px; }
+.scene-banner[hidden] { display: none; }
+.scene-banner-img { width: 96px; height: 72px; object-fit: cover; image-rendering: pixelated; flex-shrink: 0; border: 1px solid var(--color-border); }
+.scene-banner-body { min-width: 0; }
+.scene-banner-title { margin: 0 0 4px; font-size: 1rem; color: var(--color-accent-gold-light); }
+.scene-banner-text { margin: 0; font-size: 0.85rem; line-height: 1.5; color: var(--color-text-primary); max-height: 7.5em; overflow: auto; }
+.scene-banner-close { position: absolute; top: 4px; right: 4px; }
 @media (max-width: 760px) {
-  .scene-card-img { width: 64px; height: 48px; }
+  .scene-banner-img { width: 64px; height: 48px; }
 }

@@ -21,13 +21,13 @@ export function mountSceneView(container, roomCode) {
     if (hidden) return;
     const img = safeImageUrl(current.imageUrl);
     container.innerHTML = `
-      ${img ? `<img class="scene-card-img" src="${img}" alt="">` : ''}
-      <div class="scene-card-body">
-        <h3 class="scene-card-title">${escapeHtml(current.title)}</h3>
-        ${current.text ? `<p class="scene-card-text">${escapeHtml(current.text).replace(/\n/g, '<br>')}</p>` : ''}
+      ${img ? `<img class="scene-banner-img" src="${img}" alt="">` : ''}
+      <div class="scene-banner-body">
+        <h3 class="scene-banner-title">${escapeHtml(current.title)}</h3>
+        ${current.text ? `<p class="scene-banner-text">${escapeHtml(current.text).replace(/\n/g, '<br>')}</p>` : ''}
       </div>
-      <button type="button" class="icon-btn scene-card-close" aria-label="Fechar a cena">✕</button>`;
-    container.querySelector('.scene-card-close').addEventListener('click', () => {
+      <button type="button" class="icon-btn scene-banner-close" aria-label="Fechar a cena">✕</button>`;
+    container.querySelector('.scene-banner-close').addEventListener('click', () => {
       closed.set(String(current.shownAt));
       render();
     });
