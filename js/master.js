@@ -252,19 +252,9 @@ export const MasterSystem = {
     });
   },
 
-  async dragNpcToMap(npcId) {
+  async dragNpcToMap(npcId, at = {}) {
     const npc = this.npcCards?.[npcId];
-    if (!npc) return;
-    await MapSystem.addToken({
-      name: npc.name,
-      type: npc.type,
-      hp: npc.hp,
-      hpMax: npc.hpMax,
-      color: npc.color,
-      imageUrl: npc.imageUrl || null,
-      npcCardId: npc.id
-    });
-    SoundManager.playTokenPlace();
+    if (npc) await this.placeNpc(npc, at);
   },
 
   syncPlayerToken(playerId, freshSheet = null) {
@@ -522,9 +512,10 @@ export const MasterSystem = {
     });
   },
 
-  async _createNpc(type, name, hp, hpMax, imageUrl = null) {
+  // extra: campos vindos do bestiário (ac, initMod, notes, modelId)
+  async _createNpc(type, name, hp, hpMax, imageUrl = null, extra = {}) {
     // Evita criar duas vezes com clique duplo
-    if (this._npcCreating) return;
+    if (this._npcCreating) return null;
     this._npcCreating = true;
 
     const COLORS  = { hostile: '#c0394f', neutral: '#d08a2c', friendly: '#4f9f5f' };
@@ -533,7 +524,7 @@ export const MasterSystem = {
     if (!this.npcCards) this.npcCards = {};
 
     const npc = {
-      id:        `npc_${Date.now()}`,
+      id:        `npc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name,
       hp,
       hpMax,
@@ -542,15 +533,50 @@ export const MasterSystem = {
       alignment: type,
       type:      TYPEKEY[type] || 'npc',
       color:     COLORS[type]  || '#8a7f9a',
-      imageUrl
+      imageUrl,
+      ...extra
     };
 
     try {
       await set(ref(rtdb, `rooms/${RoomSystem.currentRoomCode}/npcs/${npc.id}`), npc);
       SoundManager.playNotification();
+      return npc;
     } finally {
       this._npcCreating = false;
     }
+  },
+
+  // Peça da caixa do kit: objeto vira só peça; inimigo e NPC ganham card em cena
+  // (a vida fica no card, como os outros NPCs) e já caem no tabuleiro.
+  async placeKitPiece(piece, at = {}) {
+    if (piece.group === 'objects') {
+      await MapSystem.addToken({
+        name: piece.label, type: TokenTypes.OBJECT, hp: 0, hpMax: 0,
+        imageUrl: piece.src, color: '#8a7f9a', ...at
+      });
+      SoundManager.playTokenPlace();
+      return;
+    }
+    const alignment = piece.group === 'enemies' ? 'hostile' : 'neutral';
+    const base = piece.label.toLowerCase();
+    const hp = this.npcTemplates.find(t => base.startsWith(t.name.toLowerCase()))?.hp || 10;
+    const npc = await this._createNpc(alignment, piece.label, hp, hp, piece.src);
+    if (npc) await this.placeNpc(npc, at);
+  },
+
+  // Uma peça a mais do NPC no tabuleiro (pode haver várias do mesmo card)
+  async placeNpc(npc, at = {}) {
+    await MapSystem.addToken({
+      name: npc.name,
+      type: npc.type,
+      hp: npc.hp,
+      hpMax: npc.hpMax,
+      color: npc.color,
+      imageUrl: npc.imageUrl || null,
+      npcCardId: npc.id,
+      ...at
+    });
+    SoundManager.playTokenPlace();
   },
 
   _renderNpcCard(npc) {
@@ -579,12 +605,13 @@ export const MasterSystem = {
     card.innerHTML = `
       <!-- botão remover -->
       <button data-action="remove" class="icon-btn" title="Remover" style="position:absolute;top:2px;right:2px;">✕</button>
+      <button data-action="save-model" class="icon-btn npc-save-model" title="Guardar no bestiário" aria-label="Guardar ${escapeHtml(npc.name)} no bestiário" style="position:absolute;top:2px;right:22px;">★</button>
 
       ${npc.imageUrl ? `<img class="npc-card-portrait" src="${safeImageUrl(npc.imageUrl)}" alt="" style="color:${color};">` : ''}
 
       <!-- nome -->
       <div style="font-family:var(--font-ui);font-size:0.72rem;color:${color};
-                  margin-bottom:5px;padding-right:18px;white-space:nowrap;
+                  margin-bottom:5px;padding-right:38px;white-space:nowrap;
                   overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(npc.name)}">
         ${escapeHtml(npc.name)}
       </div>
@@ -593,6 +620,8 @@ export const MasterSystem = {
       <span style="font-size:0.7rem;background:${color}22;border:1px solid ${color};
                    color:${color};padding:1px 5px;border-radius:2px;
                    font-family:var(--font-ui);letter-spacing:1px;">${label}</span>
+      ${npc.ac != null ? `<span class="npc-card-ac" title="Classe de armadura">CA ${escapeHtml(String(npc.ac))}</span>` : ''}
+      ${npc.notes ? `<details class="npc-card-notes"><summary>Notas</summary><p>${escapeHtml(npc.notes)}</p></details>` : ''}
 
       <!-- controles HP -->
       <div style="margin-top:8px;">
@@ -660,6 +689,7 @@ export const MasterSystem = {
       if (action === 'initmod-minus') this._adjustNpcInitMod(npc.id, -1);
       if (action === 'initmod-plus')  this._adjustNpcInitMod(npc.id, +1);
       if (action === 'map')           this.dragNpcToMap(npc.id);
+      if (action === 'save-model')    document.dispatchEvent(new CustomEvent('mesa:bestiary-save', { detail: this.npcCards?.[npc.id] || npc }));
     });
 
     card.querySelector('[data-action="hp-input"]').addEventListener('change', (e) => {
@@ -778,18 +808,13 @@ export const MasterSystem = {
     const npcCardData = e.dataTransfer.getData('npcCard');
     if (npcCardData) {
       const dragged = JSON.parse(npcCardData);
-      const npc = this.npcCards?.[dragged.id] || dragged; // vida mais recente
-      await MapSystem.addToken({
-        name: npc.name,
-        type: npc.type,
-        hp: npc.hp,
-        hpMax: npc.hpMax,
-        color: npc.color,
-        imageUrl: npc.imageUrl || null,
-        npcCardId: npc.id,
-        ...at
-      });
-      SoundManager.playTokenPlace();
+      await this.placeNpc(this.npcCards?.[dragged.id] || dragged, at); // vida mais recente
+      return;
+    }
+
+    const kitData = e.dataTransfer.getData('kitPiece');
+    if (kitData) {
+      await this.placeKitPiece(JSON.parse(kitData), at);
       return;
     }
 

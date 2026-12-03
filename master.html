@@ -452,27 +452,35 @@
         <div id="masterPlayerSheets" class="mesa-strip"></div>
       </section>
 
-      <!-- ESQUERDA: livro do mestre -->
+      <!-- ESQUERDA: livro do mestre (js/master-book.js) -->
       <aside class="mesa-region mesa-left" aria-label="Livro do mestre">
         <h2 class="mesa-tag">Livro do mestre</h2>
-        <div class="panel">
-          <h3 class="panel-title">Mapa</h3>
-          <div class="flex gap-sm mb-sm">
-            <button class="btn btn-secondary btn-sm" id="loadMapBtn">Carregar Mapa</button>
-            <button class="btn btn-secondary btn-sm" id="toggleGridBtn">Grade</button>
+        <div class="tabs book-tabs" role="tablist" aria-label="Seções do livro">
+          <button class="tab active" role="tab" data-book="mapa" aria-selected="true">Mapa</button>
+          <button class="tab" role="tab" data-book="pecas" aria-selected="false">Peças</button>
+          <button class="tab" role="tab" data-book="bestiario" aria-selected="false">Bestiário</button>
+          <button class="tab" role="tab" data-book="cena" aria-selected="false">Cena</button>
+          <button class="tab" role="tab" data-book="notas" aria-selected="false">Notas</button>
+          <button class="tab" role="tab" data-book="regras" aria-selected="false">Regras</button>
+        </div>
+
+        <!-- Mapa -->
+        <div class="book-pane" data-pane="mapa" role="tabpanel">
+          <div class="panel">
+            <h3 class="panel-title">Mapa</h3>
+            <div class="flex gap-sm mb-sm">
+              <button class="btn btn-secondary btn-sm" id="loadMapBtn">Enviar imagem</button>
+              <button class="btn btn-secondary btn-sm" id="toggleGridBtn">Grade</button>
+            </div>
+            <h4 class="book-sub">Mapas prontos</h4>
+            <div class="book-maps" id="presetMaps"></div>
+            <h4 class="book-sub">Meus mapas</h4>
+            <div class="book-maps" id="myMaps"></div>
+            <p class="book-hint text-muted">Toda imagem enviada fica aqui para as próximas mesas.</p>
           </div>
-          <select id="presetMapSelect" class="input" style="width:100%;font-size:0.85rem;padding:6px;">
-            <option value="">Mapas prontos...</option>
-          </select>
-        </div>
 
-        <div class="panel">
-          <h3 class="panel-title">Peças no tabuleiro</h3>
-          <div id="tokensList" class="tokens-panel"></div>
-        </div>
-
-        <div class="panel">
-          <h3 class="panel-title">Desenho</h3>
+          <div class="panel">
+            <h3 class="panel-title">Desenho</h3>
             <div id="drawToolbar" class="inner-box" style="display:flex;align-items:center;gap:6px;padding:6px;flex-wrap:wrap;">
               <button id="btnPen" class="btn btn-xs btn-secondary" onclick="DrawSystem.setTool('pen')" title="Caneta">Caneta</button>
               <button id="btnEraser" class="btn btn-xs btn-secondary" onclick="DrawSystem.setTool('eraser')" title="Borracha">Borracha</button>
@@ -482,6 +490,67 @@
                 style="width:60px;accent-color:#c9a84c;">
               <button id="btnClearDraw" class="btn btn-xs btn-danger" onclick="DrawSystem.clear()" title="Limpar desenho">Limpar</button>
             </div>
+          </div>
+        </div>
+
+        <!-- Peças: caixa do kit de arte + o que já está no tabuleiro -->
+        <div class="book-pane hidden" data-pane="pecas" role="tabpanel">
+          <div class="panel">
+            <h3 class="panel-title">Caixa de peças</h3>
+            <p class="book-hint text-muted">Arraste para o tabuleiro ou toque para pôr no centro. Inimigos e NPCs ganham card em cena.</p>
+            <div id="kitBox"></div>
+          </div>
+          <div class="panel">
+            <h3 class="panel-title">No tabuleiro</h3>
+            <ul id="tokensList" class="book-list"></ul>
+          </div>
+        </div>
+
+        <!-- Bestiário: modelos salvos na conta do mestre -->
+        <div class="book-pane hidden" data-pane="bestiario" role="tabpanel">
+          <div class="panel">
+            <h3 class="panel-title">Bestiário</h3>
+            <p class="book-hint text-muted">Modelos guardados na sua conta. Use ★ num card em cena para guardar.</p>
+            <input type="search" class="input" id="bestiarySearch" placeholder="Procurar" aria-label="Procurar no bestiário">
+            <ul id="bestiaryList" class="book-list"></ul>
+          </div>
+        </div>
+
+        <!-- Cena: o que os jogadores veem acima do tabuleiro -->
+        <div class="book-pane hidden" data-pane="cena" role="tabpanel">
+          <form class="panel book-form" id="sceneForm" autocomplete="off">
+            <h3 class="panel-title">Cena para os jogadores</h3>
+            <label>Título <input class="input" name="title" maxlength="80" required placeholder="A taverna do Javali"></label>
+            <label>Narração <textarea class="input" name="text" maxlength="1500" rows="5" placeholder="O cheiro de cerveja e lenha queimada..."></textarea></label>
+            <label>Imagem
+              <select class="input" name="image"><option value="">Sem imagem</option></select>
+            </label>
+            <div class="flex gap-sm">
+              <button type="submit" class="btn btn-primary btn-sm">Mostrar aos jogadores</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="sceneHide">Esconder</button>
+            </div>
+            <p class="book-hint text-muted" id="sceneStatus" aria-live="polite">Nenhuma cena à mostra.</p>
+          </form>
+        </div>
+
+        <!-- Notas privadas do mestre, uma por mesa -->
+        <div class="book-pane hidden" data-pane="notas" role="tabpanel">
+          <div class="panel">
+            <h3 class="panel-title">Notas desta mesa</h3>
+            <textarea class="input book-notes" id="masterNotes" maxlength="20000" rows="12"
+              placeholder="Ganchos, nomes, segredos... Só você vê." aria-label="Notas privadas"></textarea>
+            <p class="book-hint text-muted" id="notesStatus" aria-live="polite">Salvas na sua conta, só você lê.</p>
+          </div>
+        </div>
+
+        <!-- Regras: condições do SRD 5.2.1 -->
+        <div class="book-pane hidden" data-pane="regras" role="tabpanel">
+          <div class="panel">
+            <h3 class="panel-title">Condições</h3>
+            <input type="search" class="input" id="rulesSearch" placeholder="Procurar: caído, vantagem..." aria-label="Procurar condição">
+            <div id="rulesList" class="book-rules"></div>
+            <p class="book-credit text-muted" id="rulesCredit"></p>
+          </div>
         </div>
 
         <div class="panel">
@@ -492,6 +561,7 @@
 
       <!-- CENTRO: o tabuleiro -->
       <section class="mesa-region mesa-board" aria-label="Tabuleiro">
+        <article id="sceneCard" class="scene-card" aria-live="polite" hidden></article>
         <div id="mapContainer" style="width:800px; height:600px; border-radius: var(--radius-lg); overflow: hidden;">
           <!-- O MapSystem preenche o HTML aqui -->
         </div>
@@ -531,7 +601,9 @@
     import { rtdb } from './js/firebase.js';
     import { AuthSystem } from './js/auth.js';
     import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
-    import { PresetMaps, EmptyStates, playerAvatarHtml } from './js/assets.js';
+    import { playerAvatarHtml } from './js/assets.js';
+    import { MasterBook } from './js/master-book.js';
+    import { mountSceneView } from './js/scene-view.js';
     import { fitMapToWidth } from './js/map-fit.js';
     import { RoomSystem } from './js/room.js';
     import { ChatSystem } from './js/chat.js';
@@ -581,6 +653,8 @@
         DiceTray.mount(document.getElementById('diceTray'), { isMaster: true });
 
         await MasterSystem.initialize();
+        MasterBook.mount(document.querySelector('.mesa-left'));
+        mountSceneView(document.getElementById('sceneCard'), roomCode);
         await BattleSystem.initialize();
         if (window.DrawSystem) {
           // Sync DrawSystem to use the mapDrawingCanvas MapSystem created
@@ -647,26 +721,6 @@
       container.scrollTop = container.scrollHeight;
     }
 
-    function renderTokens() {
-      const container = document.getElementById('tokensList');
-      const tokens = Object.values(MapSystem.tokens || {});
-      
-      container.innerHTML = tokens.map(t => `
-        <div class="token-item" style="
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          padding: 0.5rem;
-          background: var(--color-bg-secondary);
-          border-radius: var(--radius-sm);
-          border-left: 3px solid ${escapeHtml(t.color)};
-        ">
-          <span>${escapeHtml(t.name)}</span>
-          ${t.hpMax > 0 ? `<span class="text-muted" style="font-size: 0.8rem;">${t.hp}/${t.hpMax} HP</span>` : ''}
-        </div>
-      `).join('') || '<p class="text-muted" style="font-size: 0.85rem;">Nenhum token</p>';
-    }
-
     init();
 
     document.getElementById('chatForm').addEventListener('submit', async (e) => {
@@ -686,15 +740,6 @@
       await MasterSystem.endSession();
     });
 
-    const presetMapSelect = document.getElementById('presetMapSelect');
-    PresetMaps.forEach(m => presetMapSelect.add(new Option(m.label, m.src)));
-    presetMapSelect.addEventListener('change', async () => {
-      if (!presetMapSelect.value) return;
-      await MapSystem.setMapImageUrl(presetMapSelect.value);
-      SoundManager.playMapLoad();
-      presetMapSelect.value = '';
-    });
-
     document.getElementById('loadMapBtn').addEventListener('click', () => {
       const fileInput = document.createElement('input');
       fileInput.type = 'file';
@@ -703,7 +748,9 @@
       fileInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (file) {
-          Promise.resolve(MapSystem.uploadMapImage(file)).then(() => SoundManager.playMapLoad());
+          Promise.resolve(MapSystem.uploadMapImage(file)).then((url) => {
+            if (url) { SoundManager.playMapLoad(); MasterBook.rememberMap(url, file.name); }
+          });
         }
         // Remove input only after user finishes selection
         setTimeout(() => fileInput.remove(), 100);
@@ -757,10 +804,6 @@
         btn.textContent = 'Fim de Turno';
       }, 4000);
     });
-
-    const tokenRefreshInterval = setInterval(() => {
-      renderTokens();
-    }, 2000);
 
     window.DrawSystem = {
       tool: 'none',
@@ -908,7 +951,6 @@
     };
 
     window.addEventListener('beforeunload', () => {
-      clearInterval(tokenRefreshInterval);
       ChatSystem.unsubscribe();
       MapSystem.unsubscribe();
       MasterSystem.cleanup();

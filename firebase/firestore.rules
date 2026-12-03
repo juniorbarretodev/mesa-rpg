@@ -36,6 +36,31 @@ service cloud.firestore {
           request.resource.data.name is string &&
           request.resource.data.name.size() <= 40;
       }
+
+      // Livro do mestre: modelos do bestiário, mapas próprios e notas por mesa.
+      // Só o dono lê e escreve (as notas são privadas do mestre).
+      match /bestiary/{entryId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          request.resource.data.size() <= 15 &&
+          request.resource.data.name is string &&
+          request.resource.data.name.size() <= 40;
+      }
+      match /maps/{mapId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          request.resource.data.size() <= 5 &&
+          request.resource.data.url is string &&
+          request.resource.data.url.matches('https://.*') &&
+          request.resource.data.url.size() <= 500;
+      }
+      match /notes/{roomId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          request.resource.data.size() <= 3 &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() <= 20000;
+      }
     }
     
     match /rooms/{roomId} {

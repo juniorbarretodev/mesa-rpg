@@ -10,6 +10,7 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
   - Carregar mapa, desenhar sobre ele e posicionar tokens (aliados, inimigos, NPCs) arrastando com o mouse.
   - Ver e ajustar em tempo real o HP das fichas dos jogadores.
   - Adicionar NPCs (hostil, neutro ou amigável) a partir de modelos prontos.
+  - **Livro do mestre** em abas: mapas prontos e "meus mapas" (toda imagem enviada fica guardada), **caixa de peças** do kit de arte para arrastar ao tabuleiro, **bestiário** salvo na conta (★ num NPC guarda o modelo com CA e notas), **cena** com título, narração e imagem que aparece para os jogadores, **notas privadas** por mesa e as **condições do D&D 5e** (SRD 5.2.1) com busca.
 - **Meus personagens**: o jogador cria e guarda personagens na conta (foto, atributos, CA, vida, mana, ataques, magias, itens e história), baixa uma cópia em arquivo e importa em qualquer aparelho. No lobby escolhe qual levar para a mesa e, no fim, guarda o progresso de volta.
 - **Mesa com o mesmo esqueleto para mestre e jogador**: grupo em cima, ficha ou livro do mestre à esquerda, tabuleiro no centro, dados e conversa à direita, quem está em cena embaixo; no celular tudo empilha.
 - **Ficha na mesa**: atributos com modificador (um toque rola o teste), ações de um toque com o bônus aplicado, mana gasta nas magias, poções que curam; a iniciativa usa a Destreza.
@@ -59,6 +60,10 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 │   ├── dice.js         # Animação e compatibilidade
 │   ├── dice-tray.js    # Bandeja de dados (mestre e jogador)
 │   ├── dice-log.js     # Registro público e rolagens secretas
+│   ├── master-book.js  # Livro do mestre (mapas, peças, bestiário, cena, notas, regras)
+│   ├── bestiary.js     # Modelo de NPC do bestiário (funções puras)
+│   ├── conditions.js   # Condições do SRD 5.2.1 resumidas em português
+│   ├── scene-view.js   # Cena mostrada aos jogadores acima do tabuleiro
 │   ├── sounds.js       # Efeitos sonoros
 │   ├── assets.js       # Catálogo das imagens (retratos, mapas, ícones)
 │   └── utils.js        # Escape de HTML / renderização segura
@@ -110,7 +115,16 @@ Publique as regras da pasta `firebase/` no seu projeto (pelo Console ou pela Fir
 
 - [x] Testes automatizados do modelo de personagem (`tests/character.test.js`)
 - [x] Testes da lógica de dados (`tests/dice-core.test.js`)
+- [x] Testes das condições e do bestiário (`tests/book.test.js`)
 - [ ] Testes da iniciativa
 - [ ] Separar o JavaScript embutido nos HTML em módulos
 - [x] Layout responsivo para celular
 - [ ] Deploy com Firebase Hosting a partir de `dist/`
+
+## 📜 Créditos e licenças
+
+As condições do livro do mestre (`js/conditions.js`) foram traduzidas e resumidas a partir do SRD 5.2.1; o texto não é a redação oficial.
+
+> This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+A arte em pixel art e os sons foram feitos para este projeto.

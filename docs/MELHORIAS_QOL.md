@@ -175,3 +175,27 @@ Depois disso vem a avaliação da interface (se é intuitiva), já com as funç�
 - Regras: cada rolagem precisa ter `rolledById` igual a quem rolou, e só o mestre
   marca rolagem como secreta.
 - Testes: `tests/dice-core.test.js` (9 testes: notação, limites, crítico, vantagem, `/r`).
+
+**Etapa 5 — livro do mestre (feita):**
+- A coluna da esquerda do mestre virou um livro em seis abas (`js/master-book.js`);
+  a aba aberta é lembrada no aparelho.
+- **Mapa**: mapas prontos em miniatura e **Meus mapas**: toda imagem enviada fica
+  na conta (`users/{uid}/maps`, até 30) para as próximas mesas.
+- **Peças**: caixa com as peças do kit de arte. Arrastar ou tocar põe no tabuleiro;
+  inimigo e NPC ganham card em cena (a vida continua numa fonte só), objeto vira só
+  peça. A lista "No tabuleiro" esconde/mostra cada peça para os jogadores e tira do
+  mapa. Corrigido: soltar um card no mapa dependia do nome do tipo do arraste, que
+  o navegador entrega em minúsculas.
+- **Bestiário**: ★ num card em cena guarda o NPC como modelo na conta
+  (`users/{uid}/bestiary`); dá para editar PV, CA, iniciativa e notas e pôr em cena
+  de novo em qualquer mesa. CA e notas aparecem no card.
+- **Cena**: título, narração e imagem que aparecem para os jogadores acima do
+  tabuleiro (`rooms/{sala}/scene`, só o mestre grava). O jogador pode fechar; a
+  cena volta quando o mestre mostra outra.
+- **Notas**: notas privadas por mesa (`users/{uid}/notes/{sala}`), salvas sozinhas.
+- **Regras**: as 15 condições do D&D 5e (regras de 2024) com busca, traduzidas e
+  resumidas do [SRD 5.2.1](https://www.dndbeyond.com/srd) (fonte oficial,
+  **clara**), que é CC-BY-4.0: a atribuição exigida aparece na própria aba e no README.
+- Regras do Firebase: bestiário, mapas e notas só o dono lê; limites de tamanho.
+  **Publique as regras novas (Firestore e Realtime Database).**
+- Testes: `tests/book.test.js` (5 testes: condições, atribuição, busca, modelo).

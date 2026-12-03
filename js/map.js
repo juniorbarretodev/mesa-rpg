@@ -17,6 +17,11 @@ export const TokenTypes = {
   OBJECT: 'object'
 };
 
+// Arrastes que viram peça no tabuleiro. O navegador guarda o tipo em
+// minúsculas (setData('npcCard') aparece como 'npccard' em types).
+const PIECE_DRAGS = ['npccard', 'playercard', 'kitpiece'];
+const isPieceDrag = (e) => [...(e.dataTransfer?.types || [])].some(t => PIECE_DRAGS.includes(String(t).toLowerCase()));
+
 export const MapSystem = {
   currentMap: null,
   tokens: {},
@@ -85,7 +90,7 @@ export const MapSystem = {
         dropZone.classList.remove('drag-over');
 
         // Check for card data transfer (NPC/player drag) first
-        if (e.dataTransfer.types.includes('npcCard') || e.dataTransfer.types.includes('playerCard')) {
+        if (isPieceDrag(e)) {
           if (window.MasterSystem) {
             await window.MasterSystem.handleMapDrop(e);
           }
@@ -111,14 +116,14 @@ export const MapSystem = {
       const tokensLayer = container.querySelector('#tokensLayer');
 
       wrapper.addEventListener('dragover', (e) => {
-        if (e.dataTransfer.types.includes('npcCard') || e.dataTransfer.types.includes('playerCard')) {
+        if (isPieceDrag(e)) {
           e.preventDefault();
           e.dataTransfer.dropEffect = 'copy';
         }
       });
 
       wrapper.addEventListener('drop', async (e) => {
-        if (e.dataTransfer.types.includes('npcCard') || e.dataTransfer.types.includes('playerCard')) {
+        if (isPieceDrag(e)) {
           e.preventDefault();
           if (window.MasterSystem) {
             await window.MasterSystem.handleMapDrop(e);
@@ -171,12 +176,14 @@ export const MapSystem = {
 
       if (data.success) {
         await this.setMapImageUrl(data.data.url);
+        return data.data.url;
       } else {
         throw new Error(data.error?.message || 'Erro no upload');
       }
     } catch (error) {
       console.error('Erro ao fazer upload do mapa:', error);
       alert('Erro ao fazer upload da imagem. Tente novamente.');
+      return null;
     }
   },
 

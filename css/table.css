@@ -677,3 +677,199 @@
 .tray-tip code {
   font-size: 0.72rem;
 }
+
+/* ================= Livro do mestre (js/master-book.js) ================= */
+/* Abas iguais às da ficha do jogador (lá o estilo está no próprio HTML) */
+.mesa .book-tabs .tab {
+  background: transparent;
+  border: 1px solid rgba(201, 168, 76, 0.3);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-family: var(--font-ui);
+}
+.mesa .book-tabs .tab:hover,
+.mesa .book-tabs .tab:focus-visible { border-color: var(--color-accent-gold); }
+.mesa .book-tabs .tab.active {
+  background: var(--color-accent-gold);
+  border-color: var(--color-accent-gold);
+  color: var(--color-bg-primary);
+}
+.mesa .book-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.book-tabs .tab.has-live::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 4px;
+  background: var(--color-accent-green);
+  vertical-align: middle;
+}
+.book-pane { display: flex; flex-direction: column; gap: 0.75rem; }
+.book-pane.hidden { display: none; }
+.book-sub {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+  color: var(--color-accent-gold);
+  margin: 0.6rem 0 0.35rem;
+  text-transform: uppercase;
+}
+.book-hint { font-size: 0.75rem; margin: 0.35rem 0; line-height: 1.4; }
+.book-empty { font-size: 0.8rem; margin: 0.25rem 0; list-style: none; }
+
+/* Mapas: miniaturas de 2 colunas */
+.book-maps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.book-map { position: relative; }
+.book-map-pick {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-size: 0.7rem;
+  text-align: left;
+}
+.book-map-pick:hover, .book-map-pick:focus-visible { border-color: var(--color-accent-gold); color: var(--color-text-primary); }
+.book-map-pick img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; image-rendering: pixelated; }
+.book-map-pick span { padding: 2px 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-map-del { position: absolute; top: 2px; right: 2px; background: rgba(20, 18, 38, 0.85); }
+
+/* Caixa de peças do kit */
+.kit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 6px;
+}
+.kit-piece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 0.62rem;
+  cursor: grab;
+  touch-action: manipulation;
+}
+.kit-piece:hover, .kit-piece:focus-visible { border-color: var(--color-accent-gold); color: var(--color-text-primary); }
+.kit-piece img { width: 40px; height: 40px; image-rendering: pixelated; object-fit: contain; }
+.kit-piece span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Listas (peças em jogo, bestiário) */
+.book-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.book-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  background: var(--color-bg-secondary);
+  border-left: 3px solid var(--accent, var(--color-border));
+  font-size: 0.8rem;
+}
+.book-item.is-hidden { opacity: 0.6; }
+.book-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-primary); }
+.book-item-meta { font-size: 0.72rem; }
+.book-model { align-items: flex-start; }
+.book-model-img { width: 36px; height: 36px; image-rendering: pixelated; object-fit: contain; background: var(--color-bg-primary); }
+.book-model-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.book-model-notes { font-size: 0.72rem; color: var(--color-text-secondary); white-space: pre-line; }
+.book-model-actions { display: flex; gap: 4px; width: 100%; justify-content: flex-end; }
+
+/* Formulários do livro (cena, modelo) */
+.book-form, .book-model-form { display: flex; flex-direction: column; gap: 0.5rem; }
+.book-model-form { width: 100%; padding-top: 6px; border-top: 1px dashed var(--color-border); }
+.book-form label, .book-model-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+.book-form textarea, .book-model-form textarea, .book-notes { resize: vertical; font-family: var(--font-body, inherit); line-height: 1.45; }
+.book-form-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.book-notes { width: 100%; min-height: 14rem; }
+
+/* Regras (condições do SRD) */
+.book-rules { display: flex; flex-direction: column; gap: 4px; margin-top: 0.5rem; }
+.book-rule { background: var(--color-bg-secondary); border: 1px solid var(--color-border); }
+.book-rule summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  cursor: pointer;
+  font-size: 0.82rem;
+  list-style: none;
+}
+.book-rule summary::-webkit-details-marker { display: none; }
+.book-rule summary b { color: var(--color-text-primary); font-weight: 600; }
+.book-rule summary .text-muted { margin-left: auto; font-size: 0.68rem; }
+.book-rule summary img { width: 18px; height: 18px; image-rendering: pixelated; }
+.book-rule-dot { width: 8px; height: 8px; margin: 0 5px; background: var(--color-accent-gold-dark); }
+.book-rule[open] summary { border-bottom: 1px solid var(--color-border); }
+.book-rule ul { margin: 0; padding: 6px 8px 8px 22px; font-size: 0.78rem; line-height: 1.45; color: var(--color-text-secondary); }
+.book-credit { font-size: 0.62rem; line-height: 1.45; margin-top: 0.75rem; overflow-wrap: anywhere; }
+.book-credit a { color: var(--color-accent-gold); }
+
+.book-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 10000;
+  padding: 8px 14px;
+  background: var(--color-bg-card);
+  border: 2px solid var(--color-accent-gold);
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+  max-width: calc(100vw - 32px);
+}
+
+/* NPC em cena: CA e notas vindas do bestiário */
+.npc-card-ac {
+  margin-left: 4px;
+  font-size: 0.68rem;
+  padding: 1px 4px;
+  border: 1px solid var(--color-accent-blue);
+  color: var(--color-accent-blue);
+  font-family: var(--font-ui);
+}
+.npc-card-notes { margin-top: 6px; font-size: 0.7rem; color: var(--color-text-secondary); }
+.npc-card-notes summary { cursor: pointer; color: var(--color-accent-gold); }
+.npc-card-notes p { margin: 3px 0 0; white-space: pre-line; max-height: 6rem; overflow: auto; }
+
+/* ================= Cena mostrada aos jogadores ================= */
+.scene-card {
+  position: relative;
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  align-self: stretch;
+  flex-shrink: 0;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding: 8px 34px 8px 8px;
+  background: linear-gradient(180deg, #25243f, #1b1a33);
+  border: 2px solid var(--color-accent-gold-dark);
+}
+.scene-card[hidden] { display: none; }
+.scene-card-img { width: 96px; height: 72px; object-fit: cover; image-rendering: pixelated; flex-shrink: 0; border: 1px solid var(--color-border); }
+.scene-card-body { min-width: 0; }
+.scene-card-title { margin: 0 0 4px; font-size: 1rem; color: var(--color-accent-gold-light); }
+.scene-card-text { margin: 0; font-size: 0.85rem; line-height: 1.5; color: var(--color-text-primary); max-height: 7.5em; overflow: auto; }
+.scene-card-close { position: absolute; top: 4px; right: 4px; }
+@media (max-width: 760px) {
+  .scene-card-img { width: 64px; height: 48px; }
+}
