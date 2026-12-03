@@ -102,7 +102,13 @@ Para rodar os testes: `npm test` (usa o executor de testes do próprio Node, sem
 
 ### Regras de segurança
 
-Publique as regras da pasta `firebase/` no seu projeto (pelo Console ou pela Firebase CLI):
+Publique as regras da pasta `firebase/` no seu projeto. O jeito mais rápido é um comando só:
+
+```bash
+npm run deploy:regras
+```
+
+Ele lê o projeto do `.env` (`VITE_FIREBASE_PROJECT_ID`), pede o login do Google na primeira vez e publica as regras do Firestore e do Realtime Database. Não precisa instalar a Firebase CLI. Também dá para colar os arquivos no Console do Firebase.
 
 - `firestore.rules`: perfis, salas e fichas
 - `database.rules.json`: chat, mapa, presença e estado de batalha
