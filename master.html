@@ -436,6 +436,7 @@
           <button class="btn btn-success btn-sm" id="toggleBattleBtn">Ativar Batalha</button>
           <button class="btn btn-warning btn-sm" id="finalizeInitBtn" style="display:none;"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/aguardando.png" alt="">Finalizar Iniciativa</button>
           <button class="btn btn-warning btn-sm" id="masterEndTurnBtn" style="display:none;"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/turno.png" alt="">Fim de Turno</button>
+          <button class="btn btn-secondary btn-sm" id="soundToggle" title="Ligar/desligar som">Som: ligado</button>
           <button class="btn btn-danger btn-sm" id="endSessionBtn">Encerrar</button>
         </div>
       </div>
@@ -696,8 +697,6 @@
       const result = await DiceSystem.rollWithAnimation(dice, display, { animate: true });
       display.textContent = result.total;
       await ChatSystem.sendRoll(dice, result.results, result.total, 'Mestre');
-      SoundManager.playDiceRoll();
-      setTimeout(() => SoundManager.playDiceLand(), 300);
     }
 
     document.querySelectorAll('.dice-btn').forEach(btn => {
@@ -725,6 +724,8 @@
       }
     });
 
+    SoundManager.bindToggle(document.getElementById('soundToggle'));
+
     document.getElementById('endSessionBtn').addEventListener('click', async () => {
       await MasterSystem.endSession();
     });
@@ -734,6 +735,7 @@
     presetMapSelect.addEventListener('change', async () => {
       if (!presetMapSelect.value) return;
       await MapSystem.setMapImageUrl(presetMapSelect.value);
+      SoundManager.playMapLoad();
       presetMapSelect.value = '';
     });
 
@@ -745,7 +747,7 @@
       fileInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (file) {
-          MapSystem.uploadMapImage(file);
+          Promise.resolve(MapSystem.uploadMapImage(file)).then(() => SoundManager.playMapLoad());
         }
         // Remove input only after user finishes selection
         setTimeout(() => fileInput.remove(), 100);

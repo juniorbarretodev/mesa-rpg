@@ -1,132 +1,216 @@
+// Sons do portal: pacote retrô gerado por tools/audio/gerar_sons.py.
+// Todo som passa por aqui, para que o botão de mudo e o volume valham
+// em qualquer tela.
+
+const BASE = '/sounds/retro';
+
+// IDs disponíveis (iguais aos nomes de arquivo em public/sounds/retro)
+const IDS = [
+  'ui/clique', 'ui/confirmar', 'ui/erro', 'ui/notificacao', 'ui/abrir-modal', 'ui/fechar-modal',
+  'ui/entrou-sala', 'ui/saiu-sala',
+  'dados/rolar', 'dados/cair', 'dados/critico', 'dados/falha',
+  'batalha/inicio', 'batalha/vitoria', 'batalha/seu-turno', 'batalha/proximo-turno',
+  'batalha/nova-rodada', 'batalha/iniciativa',
+  'combate/corte', 'combate/flecha', 'combate/impacto', 'combate/bloqueio', 'combate/hp-baixo',
+  'morte/heroi', 'morte/inimigo', 'morte/monstro',
+  'magia/fogo', 'magia/gelo', 'magia/trovao', 'magia/cura', 'magia/bencao', 'magia/veneno',
+  'magia/arcana', 'magia/explosao',
+  'status/atordoado', 'status/invisivel', 'status/sangramento', 'status/escudo',
+  'mapa/token-colocar', 'mapa/token-remover', 'mapa/carregar'
+];
+
+// Palavras no nome da habilidade -> som da magia. A ordem importa:
+// "bola de fogo" é fogo, "explosão de fogo" é explosão.
+const SPELL_KEYWORDS = [
+  ['magia/explosao', ['explos', 'detona', 'bomba']],
+  ['magia/fogo',     ['fogo', 'chama', 'incend', 'ardent', 'brasa', 'fire']],
+  ['magia/gelo',     ['gelo', 'congel', 'frio', 'glacial', 'nevasca', 'ice', 'frost']],
+  ['magia/trovao',   ['raio', 'trov', 'relamp', 'eletric', 'tempest', 'thunder', 'lightning']],
+  ['magia/cura',     ['cura', 'curar', 'regener', 'restaur', 'heal', 'vida']],
+  ['magia/bencao',   ['benc', 'abenc', 'protec', 'sagrad', 'divin', 'luz', 'bless']],
+  ['magia/veneno',   ['venen', 'acido', 'toxin', 'peste', 'poison']],
+  ['combate/flecha', ['flecha', 'arco', 'disparo', 'tiro', 'besta', 'arrow']],
+  ['combate/corte',  ['espada', 'golpe', 'corte', 'ataque', 'machad', 'adaga', 'lamina', 'investida', 'slash']]
+];
+
+// Status (nome em português, sem acento) -> som
+const STATUS_SOUNDS = {
+  envenenado: 'magia/veneno', veneno: 'magia/veneno',
+  queimando: 'magia/fogo', queimado: 'magia/fogo',
+  congelado: 'magia/gelo', paralizado: 'magia/gelo', paralisado: 'magia/gelo',
+  abencoado: 'magia/bencao',
+  atordoado: 'status/atordoado', assustado: 'status/atordoado',
+  sangrando: 'status/sangramento',
+  protegido: 'status/escudo', escudo: 'status/escudo',
+  invisivel: 'status/invisivel', cego: 'status/invisivel'
+};
+
+const STORAGE_KEY = 'mesa-rpg-som';
+
+const normalize = text => String(text || '')
+  .toLowerCase()
+  .normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+function loadPrefs() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+  } catch (e) {
+    return {};
+  }
+}
+
 export const SoundManager = {
   sounds: {},
   muted: false,
   volume: 0.7,
+  _toggles: new Set(),
 
-  SPELL_SOUNDS: {
-    fire: '/sounds/combat/magic_cast.wav',
-    ice: '/sounds/combat/magic_cast.wav',
-    heal: '/sounds/combat/magic_cast.wav',
-    thunder: '/sounds/combat/magic_cast.wav'
+  init() {
+    const prefs = loadPrefs();
+    this.muted = Boolean(prefs.muted);
+    if (typeof prefs.volume === 'number') this.volume = prefs.volume;
   },
 
-  DEATH_SOUNDS: {
-    player: '/sounds/combat/death_hero.wav',
-    enemy: '/sounds/combat/death_enemy.wav',
-    monster: '/sounds/combat/death_monster.wav'
+  _savePrefs() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ muted: this.muted, volume: this.volume }));
+    } catch (e) { /* navegação privada: só não lembra a escolha */ }
   },
 
-  async preload() {
-    // Sons ZapSplat ainda não adicionados
-    // Adicionar arquivos .wav em /sounds/ quando disponíveis
-    // Por enquanto, retornar silenciosamente para evitar erros 404
-    return;
+  url(id) {
+    return `${BASE}/${id}.mp3`;
   },
 
-  play(soundKey, options = {}) {
-    if (this.muted) return;
+  // Carrega todos os sons (≈450 KB) para o primeiro toque não atrasar.
+  preload() {
+    IDS.forEach(id => {
+      if (this.sounds[id]) return;
+      const audio = new Audio(this.url(id));
+      audio.preload = 'auto';
+      this.sounds[id] = audio;
+    });
+  },
 
-    const { volume = this.volume, loop = false, fadeIn = false, extensions = ['.wav', '.ogg', '.mp3'] } = options;
-
-    let audio = this.sounds[soundKey];
-    if (!audio) {
-      // Try with extension if file doesn't have one
-      const tryExtensions = !soundKey.match(/\.(wav|mp3|ogg|aiff?|flac)$/i);
-      if (tryExtensions) {
-        // Try with each extension until one works
-        const playOne = (index) => {
-          if (index >= extensions.length) return null;
-          const url = soundKey + extensions[index];
-          const testAudio = new Audio(url);
-          testAudio.load();
-          return testAudio.play()
-            .then(() => testAudio)
-            .catch(() => playOne(index + 1));
-        };
-        const playPromise = playOne(0);
-        if (playPromise) {
-          playPromise.then(foundAudio => {
-            if (!foundAudio) return;
-            if (fadeIn) {
-              const step = volume / 20;
-              foundAudio.volume = 0;
-              foundAudio.loop = loop;
-              this.sounds[soundKey] = foundAudio;
-              const fadeInterval = setInterval(() => {
-                if (foundAudio.volume < volume) {
-                  foundAudio.volume = Math.min(foundAudio.volume + step, volume);
-                } else {
-                  clearInterval(fadeInterval);
-                }
-              }, 50);
-            } else {
-              foundAudio.volume = volume;
-              foundAudio.loop = loop;
-              this.sounds[soundKey] = foundAudio;
-            }
-          }).catch(() => {});
-        }
-        return;
-      } else {
-        audio = new Audio(soundKey);
-        audio.preload = 'auto';
-      }
+  // Toca um som pelo ID. Usa uma cópia do áudio carregado para que o mesmo
+  // som possa tocar de novo antes do anterior terminar (cliques rápidos).
+  play(id, { volume = 1 } = {}) {
+    if (this.muted || !IDS.includes(id)) return;
+    let base = this.sounds[id];
+    if (!base) {
+      base = new Audio(this.url(id));
+      base.preload = 'auto';
+      this.sounds[id] = base;
     }
+    const audio = base.cloneNode();
+    audio.volume = Math.max(0, Math.min(1, this.volume * volume));
+    audio.play().catch(() => { /* navegador bloqueia som antes do primeiro clique */ });
+  },
 
-    audio.volume = 0;
-    audio.loop = loop;
-    audio.play().catch(() => { });
+  // ---------- Dados
 
-    if (fadeIn) {
-      const step = volume / 20;
-      const fadeInterval = setInterval(() => {
-        if (audio.volume < volume) {
-          audio.volume = Math.min(audio.volume + step, volume);
-        } else {
-          clearInterval(fadeInterval);
-        }
-      }, 50);
-    } else {
-      audio.volume = volume;
+  // Som de rolagem + resultado. Crítico e falha só contam no d20.
+  playRoll(result = {}, { delay = 350 } = {}) {
+    this.play('dados/rolar');
+    setTimeout(() => this.playRollResult(result), delay);
+  },
+
+  playRollResult(result = {}) {
+    const isD20 = /d20\b/i.test(result.notation || '');
+    if (isD20 && result.isCritical) this.play('dados/critico');
+    else if (isD20 && result.isFumble) this.play('dados/falha');
+    else this.play('dados/cair');
+  },
+
+  // ---------- Combate e magias
+
+  // Escolhe o som pelo nome da habilidade ("Bola de Fogo" -> fogo).
+  soundForAbility(ability = {}) {
+    if (ability.soundType && IDS.includes(ability.soundType)) return ability.soundType;
+    const name = normalize(`${ability.name || ''} ${ability.soundType || ''}`);
+    for (const [id, words] of SPELL_KEYWORDS) {
+      if (words.some(w => name.includes(w))) return id;
     }
+    return ability.manaCost ? 'magia/arcana' : 'combate/corte';
   },
 
-  playDiceRoll() {
-    this.play('/sounds/dice/roll.wav');
+  playAbility(ability) {
+    this.play(this.soundForAbility(ability));
   },
 
-  playDiceLand() {
-    this.play('/sounds/dice/land.wav');
+  playStatus(name) {
+    const id = STATUS_SOUNDS[normalize(name).trim()];
+    if (id) this.play(id, { volume: 0.8 });
   },
 
-  playSpellCast(type) {
-    const soundFile = this.SPELL_SOUNDS[type] || '/sounds/combat/magic_cast.wav';
-    this.play(soundFile);
+  // Ajuste de HP: dano, cura, HP baixo e queda do herói.
+  playHpChange(oldHp, newHp, hpMax) {
+    if (newHp === oldHp) return;
+    if (newHp <= 0 && oldHp > 0) return this.play('morte/heroi');
+    if (newHp > oldHp) return this.play('magia/cura', { volume: 0.7 });
+    this.play('combate/impacto');
+    const limite = (hpMax || 1) * 0.25;
+    if (newHp <= limite && oldHp > limite) {
+      setTimeout(() => this.play('combate/hp-baixo'), 250);
+    }
   },
 
   playDeath(type) {
-    const soundFile = this.DEATH_SOUNDS[type] || '/sounds/combat/death_enemy.wav';
-    this.play(soundFile, { volume: 1 });
+    const id = { player: 'morte/heroi', enemy: 'morte/inimigo', monster: 'morte/monstro' }[type];
+    this.play(id || 'morte/inimigo');
   },
 
-  playButtonClick() {
-    this.play('/sounds/ui/button_click');
-  },
+  // ---------- Atalhos usados pelas telas
 
-  playNotification() {
-    this.play('/sounds/ui/notification');
-  },
+  playDiceRoll() { this.play('dados/rolar'); },
+  playDiceLand() { this.play('dados/cair'); },
+  playSpellCast(type) { this.playAbility({ name: type }); },
+  playButtonClick() { this.play('ui/clique', { volume: 0.8 }); },
+  playConfirm() { this.play('ui/confirmar'); },
+  playError() { this.play('ui/erro'); },
+  playNotification() { this.play('ui/notificacao'); },
+  playBattleStart() { this.play('batalha/inicio'); },
+  playVictory() { this.play('batalha/vitoria'); },
+  playYourTurn() { this.play('batalha/seu-turno'); },
+  playNextTurn() { this.play('batalha/proximo-turno', { volume: 0.8 }); },
+  playNewRound() { this.play('batalha/nova-rodada'); },
+  playInitiative() { this.play('batalha/iniciativa'); },
+  playModalOpen() { this.play('ui/abrir-modal', { volume: 0.7 }); },
+  playModalClose() { this.play('ui/fechar-modal', { volume: 0.7 }); },
+  playPlayerJoined() { this.play('ui/entrou-sala'); },
+  playPlayerLeft() { this.play('ui/saiu-sala'); },
+  playTokenPlace() { this.play('mapa/token-colocar'); },
+  playTokenRemove() { this.play('mapa/token-remover'); },
+  playMapLoad() { this.play('mapa/carregar'); },
 
-  playBattleStart() {
-    this.play('/sounds/ui/battle_start', { volume: 1 });
-  },
+  // ---------- Mudo e volume (lembrados entre as páginas)
 
   toggleMute() {
     this.muted = !this.muted;
+    this._savePrefs();
+    this._toggles.forEach(update => update());
     return this.muted;
   },
 
   setVolume(vol) {
     this.volume = Math.max(0, Math.min(1, vol));
+    this._savePrefs();
+  },
+
+  // Liga um botão de som: mostra o estado e alterna ao clicar.
+  bindToggle(button) {
+    if (!button) return;
+    const update = () => {
+      button.textContent = this.muted ? 'Som: mudo' : 'Som: ligado';
+      button.setAttribute('aria-pressed', String(!this.muted));
+    };
+    update();
+    this._toggles.add(update);
+    button.addEventListener('click', () => {
+      this.toggleMute();
+      if (!this.muted) this.playButtonClick();
+    });
   }
 };
+
+SoundManager.init();
+SoundManager.preload();

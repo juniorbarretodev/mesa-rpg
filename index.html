@@ -164,7 +164,7 @@
 
           const code = await RoomSystem.createRoom(roomName);
           
-          SoundManager.playNotification();
+          SoundManager.playConfirm();
           window.location.href = `lobby.html?code=${code}`;
         } else {
           if (!roomCode) {
@@ -193,7 +193,7 @@
 
           await RoomSystem.joinRoom(roomCode);
           
-          SoundManager.playNotification();
+          SoundManager.playConfirm();
           
           if (RoomSystem.isMaster) {
             window.location.href = `master.html?code=${roomCode}`;
@@ -203,6 +203,7 @@
         }
       } catch (error) {
         console.error(error);
+        SoundManager.playError();
         loginError.textContent = error.message || 'Ocorreu um erro inesperado';
         loginError.classList.remove('hidden');
         submitBtn.disabled = false;

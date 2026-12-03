@@ -60,7 +60,37 @@ export const BattleSystem = {
     this.listeners.push({ ref: battleRef, listener });
   },
 
+  // Sons de batalha saem das mudanças de estado, para tocar em todas as
+  // telas (mestre e jogadores) e não só em quem clicou.
+  _battleSounds(prev, state) {
+    const wasActive = Boolean(prev?.active);
+    const isActive = Boolean(state?.active);
+    if (!wasActive && isActive) {
+      SoundManager.playBattleStart();
+      if (state.turn === AuthSystem.currentUser?.uid) setTimeout(() => SoundManager.playYourTurn(), 1100);
+      return;
+    }
+    if (wasActive && !isActive) return SoundManager.playVictory();
+    if (!isActive) return;
+    if ((state.round || 1) > (prev.round || 1)) {
+      SoundManager.playNewRound();
+    } else if (state.turn && state.turn !== prev.turn) {
+      if (state.turn === AuthSystem.currentUser?.uid) SoundManager.playYourTurn();
+      else SoundManager.playNextTurn();
+      return;
+    }
+    if (state.turn && state.turn !== prev.turn && state.turn === AuthSystem.currentUser?.uid) {
+      setTimeout(() => SoundManager.playYourTurn(), 700);
+    }
+  },
+
   onBattleStateChange(state) {
+    // A primeira leitura só registra o estado: quem entra no meio da
+    // batalha não deve ouvir o som de início.
+    if (this._soundStateReady) this._battleSounds(this._lastSoundState, state);
+    this._soundStateReady = true;
+    this._lastSoundState = state ? { active: state.active, round: state.round, turn: state.turn } : null;
+
     if (!state) return;
 
     if (state.active && state.initiative) {
@@ -240,7 +270,7 @@ export const BattleSystem = {
       'system'
     );
 
-    SoundManager.playBattleStart();
+    SoundManager.playInitiative();
   },
 
   // Retorna jogadores da sala com dados da ficha (inclui initMod do player card)
@@ -362,9 +392,6 @@ export const BattleSystem = {
 
       // Refresh from RTDB to get the correct updated rolls
       this._refreshInitiativeOrderFromRTDB();
-
-      SoundManager.playDiceRoll();
-      setTimeout(() => SoundManager.playDiceLand(), 300);
     } catch (e) {
       console.error('Battle: Error submitting initiative roll:', e);
     }
@@ -530,7 +557,6 @@ export const BattleSystem = {
 
     this.initiative = sanitized;
     this.turnIndex = 0;
-    SoundManager.playBattleStart();
 
     document.getElementById('initiativeModal')?.remove();
   },
@@ -857,8 +883,7 @@ export const BattleSystem = {
           this._renderPanelWithPhase();
         }, 300);
 
-        SoundManager.playDiceRoll();
-        setTimeout(() => SoundManager.playDiceLand(), 300);
+        SoundManager.playRoll({ notation: '1d20', isCritical: rollVal === 20, isFumble: rollVal === 1 });
       });
     }
   },
@@ -1149,11 +1174,9 @@ export const BattleSystem = {
       this.turnIndex = 0;
     }
 
-    const newRound = this.battleState.round || 1;
-    // Se voltou ao primeiro, nova rodada
-    const prevTurnIndex = this.turnIndex === 0
-      ? this.battleState.initiative.length - 1
-      : this.turnIndex - 1;
+    // Voltou ao primeiro da ordem: começa uma nova rodada
+    const currentRound = this.battleState.round || 1;
+    const newRound = this.turnIndex === 0 ? currentRound + 1 : currentRound;
 
     await update(ref(rtdb, `rooms/${code}/battleState`), {
       turn: this.battleState.initiative[this.turnIndex]?.id,
@@ -1232,6 +1255,7 @@ export const BattleSystem = {
     if (token) {
       const newHP = Math.max(0, (token.hp || 0) - damage);
       await MapSystem.updateToken(targetId, { hp: newHP });
+      if (newHP > 0) SoundManager.play('combate/impacto');
 
       if (newHP <= 0) {
         await this.handleTokenDeath(targetId);
@@ -1243,6 +1267,7 @@ export const BattleSystem = {
       if (sheet) {
         const newHP = Math.max(0, Math.min(sheet.hpMax || 20, (sheet.hp || 0) - damage));
         await updateDoc(sheetRef, { hp: newHP });
+        SoundManager.playHpChange(sheet.hp || 0, newHP, sheet.hpMax);
 
         this.participantsData[targetId].hp = newHP;
       } else {
@@ -1256,7 +1281,7 @@ export const BattleSystem = {
     if (!token) return;
 
     await ChatSystem.sendMessage(`💀 **${token.name}** foi derrotado!`, 'system');
-    SoundManager.playDeath(token.type === 'enemy' ? 'enemy' : 'monster');
+    SoundManager.playDeath(token.type === 'enemy' ? 'enemy' : token.type === 'player' ? 'player' : 'monster');
 
     setTimeout(async () => {
       await MapSystem.removeToken(tokenId);
@@ -1289,12 +1314,13 @@ export const BattleSystem = {
       const sheetRef = doc(db, 'sheets', RoomSystem.currentRoomCode, 'players', playerId);
       const currentMana = this.playerAbilities[playerId]?.resources?.mana || 0;
       if (currentMana < ability.manaCost) {
+        SoundManager.playError();
         await ChatSystem.sendMessage(`⚠️ **${AuthSystem.currentNick}** não tem mana suficiente!`, 'system');
         return null;
       }
     }
 
-    SoundManager.playSpellCast?.(ability.soundType);
+    SoundManager.playAbility(ability);
 
     return {
       ...chatMessage,

@@ -1,3 +1,5 @@
+import { SoundManager } from './sounds.js';
+
 export const DiceSystem = {
   parse(notation) {
     const match = notation.match(/^(\d+)d(\d+)([+-]\d+)?$/i);
@@ -36,17 +38,17 @@ export const DiceSystem = {
 
   async rollWithAnimation(notation, container, options = {}) {
     const { animate = true, sound = true } = options;
-    const { results, modifier, total, isCritical, isFumble } = this.roll(notation);
-    
+    const result = this.roll(notation);
+
     if (animate && container) {
+      if (sound) SoundManager.play('dados/rolar');
       await this.animate(container, notation);
+      if (sound) SoundManager.playRollResult(result);
+    } else if (sound) {
+      SoundManager.playRoll(result);
     }
-    
-    if (sound) {
-      this.playSound(isCritical ? 'crit' : isFumble ? 'fail' : 'land');
-    }
-    
-    return { results, modifier, total, isCritical, isFumble };
+
+    return result;
   },
 
   async animate(container, notation) {
@@ -65,22 +67,10 @@ export const DiceSystem = {
     container.classList.remove('dice-rolling');
   },
 
+  // Mantido por compatibilidade: os sons agora passam pelo SoundManager.
   playSound(phase) {
-    const sounds = {
-      roll: '/sounds/dice/roll.wav',
-      land: '/sounds/dice/land.wav',
-      crit: '/sounds/dice/land.wav',
-      fail: '/sounds/dice/land.wav'
-    };
-
-    const soundFile = sounds[phase];
-    if (!soundFile) return;
-
-    try {
-      const audio = new Audio(soundFile);
-      audio.volume = phase === 'crit' ? 1 : 0.7;
-      audio.play().catch(() => {});
-    } catch (e) {}
+    const ids = { roll: 'dados/rolar', land: 'dados/cair', crit: 'dados/critico', fail: 'dados/falha' };
+    if (ids[phase]) SoundManager.play(ids[phase]);
   },
 
   formatResult(rollResult) {

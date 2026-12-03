@@ -20,6 +20,7 @@
         <div class="flex gap-md">
           <span class="badge badge-gold">Código: <strong id="roomCode">-----</strong></span>
           <button class="btn btn-secondary btn-sm" id="copyCodeBtn">Copiar Código</button>
+          <button class="btn btn-secondary btn-sm" id="soundToggle" title="Ligar/desligar som">Som: ligado</button>
           <button class="btn btn-danger btn-sm" id="leaveBtn">Sair</button>
         </div>
       </div>
@@ -204,7 +205,19 @@
 
     init();
 
+    // Som quando alguém entra ou sai (a primeira lista só registra quem já está)
+    let knownOnline = null;
+    function playPresenceSounds(players) {
+      const online = new Set(players.filter(p => p.online).map(p => p.id || p.uid || p.nick));
+      if (knownOnline) {
+        if ([...online].some(id => !knownOnline.has(id))) SoundManager.playPlayerJoined();
+        else if ([...knownOnline].some(id => !online.has(id))) SoundManager.playPlayerLeft();
+      }
+      knownOnline = online;
+    }
+
     function renderPlayers(players) {
+      playPresenceSounds(players);
       const container = document.getElementById('playersList');
       document.getElementById('playerCount').textContent = `${players.length} jogador${players.length !== 1 ? 'es' : ''}`;
 
@@ -245,7 +258,7 @@
 
     document.getElementById('copyCodeBtn').addEventListener('click', () => {
       navigator.clipboard.writeText(roomCode);
-      SoundManager.playButtonClick();
+      SoundManager.playConfirm();
       document.getElementById('copyCodeBtn').textContent = 'Copiado!';
       setTimeout(() => {
         document.getElementById('copyCodeBtn').textContent = 'Copiar Código';
@@ -267,14 +280,15 @@
       }
     });
 
+    SoundManager.bindToggle(document.getElementById('soundToggle'));
+
     document.getElementById('startSessionBtn').addEventListener('click', async () => {
       await RoomSystem.startSession();
       SoundManager.playBattleStart();
     });
 
     document.getElementById('testSoundBtn').addEventListener('click', () => {
-      SoundManager.playDiceRoll();
-      setTimeout(() => SoundManager.playDiceLand(), 500);
+      SoundManager.playRoll(DiceSystem.roll('1d20'));
     });
 
     document.querySelectorAll('.dice-btn').forEach(btn => {
@@ -282,8 +296,6 @@
         const dice = btn.dataset.dice;
         const result = await DiceSystem.rollWithAnimation(dice, null, { animate: false });
         document.getElementById('diceResult').textContent = DiceSystem.formatResult(result);
-        SoundManager.playDiceRoll();
-        setTimeout(() => SoundManager.playDiceLand(), 300);
         await ChatSystem.sendRoll(dice, result.results, result.total, 'Teste');
       });
     });

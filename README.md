@@ -16,7 +16,7 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
   - Ordem de turnos com rodadas, que o mestre pode reordenar arrastando.
   - Detecção de habilidades pelo chat (ex.: escrever "lanço bola de fogo" dispara a habilidade correspondente), com cálculo e aplicação de dano.
 - **Chat e dados em tempo real**, com histórico de rolagens.
-- **Efeitos sonoros** para dados, ataques, magias e eventos de batalha.
+- **Efeitos sonoros retrô** gerados por código (`tools/audio/gerar_sons.py`): dados com crítico e falha, magias por elemento, turnos, dano, cura e vitória, com botão de mudo lembrado entre as páginas.
 - **Arte em pixel art** própria: retratos de heróis, inimigos e NPCs nos tokens, mapas prontos, ícones de dados e ilustrações de interface.
 
 ## 🛠️ Tecnologias
@@ -52,8 +52,10 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 │   └── utils.js        # Escape de HTML / renderização segura
 ├── css/                # Estilos por módulo
 ├── public/img/         # Kit de arte em pixel art (tokens, mapas, UI, VFX)
-├── public/sounds/      # Arquivos de áudio
+├── public/sounds/retro/ # Sons retrô (gerados por tools/audio/gerar_sons.py)
+├── tools/audio/        # Sintetizador do pacote de sons
 ├── docs/arte/          # Guia de prompts e catálogo visual do kit de arte
+├── docs/audio/         # Análise dos sons do portal
 └── firebase/           # Regras de segurança (Firestore, Realtime DB, Storage)
 ```
 

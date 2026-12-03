@@ -3,6 +3,7 @@ import { rtdb } from './firebase.js';
 import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
 import { tokenInnerHtml, tokenHasArt, EmptyStates } from './assets.js';
+import { SoundManager } from './sounds.js';
 
 const IMGBB_API_KEY = '00e4e8b63e8248b4e584774dad7cff00';
 const IMGBB_URL = 'https://api.imgbb.com/1/upload';
@@ -524,6 +525,7 @@ export const MapSystem = {
           e.stopPropagation();
           if (confirm(`Remover "${token.name}" do mapa?`)) {
             this.removeToken(token.id);
+            SoundManager.playTokenRemove();
           }
         });
         tokenEl.appendChild(removeBtn);
@@ -646,6 +648,7 @@ export const MapSystem = {
 
     modal.querySelector('#deleteToken').addEventListener('click', async () => {
       await this.removeToken(token.id);
+      SoundManager.playTokenRemove();
       document.body.removeChild(modal);
     });
 

@@ -165,3 +165,24 @@ aqui o caminho seria Suno/Udio ou um pacote livre, não síntese por código.
 - Música/ambiente (3.7) entra agora ou fica para depois?
 - Mistura retrô + realista, ou tudo retrô para ficar 100% coerente com o pixel art?
 - Algum momento do jogo que senti falta e não listei?
+
+---
+
+## 6. O que foi feito (dez/2026)
+
+Decisões: **tudo retrô**, **música fica para depois** (3.7 em aberto).
+
+- Pacote de 41 sons gerado por `tools/audio/gerar_sons.py` em `public/sounds/retro/`
+  (mp3 mono, volume igualado por RMS, 448 KB). Os 10 arquivos antigos foram removidos.
+- `js/sounds.js` reescrito: sons por ID, pré-carregamento, cópia do áudio a cada
+  toque (repetição rápida funciona — D5), mudo e volume salvos no navegador e
+  botão "Som" no mestre, no lobby e no jogador (D3, D9).
+- Dados: "rolar" no início e o resultado no fim, sem duplicar; crítico e falha
+  com som próprio no d20 (D2). O `DiceSystem` passou a usar o `SoundManager`.
+- Magias e ataques: som escolhido pelo nome da habilidade (D1).
+- Batalha: início, vitória, seu turno, próximo turno, nova rodada e iniciativa
+  tocam a partir do estado da batalha, em todas as telas (D6, D7). Corrigido de
+  quebra: a rodada nunca avançava no `nextTurn`.
+- HP: dano, cura, HP baixo e queda do herói, para o mestre e para o próprio
+  jogador; NPCs também (D6, D8). Status aplicados tocam o som do elemento.
+- Mapa, janelas, login, perfil e lobby (entrada/saída de jogadores) com sons próprios.

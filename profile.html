@@ -133,11 +133,12 @@
           const imageUrl = data.data.url;
           updateAvatarPreview(imageUrl);
           window.pendingAvatarUrl = imageUrl;
-          SoundManager.playNotification();
+          SoundManager.playConfirm();
         } else {
           throw new Error('Falha no upload');
         }
       } catch (err) {
+        SoundManager.playError();
         alert('Erro ao carregar imagem no imgBB. Verifique sua chave API.');
         console.error(err);
       } finally {

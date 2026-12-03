@@ -851,8 +851,19 @@
       }
     };
 
+    // Sons quando o mestre altera a ficha (a primeira leitura só registra)
+    let lastSheetForSound = null;
+    function playSheetSounds(sheet) {
+      const prev = lastSheetForSound;
+      lastSheetForSound = { hp: sheet.hp || 0, status: [...(sheet.status || [])] };
+      if (!prev) return;
+      SoundManager.playHpChange(prev.hp, sheet.hp || 0, sheet.hpMax);
+      (sheet.status || []).filter(st => !prev.status.includes(st)).forEach(st => SoundManager.playStatus(st));
+    }
+
     function renderSheet(sheet) {
       if (!sheet) return;
+      playSheetSounds(sheet);
 
       // Verificação se elementos existem antes de manipular
       const safe = (id) => document.getElementById(id);
@@ -963,8 +974,6 @@
             const result = await DiceSystem.rollWithAnimation(ability.dice, null, { animate: false });
             await ChatSystem.sendRoll(ability.dice, result.results, result.total, abilityName);
             document.getElementById('diceResult').textContent = DiceSystem.formatResult(result);
-            SoundManager.playDiceRoll();
-            setTimeout(() => SoundManager.playDiceLand(), 300);
           }
         });
       });
@@ -1074,9 +1083,6 @@
 
         turnIndicator.innerHTML = html;
 
-        if (isYourTurn) {
-          SoundManager.playNotification();
-        }
       } else {
         indicator?.classList.remove('active');
         turnIndicator?.classList.remove('active');
@@ -1167,8 +1173,6 @@
         }
 
         await ChatSystem.sendRoll(dice, result.results, result.total, 'Teste');
-        SoundManager.playDiceRoll();
-        setTimeout(() => SoundManager.playDiceLand(), 300);
       });
     });
 
@@ -1190,8 +1194,6 @@
             }
             display.textContent = DiceSystem.formatResult(result);
             ChatSystem.sendRoll(input, result.results, result.total, 'Teste');
-            SoundManager.playDiceRoll();
-            setTimeout(() => SoundManager.playDiceLand(), 300);
           });
         }
       }
@@ -1216,10 +1218,7 @@
       }
     });
 
-    document.getElementById('soundToggle').addEventListener('click', () => {
-      const muted = SoundManager.toggleMute();
-      document.getElementById('soundToggle').textContent = muted ? 'Som: mudo' : 'Som: ligado';
-    });
+    SoundManager.bindToggle(document.getElementById('soundToggle'));
 
     document.getElementById('leaveBtn').addEventListener('click', async () => {
       await RoomSystem.leaveRoom(roomCode);
@@ -1249,8 +1248,7 @@
         if (match) {
           const result = DiceSystem.roll(match[0]);
           await ChatSystem.sendRoll(match[0], result.results, result.total, item.name);
-          SoundManager.playDiceRoll();
-          setTimeout(() => SoundManager.playDiceLand(), 300);
+          SoundManager.playRoll(result);
         }
 
         await SheetSystem.removeItem(itemId);

@@ -170,7 +170,7 @@ export const MasterSystem = {
       imageUrl: npc.imageUrl || null,
       npcCardId: npc.id
     });
-    SoundManager.playNotification();
+    SoundManager.playTokenPlace();
   },
 
   syncPlayerToken(playerId) {
@@ -213,7 +213,7 @@ export const MasterSystem = {
     this.renderPlayerSheets();
     this.syncPlayerToken(playerId);
 
-    SoundManager.playDiceLand();
+    SoundManager.playHpChange(sheet.hp || 0, newHP, sheet.hpMax);
   },
 
   async adjustPlayerHPMax(playerId, delta) {
@@ -279,12 +279,18 @@ export const MasterSystem = {
           `).join('')}
         </div>
         <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-          <button class="btn btn-secondary" onclick="this.closest('.modal-overlay-npc').remove()">Fechar</button>
+          <button class="btn btn-secondary" onclick="MasterSystem.closeModal(this)">Fechar</button>
         </div>
       </div>
     `;
 
     document.body.appendChild(modal);
+    SoundManager.playModalOpen();
+  },
+
+  closeModal(el) {
+    el?.closest('.modal-overlay-npc')?.remove();
+    SoundManager.playModalClose();
   },
 
   async togglePlayerStatus(playerId, statusName, add) {
@@ -300,6 +306,7 @@ export const MasterSystem = {
 
     if (add && !status.includes(statusName)) {
       status.push(statusName);
+      SoundManager.playStatus(statusName);
     } else if (!add) {
       status = status.filter(s => s !== statusName);
     }
@@ -317,6 +324,7 @@ export const MasterSystem = {
   openNpcModal(type) {
     // Remove qualquer modal aberto
     document.querySelectorAll('.modal-overlay-npc').forEach(el => el.remove());
+    SoundManager.playModalOpen();
 
     const COLORS = { hostile: '#c0394f', neutral: '#d08a2c', friendly: '#4f9f5f' };
     const LABELS = { hostile: 'Hostil',  neutral: 'Neutro',  friendly: 'Amigável' };
@@ -384,7 +392,7 @@ export const MasterSystem = {
       if (e.target === modal) modal.remove();
     });
 
-    modal.querySelector('#_npcCancel').addEventListener('click', () => modal.remove());
+    modal.querySelector('#_npcCancel').addEventListener('click', () => { modal.remove(); SoundManager.playModalClose(); });
 
     modal.querySelector('#_npcConfirm').addEventListener('click', () => {
       if (this._npcCreating) return;  // guard contra duplo clique
@@ -576,10 +584,20 @@ export const MasterSystem = {
     container.appendChild(card);
   },
 
+  // Dano, cura e derrota de NPC
+  _npcHpSound(npc, oldHp) {
+    if (npc.hp === oldHp) return;
+    if (npc.hp <= 0 && oldHp > 0) SoundManager.playDeath(npc.type === 'enemy' ? 'enemy' : 'monster');
+    else if (npc.hp > oldHp) SoundManager.play('magia/cura', { volume: 0.7 });
+    else SoundManager.play('combate/impacto');
+  },
+
   _adjustNpcHP(npcId, delta) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
+    const oldHp = npc.hp;
     npc.hp = Math.max(0, Math.min(npc.hpMax, npc.hp + delta));
+    this._npcHpSound(npc, oldHp);
     this._updateNpcCardHP(npcId, npc.hp, npc.hpMax);
     this._syncNpcToken(npcId, npc.hp);
   },
@@ -606,7 +624,9 @@ export const MasterSystem = {
   _setNpcHP(npcId, value) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
+    const oldHp = npc.hp;
     npc.hp = Math.max(0, Math.min(npc.hpMax, parseInt(value) || 0));
+    this._npcHpSound(npc, oldHp);
     this._updateNpcCardHP(npcId, npc.hp, npc.hpMax);
     this._syncNpcToken(npcId, npc.hp);
   },
@@ -639,6 +659,7 @@ export const MasterSystem = {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
     npc.status = status;
+    SoundManager.playStatus(status);
     this._renderNpcCard(npc);  // re-render para atualizar badge
   },
 
@@ -663,6 +684,7 @@ export const MasterSystem = {
 
   _removeNpc(npcId) {
     if (this.npcCards) delete this.npcCards[npcId];
+    SoundManager.playTokenRemove();
     document.getElementById(`npc-card-${npcId}`)?.remove();
     this._syncNpcToken(npcId, null, true);
   },
@@ -697,7 +719,7 @@ export const MasterSystem = {
         imageUrl: npc.imageUrl || null,
         npcCardId: npc.id
       });
-      SoundManager.playNotification();
+      SoundManager.playTokenPlace();
       return;
     }
 
@@ -714,7 +736,7 @@ export const MasterSystem = {
         color: '#c9a84c',
         ownerId: p.playerId
       });
-      SoundManager.playNotification();
+      SoundManager.playTokenPlace();
       return;
     }
   },
@@ -729,7 +751,6 @@ export const MasterSystem = {
 
     if (newBattleMode) {
       await BattleSystem.startBattle();
-      SoundManager.playBattleStart();
     } else {
       await BattleSystem.endBattle();
     }
