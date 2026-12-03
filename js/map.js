@@ -2,9 +2,7 @@ import { ref, set, update, onValue, off } from "firebase/database";
 import { rtdb } from './firebase.js';
 import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
-
-const IMGBB_API_KEY = '00e4e8b63e8248b4e584774dad7cff00';
-const IMGBB_URL = 'https://api.imgbb.com/1/upload';
+import { IMGBB_API_KEY, IMGBB_URL, IMGBB_MISSING_KEY_MESSAGE, hasImgbbKey } from './config.js';
 
 export const TokenTypes = {
   PLAYER: 'player',
@@ -136,6 +134,12 @@ export const MapSystem = {
   async uploadMapImage(file) {
     const code = RoomSystem.currentRoomCode;
     if (!code || !RoomSystem.isMaster) return;
+
+    if (!hasImgbbKey()) {
+      console.error(IMGBB_MISSING_KEY_MESSAGE);
+      alert(IMGBB_MISSING_KEY_MESSAGE);
+      return;
+    }
 
     try {
       const formData = new FormData();

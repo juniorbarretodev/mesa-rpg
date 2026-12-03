@@ -69,9 +69,7 @@
   <script type="module">
     import { AuthSystem } from './js/auth.js';
     import { SoundManager } from './js/sounds.js';
-
-    const IMGBB_API_KEY = '00e4e8b63e8248b4e584774dad7cff00'; // Fallback se não houver no env
-    const IMGBB_URL = 'https://api.imgbb.com/1/upload';
+    import { IMGBB_API_KEY, IMGBB_URL, IMGBB_MISSING_KEY_MESSAGE, hasImgbbKey } from './js/config.js';
 
     async function init() {
       await AuthSystem.waitForInitialization();
@@ -109,6 +107,13 @@
     document.getElementById('avatarInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+
+      if (!hasImgbbKey()) {
+        console.error(IMGBB_MISSING_KEY_MESSAGE);
+        alert(IMGBB_MISSING_KEY_MESSAGE);
+        e.target.value = '';
+        return;
+      }
 
       const saveBtn = document.getElementById('saveBtn');
       saveBtn.disabled = true;
