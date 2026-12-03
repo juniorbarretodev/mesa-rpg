@@ -502,6 +502,7 @@
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/table.css">
+  <link rel="stylesheet" href="css/character.css">
 </head>
 
 <body class="page battle-mode">
@@ -544,11 +545,12 @@
                 <h3 id="charName">Carregando...</h3>
                 <p id="charClass">---</p>
               </div>
+              <div class="sheet-ac" title="Classe de Armadura"><small>CA</small><b id="charAc">–</b></div>
             </div>
 
             <div class="resource-bar">
               <div class="resource-label">
-                <span style="display:inline-flex;align-items:center;gap:4px;"><img class="status-icon" src="/img/ui/resources/coracao.png" alt="">HP</span>
+                <span style="display:inline-flex;align-items:center;gap:4px;"><img class="status-icon" src="/img/ui/resources/coracao.png" alt="">Vida</span>
                 <span id="hpText">0 / 0</span>
               </div>
               <div class="pixel-bar">
@@ -556,21 +558,34 @@
               </div>
             </div>
 
-            <div class="status-badges" id="statusBadges"></div>
+            <div class="resource-bar" id="manaRow">
+              <div class="resource-label">
+                <span style="display:inline-flex;align-items:center;gap:4px;"><img class="status-icon" src="/img/ui/resources/cristal.png" alt="">Mana</span>
+                <span id="manaText">0 / 0</span>
+              </div>
+              <div class="pixel-bar">
+                <div class="pixel-bar-fill mana" id="manaBar" style="--pct:0"></div>
+              </div>
             </div>
 
+            <div class="status-badges" id="statusBadges"></div>
+
+            <div class="sheet-attrs" id="attrGrid" aria-label="Atributos: toque para fazer um teste"></div>
+            <div id="reviewNote" class="sheet-review"></div>
+          </div>
+
           <div class="tabs">
-            <button class="tab active" data-tab="general"><img class="ui-icon ui-icon-sm" src="/img/ui/tabs/geral.png" alt="">Geral</button>
-            <button class="tab" data-tab="abilities"><img class="ui-icon ui-icon-sm" src="/img/ui/tabs/habilidades.png" alt="">Habilidades</button>
-            <button class="tab" data-tab="grimoire"><img class="ui-icon ui-icon-sm" src="/img/ui/tabs/grimorio.png" alt="">Grimório</button>
+            <button class="tab active" data-tab="abilities"><img class="ui-icon ui-icon-sm" src="/img/ui/tabs/habilidades.png" alt="">Ações</button>
             <button class="tab" data-tab="items"><img class="ui-icon ui-icon-sm" src="/img/ui/tabs/itens.png" alt="">Itens</button>
+            <button class="tab" data-tab="grimoire"><img class="ui-icon ui-icon-sm" src="/img/ui/tabs/grimorio.png" alt="">Grimório</button>
+            <button class="tab" data-tab="general"><img class="ui-icon ui-icon-sm" src="/img/ui/tabs/geral.png" alt="">Ficha</button>
           </div>
 
           <div class="sheet-section">
-            <div id="generalTab" class="tab-content"></div>
-            <div id="abilitiesTab" class="tab-content hidden"></div>
-            <div id="grimoireTab" class="tab-content hidden"></div>
+            <div id="abilitiesTab" class="tab-content"></div>
             <div id="itemsTab" class="tab-content hidden"></div>
+            <div id="grimoireTab" class="tab-content hidden"></div>
+            <div id="generalTab" class="tab-content hidden"></div>
           </div>
         </aside>
 
@@ -639,6 +654,9 @@
     import { SoundManager } from './js/sounds.js';
     import { MapSystem } from './js/map.js';
     import { BattleSystem } from './js/battle.js';
+    import { ATTRIBUTES, modifier, formatMod, rollNotation, normalizeCharacter, fromRoomSheet, describeChanges } from './js/character.js';
+    import { mountCharacterEditor } from './js/character-editor.js';
+    import { CharacterStore } from './js/characters-store.js';
 
     // CORREÇÃO: leitura do código da sala pela URL
     const urlParams = new URLSearchParams(window.location.search);
@@ -944,31 +962,57 @@
       const statusContainer = document.getElementById('statusBadges');
       statusContainer.innerHTML = statusBadgesHtml(sheet.status);
 
+      // Atributos, CA e mana vêm do modelo (fichas antigas ganham valores padrão)
+      const c = normalizeCharacter(sheet);
+      safe('charAc').textContent = c.ac;
+      if (charClassEl) charClassEl.textContent = `${c.class}${c.race ? ' · ' + c.race : ''} · Nv. ${c.level}`;
+      const manaMax = c.resources.manaMax;
+      safe('manaRow').hidden = !manaMax;
+      safe('manaText').textContent = `${c.resources.mana} / ${manaMax}`;
+      safe('manaBar').style.setProperty('--pct', manaMax ? (c.resources.mana / manaMax) * 100 : 0);
+
+      safe('attrGrid').innerHTML = ATTRIBUTES.map(a => `
+        <button type="button" class="sheet-attr" data-attr="${a.key}" title="Teste de ${a.name}: d20 ${formatMod(modifier(c.attributes[a.key]))}">
+          <small>${a.label}</small><b>${formatMod(modifier(c.attributes[a.key]))}</b><span>${c.attributes[a.key]}</span>
+        </button>`).join('');
+
+      safe('reviewNote').innerHTML = sheet.reviewed
+        ? '<span class="ok">✔ Ficha conferida pelo mestre</span>'
+        : '<span>O mestre ainda vai conferir esta ficha.</span>';
+
       const generalTab = document.getElementById('generalTab');
-      const avatarContent = sheet.avatarUrl
-        ? `<img src="${safeImageUrl(sheet.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
-        : `<img src="${heroPortraitForClass(sheet.class)}" class="pixel" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`;
       generalTab.innerHTML = `
-        <div style="display: flex; gap: 1rem; align-items: center;">
-          <div class="avatar" style="width: 80px; height: 80px; font-size: 2rem;overflow:hidden;">${avatarContent}</div>
-          <div>
-            <h3 style="margin: 0 0 0.25rem 0;">${escapeHtml(sheet.name || 'Sem nome')}</h3>
-            <p style="margin: 0; color: var(--color-text-secondary);">${escapeHtml(sheet.class || 'Aventureiro')} — Nível ${escapeHtml(sheet.level || 1)}</p>
-          </div>
+        ${c.bio ? `<p class="sheet-bio">${escapeHtml(c.bio)}</p>` : ''}
+        ${c.notes ? `<div class="sheet-notes"><small>Anotações</small><p>${escapeHtml(c.notes)}</p></div>` : ''}
+        <div class="sheet-buttons">
+          <button class="btn btn-primary btn-sm" onclick="PlayerActions.editSheet()">Editar ficha</button>
+          <button class="btn btn-secondary btn-sm" onclick="PlayerActions.keepCharacter()">${sheet.characterId ? 'Guardar no meu personagem' : 'Salvar como personagem'}</button>
+          <a class="btn btn-secondary btn-sm" href="personagens.html" target="_blank" rel="noopener">Meus personagens</a>
         </div>
+        <p class="text-muted sheet-hint">Mudanças em atributos, vida máxima, ataques e itens aparecem para a mesa.</p>
       `;
 
+      // Ações: um toque rola o dado com o bônus e anuncia no chat
       const abilitiesTab = document.getElementById('abilitiesTab');
-      const allAbilities = [...(sheet.attacks || []), ...(sheet.spells || [])];
-      abilitiesTab.innerHTML = allAbilities.length ? allAbilities.map(a => `
-        <div class="ability-item" data-ability="${a.name}" data-type="${sheet.attacks?.includes(a) ? 'attack' : 'spell'}">
-          <div>
-            <div class="ability-name">${a.name}</div>
-            <div class="ability-cost">${a.description || 'Ação padrão'}</div>
-          </div>
-          <div class="ability-dice">${a.dice}${a.bonus ? ' +' + a.bonus : ''}</div>
-        </div>
-      `).join('') : '<p class="text-muted">Nenhuma habilidade cadastrada</p>';
+      const actionHtml = (a, kind) => {
+        const notation = rollNotation(a.dice, a.bonus);
+        const cost = kind === 'spell' && a.manaCost ? ` · ${a.manaCost} mana` : '';
+        const noMana = kind === 'spell' && a.manaCost > c.resources.mana;
+        return `
+          <button type="button" class="ability-item ${noMana ? 'is-off' : ''}" data-ability-id="${escapeHtml(a.id)}" title="${noMana ? 'Mana insuficiente' : 'Usar'}">
+            <span class="ability-main">
+              <span class="ability-name">${escapeHtml(a.name)}</span>
+              <span class="ability-cost">${escapeHtml(a.description || (kind === 'spell' ? 'Magia' : 'Ataque'))}</span>
+            </span>
+            <span class="ability-dice">${notation || '—'}${cost}</span>
+          </button>`;
+      };
+      const attacks = (sheet.attacks || []).map(a => actionHtml(a, 'attack')).join('');
+      const spells = (sheet.spells || []).map(a => actionHtml(a, 'spell')).join('');
+      abilitiesTab.innerHTML = (attacks || spells) ? `
+        ${attacks ? `<div class="sheet-group">Ataques</div>${attacks}` : ''}
+        ${spells ? `<div class="sheet-group">Magias</div>${spells}` : ''}`
+        : '<p class="text-muted">Nenhuma ação. Adicione em "Ficha → Editar ficha".</p>';
 
       const grimoireTab = document.getElementById('grimoireTab');
       const charClass = sheet.class || 'Guerreiro';
@@ -1001,33 +1045,26 @@
 
       const itemsTab = document.getElementById('itemsTab');
       itemsTab.innerHTML = (sheet.items || []).map(i => `
-        <div class="ability-item" data-item="${i.name}">
-          <div>
-            <div class="ability-name">${i.name}</div>
-            <div class="ability-cost">${i.effect} x${i.quantity}</div>
-          </div>
-          <button class="btn btn-success btn-sm" onclick="PlayerActions.useItem('${i.id}')">Usar</button>
+        <div class="ability-item is-static">
+          <span class="ability-main">
+            <span class="ability-name">${escapeHtml(i.name)} <small>×${Number(i.quantity) || 0}</small></span>
+            <span class="ability-cost">${escapeHtml(i.effect || '')}</span>
+          </span>
+          <button class="btn btn-success btn-sm" onclick="PlayerActions.useItem('${escapeHtml(i.id)}')">Usar</button>
         </div>
       `).join('') || '<p class="text-muted">Nenhum item</p>';
 
-      attachAbilityListeners(sheet);
     }
 
-    function attachAbilityListeners(sheet) {
-      document.querySelectorAll('.ability-item[data-ability]').forEach(item => {
-        item.onclick = null;
-        item.addEventListener('click', async () => {
-          const abilityName = item.dataset.ability;
-          const ability = [...(sheet.attacks || []), ...(sheet.spells || [])].find(a => a.name === abilityName);
-          if (ability) {
-            await ChatSystem.sendMessage(`usa **${abilityName}**`);
-            const result = await DiceSystem.rollWithAnimation(ability.dice, null, { animate: false });
-            await ChatSystem.sendRoll(ability.dice, result.results, result.total, abilityName);
-            document.getElementById('diceResult').textContent = DiceSystem.formatResult(result);
-          }
-        });
-      });
-    }
+    // Cliques na ficha: delegação, registrada uma vez (não a cada redesenho)
+    document.getElementById('abilitiesTab').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-ability-id]');
+      if (btn) PlayerActions.useAbility(btn.dataset.abilityId);
+    });
+    document.getElementById('attrGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-attr]');
+      if (btn) PlayerActions.rollAttribute(btn.dataset.attr);
+    });
 
     function renderChat(messages) {
       const container = document.getElementById('chatMessages');
@@ -1287,6 +1324,82 @@
     });
 
     const PlayerActions = {
+      async useAbility(abilityId) {
+        const sheet = SheetSystem.currentSheet;
+        const ability = [...(sheet?.attacks || []), ...(sheet?.spells || [])].find(a => a.id === abilityId);
+        if (!ability) return;
+        // Mesmo caminho de quem digita o nome da habilidade no chat: gasta mana,
+        // toca o som do elemento e deixa o mestre confirmar o dano.
+        const dice = rollNotation(ability.dice, ability.bonus);
+        const result = await BattleSystem.processBattleAction({
+          detected: true, ability, target: null, dice, playerId: AuthSystem.currentUser.uid
+        });
+        if (!result) return;
+        await ChatSystem.sendMessage(result.text, result.type);
+        if (dice) document.getElementById('diceResult').textContent = DiceSystem.formatResult(result.rollResult);
+      },
+
+      async rollAttribute(key) {
+        const c = normalizeCharacter(SheetSystem.currentSheet);
+        const attr = ATTRIBUTES.find(a => a.key === key);
+        const notation = rollNotation('1d20', modifier(c.attributes[key]));
+        const result = DiceSystem.roll(notation);
+        await ChatSystem.sendRoll(notation, result.results, result.total, `Teste de ${attr.name}`);
+        SoundManager.playRoll(result);
+        document.getElementById('diceResult').textContent = DiceSystem.formatResult(result);
+      },
+
+      // Editar a ficha durante a mesa: o mesmo editor da página "Meus personagens".
+      // Vida e mana atuais continuam as da mesa (só se ajustam aos novos máximos).
+      editSheet() {
+        const current = SheetSystem.currentSheet;
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay active sheet-edit-overlay';
+        overlay.innerHTML = `
+          <div class="modal sheet-edit-modal" role="dialog" aria-modal="true" aria-label="Editar ficha">
+            <div class="sheet-edit-bar">
+              <b>Editar ficha</b>
+              <span class="text-muted">O mestre vê o que mudar</span>
+              <button class="btn btn-secondary btn-sm" data-close>Cancelar</button>
+              <button class="btn btn-primary btn-sm" data-save>Salvar na mesa</button>
+            </div>
+            <div class="sheet-edit-body"></div>
+          </div>`;
+        document.body.appendChild(overlay);
+        const editor = mountCharacterEditor(overlay.querySelector('.sheet-edit-body'), current);
+        const close = () => { overlay.remove(); SoundManager.playModalClose(); };
+        overlay.querySelector('[data-close]').onclick = close;
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+        overlay.querySelector('[data-save]').onclick = async () => {
+          const { id, hp, resources, ...build } = editor.value();
+          const live = SheetSystem.currentSheet;
+          // Mudou a construção do personagem? Volta a pedir a conferência do mestre
+          const rebuilt = describeChanges(live, { ...live, ...build, resources }).length > 0;
+          await SheetSystem.updateSheet({
+            ...build,
+            ...(rebuilt ? { reviewed: false } : {}),
+            hp: Math.min(live.hp ?? build.hpMax, build.hpMax),
+            resources: { ...live.resources, manaMax: resources.manaMax, mana: Math.min(live.resources?.mana ?? resources.manaMax, resources.manaMax) }
+          });
+          SoundManager.playConfirm();
+          close();
+        };
+        SoundManager.playModalOpen();
+      },
+
+      // Leva o progresso da mesa (nível, itens, vida) de volta ao personagem salvo
+      async keepCharacter() {
+        const sheet = SheetSystem.currentSheet;
+        const isNew = !sheet.characterId;
+        if (!confirm(isNew
+          ? 'Salvar esta ficha como um personagem novo em "Meus personagens"?'
+          : `Atualizar "${sheet.name}" em "Meus personagens" com a ficha desta mesa?`)) return;
+        const saved = await CharacterStore.save(fromRoomSheet(sheet, sheet.characterId));
+        if (isNew) await SheetSystem.updateSheet({ characterId: saved.id });
+        SoundManager.playConfirm();
+        await ChatSystem.sendMessage(`guardou **${saved.name}** em seus personagens.`, 'action');
+      },
+
       async useItem(itemId) {
         const sheet = SheetSystem.currentSheet;
         const item = sheet?.items?.find(i => i.id === itemId);

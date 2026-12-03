@@ -7,6 +7,8 @@ import { MapSystem, TokenTypes } from './map.js';
 import { BattleSystem } from './battle.js';
 import { SoundManager } from './sounds.js';
 import { escapeHtml, safeImageUrl } from './utils.js';
+import { ChatSystem } from './chat.js';
+import { ATTRIBUTES, modifier, formatMod, rollNotation, normalizeCharacter, describeChanges } from './character.js';
 import { Portraits, PortraitGroupsByAlignment, heroPortraitForClass, hpBarHtml, statusBadgesHtml } from './assets.js';
 
 export const MasterSystem = {
@@ -87,7 +89,7 @@ export const MasterSystem = {
       snap.forEach(doc => {
         const sheet = { id: doc.id, ...doc.data() };
         const prevSheet = this.playerSheets[doc.id];
-        const avatarChanged = prevSheet && prevSheet.avatarUrl !== sheet.avatarUrl;
+        if (prevSheet) this._logSheetChanges(prevSheet, sheet);
         if (doc.id !== AuthSystem.currentUser?.uid) {
           this.playerSheets[doc.id] = sheet;
         }
@@ -98,6 +100,81 @@ export const MasterSystem = {
     });
 
     this.listeners.push({ ref: sheetsRef, listener, type: 'firestore' });
+  },
+
+  // Contra "espertinhos": toda mudança na construção do personagem durante a
+  // mesa (atributo, vida máx., ataque, item novo) vai para o chat, à vista de todos.
+  // Só o mestre escreve o aviso, para não sair repetido.
+  sheetChanges: {},
+  _ownEdits: {},
+  _logSheetChanges(before, after) {
+    const name = after.name || 'Jogador';
+    let lines;
+    if (after.characterId && before.characterId !== after.characterId) {
+      lines = ['trocou de personagem'];
+      ChatSystem.sendMessage(`📜 **${name}** chegou à mesa com outro personagem. O mestre vai conferir a ficha.`, 'system');
+    } else {
+      lines = describeChanges(before, after);
+      // Vida máxima mudada pelo próprio mestre há pouco não é "edição do jogador"
+      if (Date.now() - (this._ownEdits[after.id] || 0) < 5000) lines = lines.filter(l => !l.startsWith('Vida máx.'));
+      if (!lines.length) return;
+      ChatSystem.sendMessage(`📝 **${name}** alterou a ficha: ${lines.join(', ')}.`, 'system');
+    }
+    const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    this.sheetChanges[after.id] = [...(this.sheetChanges[after.id] || []), ...lines.map(l => `${time} · ${l}`)].slice(-20);
+  },
+
+  // Ficha completa de um jogador para o mestre conferir
+  showSheetReview(playerId) {
+    const sheet = this.playerSheets[playerId];
+    if (!sheet) return;
+    const c = normalizeCharacter(sheet);
+    const changes = this.sheetChanges[playerId] || [];
+    const list = (title, rows) => rows.length ? `<h4>${title}</h4><ul>${rows.map(r => `<li>${r}</li>`).join('')}</ul>` : '';
+
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay-npc';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;';
+    modal.innerHTML = `
+      <div class="npc-modal-box review-box" role="dialog" aria-modal="true" aria-label="Ficha de ${escapeHtml(c.name)}">
+        <div class="review-head">
+          <img src="${safeImageUrl(c.avatarUrl) || heroPortraitForClass(c.class)}" alt="" class="pixel">
+          <div>
+            <b>${escapeHtml(c.name)}</b>
+            <small>${escapeHtml(c.class)}${c.race ? ' · ' + escapeHtml(c.race) : ''} · Nv. ${c.level}</small>
+          </div>
+          ${sheet.reviewed ? '<span class="badge badge-gold">conferida</span>' : '<span class="badge">a conferir</span>'}
+        </div>
+        <div class="review-stats">
+          <span>CA <b>${c.ac}</b></span><span>Vida <b>${c.hp}/${c.hpMax}</b></span><span>Mana <b>${c.resources.mana}/${c.resources.manaMax}</b></span>
+        </div>
+        <div class="review-attrs">
+          ${ATTRIBUTES.map(a => `<span><small>${a.label}</small><b>${c.attributes[a.key]}</b>${formatMod(modifier(c.attributes[a.key]))}</span>`).join('')}
+        </div>
+        ${list('Ataques', c.attacks.map(a => `${escapeHtml(a.name)} — ${rollNotation(a.dice, a.bonus)}`))}
+        ${list('Magias', c.spells.map(a => `${escapeHtml(a.name)} — ${a.dice || 'sem dado'}${a.manaCost ? ` · ${a.manaCost} mana` : ''}`))}
+        ${list('Itens', c.items.map(i => `${escapeHtml(i.name)} ×${i.quantity}${i.effect ? ` — ${escapeHtml(i.effect)}` : ''}`))}
+        ${c.bio ? `<h4>História</h4><p>${escapeHtml(c.bio)}</p>` : ''}
+        ${list('Alterações nesta sessão', changes.map(escapeHtml))}
+        <div class="review-actions">
+          <button class="btn btn-secondary btn-sm" onclick="MasterSystem.closeModal(this)">Fechar</button>
+          ${sheet.reviewed
+            ? `<button class="btn btn-warning btn-sm" onclick="MasterSystem.setReviewed('${playerId}', false, this)">Pedir nova conferência</button>`
+            : `<button class="btn btn-success btn-sm" onclick="MasterSystem.setReviewed('${playerId}', true, this)">Aprovar ficha</button>`}
+        </div>
+      </div>`;
+    modal.addEventListener('click', (e) => { if (e.target === modal) this.closeModal(modal.firstElementChild); });
+    document.body.appendChild(modal);
+    SoundManager.playModalOpen();
+  },
+
+  async setReviewed(playerId, reviewed, el) {
+    const code = RoomSystem.currentRoomCode;
+    if (!code) return;
+    await updateDoc(doc(db, 'sheets', code, 'players', playerId), { reviewed });
+    if (reviewed) this.sheetChanges[playerId] = [];
+    SoundManager.playConfirm();
+    this.closeModal(el);
   },
 
   renderPlayerSheets() {
@@ -122,8 +199,9 @@ export const MasterSystem = {
             <span class="party-portrait">${avatarContent}</span>
             <div class="party-name">
               <b>${escapeHtml(sheet.name || 'Sem nome')}</b>
-              <small>${escapeHtml(sheet.class || 'Aventureiro')} Nv.${sheet.level || 1}</small>
+              <small>${escapeHtml(sheet.class || 'Aventureiro')} Nv.${sheet.level || 1} · CA ${normalizeCharacter(sheet).ac}</small>
             </div>
+            ${sheet.reviewed ? '' : '<span class="party-flag" title="Ficha ainda não conferida">conferir</span>'}
           </div>
           ${hpBarHtml(hpPct, { small: true })}
           <div class="party-hp">
@@ -136,8 +214,9 @@ export const MasterSystem = {
           </div>
           ${(sheet.status || []).length > 0 ? `<div class="party-status">${statusBadgesHtml(sheet.status)}</div>` : ''}
           <div class="party-actions">
+            <button class="btn btn-xs btn-secondary" onclick="MasterSystem.showSheetReview('${sheet.id}')">Ficha</button>
             <button class="btn btn-xs btn-secondary" onclick="MasterSystem.showStatusModal('${sheet.id}')">Condições</button>
-            <button class="btn btn-xs btn-secondary" onclick="MasterSystem.dragPlayerToMap('${sheet.id}')" title="Colocar no tabuleiro">Pôr no mapa</button>
+            <button class="btn btn-xs btn-secondary" onclick="MasterSystem.dragPlayerToMap('${sheet.id}')" title="Colocar no tabuleiro">Mapa</button>
           </div>
         </div>
       `;
@@ -243,9 +322,12 @@ export const MasterSystem = {
 
     const newMax = Math.max(1, (sheet.hpMax || 20) + delta);
 
-    await updateDoc(sheetRef, { hpMax: newMax });
+    // A vida atual nunca fica acima da máxima (a regra do Firestore exige)
+    const hp = Math.min(sheet.hp ?? newMax, newMax);
+    this._ownEdits[playerId] = Date.now(); // foi o mestre: não entra no registro
+    await updateDoc(sheetRef, { hpMax: newMax, hp });
 
-    this.playerSheets[playerId] = { ...sheet, hpMax: newMax };
+    this.playerSheets[playerId] = { ...sheet, hpMax: newMax, hp };
     this.renderPlayerSheets();
     this.syncPlayerToken(playerId);
   },
@@ -261,9 +343,12 @@ export const MasterSystem = {
 
     const newMax = Math.max(1, parseInt(value) || 20);
 
-    await updateDoc(sheetRef, { hpMax: newMax });
+    // A vida atual nunca fica acima da máxima (a regra do Firestore exige)
+    const hp = Math.min(sheet.hp ?? newMax, newMax);
+    this._ownEdits[playerId] = Date.now(); // foi o mestre: não entra no registro
+    await updateDoc(sheetRef, { hpMax: newMax, hp });
 
-    this.playerSheets[playerId] = { ...sheet, hpMax: newMax };
+    this.playerSheets[playerId] = { ...sheet, hpMax: newMax, hp };
     this.renderPlayerSheets();
     this.syncPlayerToken(playerId);
   },

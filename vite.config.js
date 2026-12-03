@@ -9,7 +9,8 @@ export default defineConfig({
         lobby: resolve(__dirname, 'lobby.html'),
         master: resolve(__dirname, 'master.html'),
         player: resolve(__dirname, 'player.html'),
-        profile: resolve(__dirname, 'profile.html')
+        profile: resolve(__dirname, 'profile.html'),
+        personagens: resolve(__dirname, 'personagens.html')
       }
     }
   }

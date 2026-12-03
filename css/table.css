@@ -368,3 +368,118 @@
 .mesa-initiative #npcInitDropdown {
   max-width: 320px;
 }
+
+/* ---------- Conferência da ficha (mestre) ---------- */
+.party-head {
+  position: relative;
+}
+
+.party-flag {
+  margin-left: auto;
+  align-self: flex-start;
+  padding: 0 4px;
+  font-size: 0.65rem;
+  color: #1a1426;
+  background: #e0b24a;
+}
+
+.review-box {
+  width: min(520px, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 14px 16px !important;
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.review-head img {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid #c9a84c;
+  object-fit: cover;
+}
+
+.review-head div {
+  display: grid;
+  margin-right: auto;
+}
+
+.review-head b {
+  color: #f4d78a;
+  font-weight: 500;
+  font-size: 1.05rem;
+}
+
+.review-head small {
+  color: #b8a888;
+}
+
+.review-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #b8a888;
+}
+
+.review-stats b {
+  color: #e8d8b0;
+  font-weight: 500;
+}
+
+.review-attrs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.review-attrs span {
+  display: grid;
+  justify-items: center;
+  padding: 4px 0;
+  background: var(--color-bg-secondary);
+  border: 2px solid var(--color-border);
+  font-size: 0.75rem;
+  color: #b8a888;
+}
+
+.review-attrs b {
+  color: #f4d78a;
+  font-weight: 500;
+  font-size: 1rem;
+}
+
+.review-box h4 {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #b8a888;
+}
+
+.review-box ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.review-box p {
+  margin: 0;
+}
+
+.review-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.party-actions .btn {
+  padding: 0 0.2rem;
+}

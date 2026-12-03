@@ -70,6 +70,12 @@
             </div>
           </div>
 
+          <div id="characterPicker" class="panel hidden" style="margin-bottom: 20px;">
+            <h3 class="panel-title mb-md"><img class="ui-icon" src="/img/ui/tabs/grimorio.png" alt="">Seu personagem</h3>
+            <div id="pickerBody" class="picker-body"><p class="text-muted">Carregando...</p></div>
+            <a href="personagens.html" target="_blank" rel="noopener" class="text-muted" style="font-size: 0.8rem;">Criar ou editar personagens (abre outra aba)</a>
+          </div>
+
           <div id="masterActions" class="panel hidden">
             <h3 class="panel-title mb-md"><img class="ui-icon" src="/img/ui/markers/mestre.png" alt="">Ações do Mestre</h3>
             <button class="btn btn-success btn-block mb-sm" id="startSessionBtn">
@@ -120,6 +126,10 @@
     import { ChatSystem } from './js/chat.js';
     import { DiceSystem } from './js/dice.js';
     import { SoundManager } from './js/sounds.js';
+    import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+    import { db } from './js/firebase.js';
+    import { CharacterStore } from './js/characters-store.js';
+    import { toRoomSheet } from './js/character.js';
 
     const urlParams = new URLSearchParams(window.location.search);
     const roomCode = urlParams.get('code');
@@ -152,6 +162,8 @@
 
         if (isMaster) {
           document.getElementById('masterActions').classList.remove('hidden');
+        } else {
+          setupCharacterPicker(roomCode);
         }
 
         // Habilita o chat após entrar na sala
@@ -204,6 +216,49 @@
     }
 
     init();
+
+    // ---------- Escolha do personagem (só jogadores) ----------
+    async function setupCharacterPicker(code) {
+      const panel = document.getElementById('characterPicker');
+      const body = document.getElementById('pickerBody');
+      panel.classList.remove('hidden');
+      const sheetRef = doc(db, 'sheets', code, 'players', AuthSystem.currentUser.uid);
+
+      const render = async () => {
+        const [characters, current] = await Promise.all([
+          CharacterStore.list(),
+          getDoc(sheetRef).then(s => (s.exists() ? s.data() : null))
+        ]);
+        if (!characters.length) {
+          body.innerHTML = `<p class="text-muted" style="font-size:0.85rem;">Você ainda não tem personagens salvos.
+            Crie um em <a href="personagens.html" target="_blank" rel="noopener">Meus personagens</a> e volte aqui.</p>
+            <button class="btn btn-secondary btn-sm" id="pickerReload">Atualizar lista</button>`;
+          document.getElementById('pickerReload').onclick = render;
+          return;
+        }
+        body.innerHTML = `
+          ${current ? `<p class="picker-current">Na mesa: <b>${escapeHtml(current.name || '?')}</b>
+            ${current.reviewed ? '<span class="badge badge-gold">conferida</span>' : '<span class="badge">o mestre vai conferir</span>'}</p>` : ''}
+          <label class="input-label" for="pickerSelect">Levar para esta mesa:</label>
+          <select id="pickerSelect" class="input">
+            ${characters.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === current?.characterId ? 'selected' : ''}>${escapeHtml(c.name)} — ${escapeHtml(c.class)} Nv. ${c.level}</option>`).join('')}
+          </select>
+          <div class="flex gap-sm mt-sm">
+            <button class="btn btn-primary btn-sm" id="pickerUse">${current ? 'Trocar' : 'Usar este'}</button>
+            <button class="btn btn-secondary btn-sm" id="pickerReload">Atualizar lista</button>
+          </div>`;
+        document.getElementById('pickerReload').onclick = render;
+        document.getElementById('pickerUse').onclick = async () => {
+          const chosen = characters.find(c => c.id === document.getElementById('pickerSelect').value);
+          if (!chosen) return;
+          if (current && !confirm(`Trocar a ficha desta mesa por "${chosen.name}"? A ficha atual da mesa será substituída.`)) return;
+          await setDoc(sheetRef, { ...toRoomSheet(chosen), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+          SoundManager.playConfirm();
+          render();
+        };
+      };
+      render();
+    }
 
     // Som quando alguém entra ou sai (a primeira lista só registra quem já está)
     let knownOnline = null;

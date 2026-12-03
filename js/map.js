@@ -7,7 +7,7 @@ import { SoundManager } from './sounds.js';
 import { Vitals } from './vitals.js';
 import { escapeHtml } from './utils.js';
 
-const IMGBB_API_KEY = '00e4e8b63e8248b4e584774dad7cff00';
+export const IMGBB_API_KEY = '00e4e8b63e8248b4e584774dad7cff00';
 const IMGBB_URL = 'https://api.imgbb.com/1/upload';
 
 export const TokenTypes = {
@@ -159,7 +159,7 @@ export const MapSystem = {
 
     try {
       const formData = new FormData();
-      formData.append('key', IMGBB_API_KEY);
+      formData.append('key', import.meta.env?.VITE_IMGBB_API_KEY || IMGBB_API_KEY);
       formData.append('image', file);
 
       const response = await fetch(IMGBB_URL, {

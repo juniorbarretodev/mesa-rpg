@@ -10,7 +10,10 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
   - Carregar mapa, desenhar sobre ele e posicionar tokens (aliados, inimigos, NPCs) arrastando com o mouse.
   - Ver e ajustar em tempo real o HP das fichas dos jogadores.
   - Adicionar NPCs (hostil, neutro ou amigável) a partir de modelos prontos.
-- **Painel do jogador**: ficha com atributos, habilidades, grimório e itens.
+- **Meus personagens**: o jogador cria e guarda personagens na conta (foto, atributos, CA, vida, mana, ataques, magias, itens e história), baixa uma cópia em arquivo e importa em qualquer aparelho. No lobby escolhe qual levar para a mesa e, no fim, guarda o progresso de volta.
+- **Mesa com o mesmo esqueleto para mestre e jogador**: grupo em cima, ficha ou livro do mestre à esquerda, tabuleiro no centro, dados e conversa à direita, quem está em cena embaixo; no celular tudo empilha.
+- **Ficha na mesa**: atributos com modificador (um toque rola o teste), ações de um toque com o bônus aplicado, mana gasta nas magias, poções que curam; a iniciativa usa a Destreza.
+- **Contra "espertinhos"**: o mestre confere e aprova cada ficha; qualquer mudança na construção do personagem durante a mesa (atributo, vida máxima, ataque, item novo) aparece no chat para todos, e as regras do Firestore impedem o jogador de se aprovar sozinho ou ficar com vida acima da máxima.
 - **Sistema de combate**
   - Fase de iniciativa (NPCs rolam automaticamente, jogadores rolam 1d20 + modificador).
   - Ordem de turnos com rodadas, que o mestre pode reordenar arrastando.
@@ -37,6 +40,7 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 ├── master.html         # Painel do mestre
 ├── player.html         # Painel do jogador
 ├── profile.html        # Edição de perfil
+├── personagens.html    # Meus personagens (criar, editar, exportar, importar)
 ├── js/
 │   ├── firebase.js     # Inicialização do Firebase (lê variáveis do .env)
 │   ├── auth.js         # Login, cadastro e perfil
@@ -45,12 +49,17 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 │   ├── battle.js       # Iniciativa, turnos e resolução de ações
 │   ├── map.js          # Mapa, desenho e tokens
 │   ├── master.js       # Ferramentas do mestre
-│   ├── sheet.js        # Ficha de personagem
+│   ├── sheet.js        # Ficha de personagem na mesa
+│   ├── character.js    # Modelo do personagem: limites, arquivo, registro de alterações
+│   ├── character-editor.js # Formulário da ficha (página e mesa)
+│   ├── characters-store.js # Personagens salvos na conta (Firestore)
+│   ├── vitals.js       # Vida numa fonte só: ficha/NPC → peça no mapa
 │   ├── dice.js         # Rolagem de dados
 │   ├── sounds.js       # Efeitos sonoros
 │   ├── assets.js       # Catálogo das imagens (retratos, mapas, ícones)
 │   └── utils.js        # Escape de HTML / renderização segura
-├── css/                # Estilos por módulo
+├── css/                # Estilos por módulo (table.css = disposição da mesa)
+├── tests/              # Testes automatizados (npm test)
 ├── public/img/         # Kit de arte em pixel art (tokens, mapas, UI, VFX)
 ├── public/sounds/retro/ # Sons retrô (gerados por tools/audio/gerar_sons.py)
 ├── tools/audio/        # Sintetizador do pacote de sons
@@ -77,6 +86,8 @@ npm run dev
 
 Para gerar a versão de produção: `npm run build` (saída em `dist/`).
 
+Para rodar os testes: `npm test` (usa o executor de testes do próprio Node, sem dependências).
+
 ### Regras de segurança
 
 Publique as regras da pasta `firebase/` no seu projeto (pelo Console ou pela Firebase CLI):
@@ -92,7 +103,8 @@ Publique as regras da pasta `firebase/` no seu projeto (pelo Console ou pela Fir
 
 ## 🗺️ Próximos passos
 
-- [ ] Testes automatizados para a lógica de dados e iniciativa
+- [x] Testes automatizados do modelo de personagem (`tests/character.test.js`)
+- [ ] Testes da lógica de dados e iniciativa
 - [ ] Separar o JavaScript embutido nos HTML em módulos
 - [x] Layout responsivo para celular
 - [ ] Deploy com Firebase Hosting a partir de `dist/`

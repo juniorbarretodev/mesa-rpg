@@ -137,3 +137,24 @@ Depois disso vem a avaliação da interface (se é intuitiva), já com as funç�
 - **F8** Arrastar peça com o dedo (Pointer Events). A peça cai onde foi solta.
 - **F10** Nome com apóstrofo não quebra mais o botão de condições.
 - Corrigido: remover a última peça não a tirava da tela.
+
+**Personagens salvos + ficha completa (feita, pedido do usuário + F3, F11, F12):**
+- Página `personagens.html`: criar, editar, duplicar, excluir, **baixar arquivo**
+  e **importar arquivo** (`.mesa-rpg.json`). Salvo em `users/{uid}/characters`.
+- Por que no servidor e não só no aparelho: cada personagem tem poucos KB (a
+  foto fica no ImgBB, só o endereço é salvo), muito abaixo da cota gratuita do
+  Firestore (1 GiB, 50 mil leituras e 20 mil escritas por dia na edição Standard,
+  [documentação oficial](https://firebase.google.com/docs/firestore/quotas), **clara**).
+  Guardar só no navegador é arriscado: o Safari apaga o armazenamento de sites
+  após 7 dias sem uso ([relato da imprensa](https://www.theregister.com/2020/03/26/apple_relax_were_not_totally/)
+  e [bug do WebKit](https://bugs.webkit.org/show_bug.cgi?id=211775), **interpretativa**:
+  há relatos de comportamento inconsistente). O arquivo baixado cobre o backup.
+- Lobby: o jogador escolhe o personagem que leva para a mesa.
+- Ficha na mesa: atributos (toque = teste com d20), CA, barra de mana, ações de um
+  toque com bônus aplicado (**F3**), edição da ficha na própria mesa (**F11**),
+  iniciativa pela Destreza (**F12**). "Guardar no meu personagem" leva o progresso de volta.
+- Mestre: botão "Ficha" em cada jogador para conferir e aprovar; marcação "conferir"
+  enquanto não aprovada; mudanças na construção do personagem vão para o chat.
+- Regras: só o dono lê os próprios personagens; o jogador não pode se aprovar nem
+  ficar com vida acima da máxima; o mestre pode aprovar.
+- Testes: `npm test` (10 testes do modelo, sem dependências).

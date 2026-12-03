@@ -112,9 +112,10 @@ export const ChatSystem = {
     const normalizedText = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     
     for (const ability of playerAbilities) {
-      const keywords = ability.keyWords || [];
-      const match = keywords.some(keyword => 
-        normalizedText.includes(keyword.toLowerCase())
+      // Sem palavras-chave cadastradas, o próprio nome da habilidade vale
+      const keywords = ability.keyWords?.length ? ability.keyWords : [ability.name];
+      const match = keywords.filter(Boolean).some(keyword =>
+        normalizedText.includes(String(keyword).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""))
       );
       
       if (match) {

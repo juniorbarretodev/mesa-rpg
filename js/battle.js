@@ -7,6 +7,7 @@ import { MapSystem } from './map.js';
 import { DiceSystem } from './dice.js';
 import { SoundManager } from './sounds.js';
 import { Vitals } from './vitals.js';
+import { modifier, rollNotation } from './character.js';
 import { ChatSystem, BATTLE_PHASES } from './chat.js';
 import { escapeHtml } from './utils.js';
 
@@ -254,6 +255,7 @@ export const BattleSystem = {
         id: p.id,
         name: p.name,
         dexMod: p.dexMod || 0,
+        modFromSheet: !!p.modFromSheet,
         roll: null,
         total: null
       };
@@ -301,12 +303,12 @@ export const BattleSystem = {
         const uid = docSnap.id;
         if (uid === masterUid) return;
 
-        const dexVal = s.attributes?.dexterity?.value ?? s.attributes?.destreza?.value;
-        const dexMod = dexVal !== undefined ? Math.floor((parseInt(dexVal) - 10) / 2) : 0;
-
-        // initMod do player card sobrepõe DEX mod; nunca negativo
+        // Iniciativa = d20 + modificador de Destreza da ficha (regra do D&D 5e).
+        // O "Init" digitado no card só vale para fichas antigas, sem atributos.
+        const dexVal = s.attributes?.des ?? s.attributes?.dexterity?.value ?? s.attributes?.destreza?.value;
+        const fromSheet = dexVal !== undefined && dexVal !== null;
         const initMod = initMods?.[uid]?.mod;
-        const finalMod = Math.max(0, initMod !== undefined && initMod !== null ? initMod : dexMod);
+        const finalMod = fromSheet ? modifier(dexVal) : Math.max(0, initMod ?? 0);
 
         const nick = presenceSnap?.[uid]?.nick || s.nick || s.name || 'Jogador';
 
@@ -315,6 +317,7 @@ export const BattleSystem = {
           name: s.name || nick || 'Jogador',
           nick: nick,
           dexMod: finalMod,
+          modFromSheet: fromSheet,
           class: s.class || 'Aventureiro',
           avatarUrl: s.avatarUrl || ''
         });
@@ -373,7 +376,9 @@ export const BattleSystem = {
       // Sempre usa o initMod do RTDB (definido pelo jogador no card); fallback para DEX (nunca negativo)
       const playerInitMod = initMods[playerId]?.mod ?? initMods[playerId.toLowerCase()]?.mod;
       const dexModVal = playerEntry.dexMod !== undefined && playerEntry.dexMod !== null ? playerEntry.dexMod : 0;
-      const mod = Math.max(0, (playerInitMod !== undefined && playerInitMod !== null) ? playerInitMod : dexModVal);
+      const mod = playerEntry.modFromSheet
+        ? dexModVal
+        : Math.max(0, (playerInitMod !== undefined && playerInitMod !== null) ? playerInitMod : dexModVal);
       const total = rollVal + mod;
 
       await update(initRef, {
@@ -977,7 +982,7 @@ export const BattleSystem = {
       list.innerHTML = entries.map(p => {
         const modLabel = p.mod !== undefined && p.mod !== null
           ? `Init: ${p.mod >= 0 ? '+' : ''}${p.mod}`
-          : `DEX: +${p.dexMod}`;
+          : `DES: ${p.dexMod >= 0 ? "+" : ""}${p.dexMod}`;
         return `
         <div style="display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:4px;background:#141226;border-radius:2px;
           border-left:3px solid ${p.roll !== null ? '#6abf78' : '#8a7f9a'};">
@@ -1224,7 +1229,7 @@ export const BattleSystem = {
           detected: true,
           ability: ability,
           target: target,
-          dice: ability.dice,
+          dice: rollNotation(ability.dice, ability.bonus), // bônus do ataque entra na rolagem
           playerId: playerId
         };
       }
@@ -1308,12 +1313,13 @@ export const BattleSystem = {
 
     const { ability, target, dice, playerId } = parsedAction;
 
-    const rollResult = DiceSystem.roll(dice);
+    // Habilidade sem dado (ex.: magia de efeito) não rola nada
+    const rollResult = dice ? DiceSystem.roll(dice) : { total: 0, results: [] };
 
     const chatMessage = {
       senderId: playerId,
       senderNick: AuthSystem.currentNick,
-      text: `Usou **${ability.name}**${target ? ` contra **${target}**` : ''}! 🎲 ${dice}: ${rollResult.total} (${rollResult.results.join(', ')})`,
+      text: `Usou **${ability.name}**${target ? ` contra **${target}**` : ''}!${dice ? ` 🎲 ${dice}: ${rollResult.total} (${rollResult.results.join(', ')})` : ''}`,
       type: 'battle',
       timestamp: Date.now(),
       parsedAction: {
