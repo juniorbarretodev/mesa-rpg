@@ -501,6 +501,7 @@
   </style>
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/table.css">
 </head>
 
 <body class="page battle-mode">
@@ -521,10 +522,21 @@
     </div>
   </header>
 
-  <main class="main-content">
-    <div class="container">
-      <div class="player-layout">
-        <aside class="character-sheet">
+  <main class="mesa-main">
+    <div class="mesa mesa-player">
+      <!-- EM CIMA: o grupo -->
+      <section class="mesa-region mesa-top" aria-label="Grupo">
+        <h2 class="mesa-tag">Grupo</h2>
+        <div id="allPlayerCards" class="mesa-strip"></div>
+          <div id="endTurnWrapper" style="display:none;margin-bottom:8px;text-align:center;">
+            <button id="endTurnBtn" class="btn btn-warning btn-lg"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/turno.png" alt="">Fim da Jogada — Passar a Vez
+            </button>
+          </div>
+      </section>
+
+      <!-- ESQUERDA: a ficha -->
+        <aside class="mesa-region mesa-left character-sheet" aria-label="Meu personagem">
+          <h2 class="mesa-tag">Meu personagem</h2>
           <div class="sheet-section">
             <div class="sheet-header">
               <div class="avatar" id="charAvatar">?</div>
@@ -562,12 +574,8 @@
           </div>
         </aside>
 
-        <section class="main-area">
-          <div id="allPlayerCards" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;"></div>
-          <div id="endTurnWrapper" style="display:none;margin-bottom:8px;text-align:center;">
-            <button id="endTurnBtn" class="btn btn-warning btn-lg"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/turno.png" alt="">Fim da Jogada — Passar a Vez
-            </button>
-          </div>
+      <!-- CENTRO: o tabuleiro -->
+      <section class="mesa-region mesa-board" aria-label="Tabuleiro">
           <div class="map-viewer" id="mapViewer">
             <div id="mapWrapper" class="map-wrapper">
               <img id="mapImage" class="map-image" style="display: none;">
@@ -578,9 +586,12 @@
               </div>
             </div>
           </div>
+      </section>
 
-          <div class="panel player-dice-panel mt-md" style="background:var(--color-bg-secondary);border-radius:var(--radius-md);padding:0.5rem;">
-            <h3 class="panel-title" style="font-size:0.9rem;"><img class="ui-icon" src="/img/ui/dice/d20.png" alt="">Dados Rápidos</h3>
+      <!-- DIREITA: dados e conversa -->
+      <aside class="mesa-region mesa-right" aria-label="Dados e conversa">
+        <h2 class="mesa-tag">Dados</h2>
+        <div class="panel player-dice-panel">
             <div class="dice-quick-panel">
               <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d4"><img class="dice-icon" src="/img/ui/dice/d4.png" alt="">d4</button>
               <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d6"><img class="dice-icon" src="/img/ui/dice/d6.png" alt="">d6</button>
@@ -591,20 +602,25 @@
               <button class="btn btn-secondary btn-sm dice-btn" data-dice="2d6"><img class="dice-icon" src="/img/ui/dice/2d6.png" alt="">2d6</button>
               <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d100"><img class="dice-icon" src="/img/ui/dice/d100.png" alt="">d100</button>
             </div>
-            <div class="dice-result" id="diceResult">-</div>
-            <input type="text" id="customDiceInput" class="input" placeholder="Ex: 2d12+3" style="margin-top:4px;font-size:0.8rem;">
-          </div>
-          <div class="chat-container mt-md">
+          <div class="dice-result" id="diceResult">-</div>
+          <input type="text" id="customDiceInput" class="input" placeholder="Ex: 2d12+3 e Enter">
+        </div>
 
-            <div class="chat-messages" id="chatMessages"></div>
+        <div class="panel chat-container">
+          <h3 class="panel-title">Conversa e rolagens</h3>
+          <div class="chat-messages" id="chatMessages"></div>
+          <form class="chat-input-area" id="chatForm">
+            <input type="text" id="chatInput" class="input" placeholder="Conectando..." autocomplete="off" disabled>
+            <button type="submit" class="btn btn-primary" id="chatSendBtn" disabled>Enviar</button>
+          </form>
+        </div>
+      </aside>
 
-            <form class="chat-input-area" id="chatForm">
-              <input type="text" id="chatInput" class="input" placeholder="Conectando..." autocomplete="off" disabled>
-              <button type="submit" class="btn btn-primary" id="chatSendBtn" disabled>Enviar</button>
-            </form>
-          </div>
-        </section>
-      </div>
+      <!-- EMBAIXO: o que o mestre pôs em cena (só o que o personagem veria) -->
+      <section class="mesa-region mesa-bottom" aria-label="Em cena">
+        <h2 class="mesa-tag">Em cena</h2>
+        <div id="sceneList" class="mesa-strip"></div>
+      </section>
     </div>
   </main>
 
@@ -757,6 +773,40 @@
 
         const sheetsRef = collection(db, 'sheets', roomCode, 'players');
         onSnapshot(sheetsRef, allPlayerCardsSub);
+
+        // "Em cena": inimigos e NPCs no tabuleiro, como o personagem os perceberia
+        // (sem números de vida: "ferido", "quase caindo"...). Peças invisíveis
+        // já não chegam ao jogador (ver map.js).
+        const SCENE_KIND = { enemy: 'Inimigo', npc: 'Neutro', friendly: 'Aliado' };
+        const woundState = (hp, max) => {
+          if (!max) return '';
+          const p = hp / max;
+          return p <= 0 ? 'caído' : p >= 1 ? 'ileso' : p > 0.5 ? 'ferido' : p > 0.25 ? 'muito ferido' : 'quase caindo';
+        };
+        const renderScene = () => {
+          const box = document.getElementById('sceneList');
+          if (!box) return;
+          const present = Object.values(MapSystem.tokens || {})
+            .filter(t => t && t.visible !== false && SCENE_KIND[t.type]);
+          if (!present.length) {
+            box.innerHTML = '<p class="text-muted mesa-empty">Ninguém em cena por enquanto.</p>';
+            return;
+          }
+          box.innerHTML = present.map(t => {
+            const conds = Array.isArray(t.status) ? t.status : (t.status && t.status !== '—' ? [t.status] : []);
+            const art = safeImageUrl(t.imageUrl || '');
+            return `
+              <div class="scene-card scene-${t.type}">
+                ${art ? `<img src="${art}" class="pixel scene-art" alt="">` : `<span class="scene-art" style="background:${escapeHtml(t.color || '#555')}"></span>`}
+                <div class="scene-info">
+                  <b>${escapeHtml(t.name)}</b>
+                  <small>${SCENE_KIND[t.type]} · ${woundState(t.hp, t.hpMax)}${conds.length ? ' · ' + conds.map(escapeHtml).join(', ') : ''}</small>
+                </div>
+              </div>`;
+          }).join('');
+        };
+        document.addEventListener('mesa:tokens', renderScene);
+        renderScene();
 
         // Função global para salvar initMod do player
         window.updateInitMod = async function(playerId, value) {

@@ -1,0 +1,370 @@
+/* ==========================================================
+   A mesa: o mesmo esqueleto para mestre e jogador.
+
+     ┌──────────── grupo (em cima) ────────────┐
+     │ ficha /  │   tabuleiro    │  dados e    │
+     │ livro do │                │  conversa   │
+     │ mestre   ├── em cena ─────┤             │
+     └──────────┴────────────────┴─────────────┘
+
+   No tablet as laterais descem para baixo do tabuleiro; no celular
+   tudo empilha na ordem: grupo, tabuleiro, em cena, ficha, dados.
+   Carregado por último em master.html e player.html.
+   ========================================================== */
+
+.mesa-main {
+  padding: 0.75rem;
+}
+
+.mesa {
+  display: grid;
+  grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(270px, 330px);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    "top  top   top"
+    "left board right"
+    "left bot   right";
+  gap: 0.75rem;
+  max-width: 1800px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.mesa-region {
+  min-width: 0;
+  position: relative;
+}
+
+.mesa-top    { grid-area: top; }
+.mesa-left   { grid-area: left; }
+.mesa-board  { grid-area: board; }
+.mesa-right  { grid-area: right; }
+.mesa-bottom { grid-area: bot; }
+
+.mesa-left,
+.mesa-right {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Faixas do grupo e da cena: um card ao lado do outro, rolando de lado */
+.mesa-top,
+.mesa-bottom {
+  background: var(--color-bg-card);
+  border: 2px solid var(--color-border);
+  padding: 0.5rem 0.6rem;
+}
+
+.mesa-bottom {
+  border-color: #5e2230;
+}
+
+/* Rótulo de cada região: diz o que é aquele pedaço da mesa */
+.mesa-tag {
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #b8a888);
+  margin: 0 0 0.4rem;
+}
+
+.mesa-strip {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.mesa-strip > * {
+  flex-shrink: 0;
+}
+
+.mesa-strip > p {
+  margin: 0;
+}
+
+.mesa-scene-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0.5rem;
+}
+
+.mesa-hint {
+  font-size: 0.75rem;
+}
+
+.mesa-empty {
+  font-size: 0.85rem;
+}
+
+/* ---------- Tabuleiro ---------- */
+.mesa-board {
+  background: #0b0a17;
+  border: 2px solid #5a4a2a;
+  padding: 4px;
+}
+
+/* map-fit.js agora amplia o mapa até a largura do centro */
+.mesa .map-fit {
+  max-width: none;
+  overflow: hidden;
+}
+
+/* ---------- Cards do grupo ---------- */
+.party-card {
+  width: 210px;
+  margin: 0 !important;
+  padding: 0.5rem !important;
+  display: grid;
+  gap: 4px;
+  cursor: grab;
+}
+
+.party-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.party-portrait {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid #c9a84c;
+  background: #25243f;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.party-name {
+  min-width: 0;
+  display: grid;
+  line-height: 1.15;
+}
+
+.party-name b {
+  color: #f4d78a;
+  font-weight: 500;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.party-name small {
+  color: #b8a888;
+  font-size: 0.7rem;
+}
+
+.party-hp,
+.party-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.party-hp .btn,
+.party-actions .btn {
+  min-height: 26px;
+  padding: 0 0.35rem;
+  font-size: 0.75rem;
+}
+
+.party-actions .btn {
+  flex: 1;
+}
+
+.party-hp-num {
+  flex: 1;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #e8d8b0;
+  white-space: nowrap;
+}
+
+.party-hp-num input {
+  width: 2.6em;
+  padding: 1px;
+  font-size: 0.75rem;
+  text-align: center;
+  background: #141226;
+  border: 1px solid #8f7a3f;
+  color: #e8d8b0;
+}
+
+.party-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  font-size: 0.7rem;
+}
+
+/* ---------- Cards "em cena" do jogador ---------- */
+.scene-card {
+  width: 190px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--color-bg-secondary);
+  border: 2px solid #5e2230;
+}
+
+.scene-card.scene-npc      { border-color: #7a5a22; }
+.scene-card.scene-friendly { border-color: #2f5f3a; }
+
+.scene-art {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #0d0c1c;
+  object-fit: cover;
+  border: 2px solid currentColor;
+  color: #8a2a3a;
+}
+
+.scene-info {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.scene-info b {
+  font-weight: 500;
+  color: #f4d78a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scene-info small {
+  color: #b8a888;
+  font-size: 0.72rem;
+}
+
+/* ---------- Dados e conversa ---------- */
+.mesa-log {
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.mesa .chat-container {
+  height: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.mesa .chat-messages {
+  height: 300px;
+  flex: none;
+  overflow-y: auto;
+  padding: 0.5rem;
+  background: var(--color-bg-secondary);
+}
+
+.mesa .dice-buttons,
+.mesa .dice-quick-panel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 0.5rem;
+}
+
+.mesa .dice-btn {
+  padding: 0 0.2rem;
+  justify-content: center;
+}
+
+.mesa .player-dice-panel #customDiceInput {
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* A ficha deixa de ter altura fixa: cresce com o conteúdo */
+.mesa .character-sheet {
+  max-height: none;
+  height: auto;
+}
+
+/* Abas da ficha: as quatro cabem na coluna */
+.mesa .tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  overflow: visible;
+}
+
+.mesa .tabs .tab {
+  min-width: 0;
+  padding: 0.3rem 0.2rem;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Títulos menores: o tabuleiro é o destaque, não os painéis */
+.mesa .panel-title {
+  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+}
+
+/* ---------- Tablet: laterais descem para baixo do tabuleiro ---------- */
+@media (max-width: 1180px) {
+  .mesa {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "top   top"
+      "board board"
+      "bot   bot"
+      "left  right";
+  }
+}
+
+/* ---------- Celular: tudo empilhado ---------- */
+@media (max-width: 760px) {
+  .mesa-main {
+    padding: 0.5rem;
+  }
+
+  .mesa {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "top"
+      "board"
+      "bot"
+      "left"
+      "right";
+    gap: 0.5rem;
+  }
+
+  .mesa .chat-messages {
+    height: 260px;
+  }
+
+  .party-card {
+    width: 190px;
+  }
+}
+
+/* Ordem de turno do mestre, logo abaixo dos cards do grupo */
+.mesa-initiative {
+  margin-top: 0.5rem;
+}
+
+.mesa-initiative .initiative-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mesa-initiative #npcInitDropdown {
+  max-width: 320px;
+}

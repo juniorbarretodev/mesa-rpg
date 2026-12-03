@@ -124,3 +124,16 @@ Depois disso vem a avaliação da interface (se é intuitiva), já com as funç�
 - Jogador que chega a 0 de vida cai inconsciente (a peça fica no mapa).
 - Regras do Firebase: o mestre pode alterar só vida, condições e recursos das
   fichas; só o mestre grava os NPCs. **É preciso publicar as regras novas.**
+
+**Etapa 2 — nova disposição da mesa (feita):**
+- Mestre e jogador usam o mesmo esqueleto (`css/table.css`): grupo em cima,
+  ficha ou livro do mestre à esquerda, tabuleiro no centro, dados e conversa
+  à direita, "em cena" embaixo do tabuleiro.
+- Na batalha, a ordem de turno do mestre aparece na faixa do grupo.
+- O jogador vê os inimigos e NPCs em cena sem números: "ferido", "quase caindo".
+- O tabuleiro ocupa o centro e cresce em telas largas, sem passar da altura da janela.
+- Tablet: as laterais descem para baixo do tabuleiro. Celular: grupo, tabuleiro,
+  em cena, ficha e dados, nessa ordem, sem rolagem lateral.
+- **F8** Arrastar peça com o dedo (Pointer Events). A peça cai onde foi solta.
+- **F10** Nome com apóstrofo não quebra mais o botão de condições.
+- Corrigido: remover a última peça não a tirava da tela.

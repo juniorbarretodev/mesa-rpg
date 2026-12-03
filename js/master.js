@@ -117,45 +117,27 @@ export const MasterSystem = {
         : `<img src="${heroPortraitForClass(sheet.class)}" class="pixel" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`;
 
       return `
-        <div class="master-sheet-card" data-player-id="${sheet.id}" draggable="true" ondragstart="MasterSystem.onPlayerCardDragStart(event, '${sheet.id}')">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-            <div style="width:40px;height:40px;border-radius:50%;border:2px solid #c9a84c;background:#25243f;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-              ${avatarContent}
-            </div>
-            <div style="flex:1;min-width:0;">
-              <div style="font-family:var(--font-ui);font-size:0.75rem;color:#f4d78a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                ${escapeHtml(sheet.name || 'Sem nome')}
-              </div>
-              <div style="font-size:0.65rem;color:#b8a888;">
-                ${escapeHtml(sheet.class || 'Aventureiro')} Nv.${sheet.level || 1}
-              </div>
+        <div class="party-card master-sheet-card" data-player-id="${sheet.id}" draggable="true" ondragstart="MasterSystem.onPlayerCardDragStart(event, '${sheet.id}')" title="Arraste para o tabuleiro">
+          <div class="party-head">
+            <span class="party-portrait">${avatarContent}</span>
+            <div class="party-name">
+              <b>${escapeHtml(sheet.name || 'Sem nome')}</b>
+              <small>${escapeHtml(sheet.class || 'Aventureiro')} Nv.${sheet.level || 1}</small>
             </div>
           </div>
-          <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
-            <button class="btn btn-xs btn-danger" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -5)">-5</button>
-            <button class="btn btn-xs btn-danger" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -1)">-1</button>
-            <span style="font-family:var(--font-ui);font-size:0.8rem;color:#e8d8b0;margin:0 4px;">
-              ${sheet.hp || 0}/${sheet.hpMax || 20}
-            </span>
-            <button class="btn btn-xs btn-success" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 1)">+1</button>
-            <button class="btn btn-xs btn-success" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 5)">+5</button>
+          ${hpBarHtml(hpPct, { small: true })}
+          <div class="party-hp">
+            <button class="btn btn-xs btn-danger" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -5)" aria-label="Tirar 5 de vida">-5</button>
+            <button class="btn btn-xs btn-danger" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -1)" aria-label="Tirar 1 de vida">-1</button>
+            <span class="party-hp-num">${sheet.hp || 0}/<input type="number" value="${sheet.hpMax || 20}" min="1" title="Vida máxima"
+              aria-label="Vida máxima" onchange="MasterSystem.setPlayerHPMax('${sheet.id}', this.value)"></span>
+            <button class="btn btn-xs btn-success" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 1)" aria-label="Dar 1 de vida">+1</button>
+            <button class="btn btn-xs btn-success" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 5)" aria-label="Dar 5 de vida">+5</button>
           </div>
-          <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
-            <label style="font-size:0.7rem;color:#8f7a3f;">HP Max:</label>
-            <button class="btn btn-xs btn-secondary" onclick="MasterSystem.adjustPlayerHPMax('${sheet.id}', -5)">-5</button>
-            <input type="number" value="${sheet.hpMax || 20}" min="1"
-              style="width:40px;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;
-                border-radius:2px;padding:2px;text-align:center;font-size:0.65rem;"
-              onchange="MasterSystem.setPlayerHPMax('${sheet.id}', this.value)">
-            <button class="btn btn-xs btn-secondary" onclick="MasterSystem.adjustPlayerHPMax('${sheet.id}', 5)">+5</button>
-          </div>
-          <div style="margin-bottom:6px;">${hpBarHtml(hpPct)}</div>
-          ${(sheet.status || []).length > 0 ? `
-            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px;font-size:0.7rem;">${statusBadgesHtml(sheet.status)}</div>
-          ` : ''}
-          <div style="display:flex;gap:4px;margin-top:6px;">
-            <button class="btn btn-sm btn-secondary" style="flex:1;" onclick="MasterSystem.showStatusModal('${sheet.id}', '${sheet.name}')">Status</button>
-            <button class="btn btn-sm btn-secondary" style="flex:1;" onclick="MasterSystem.dragPlayerToMap('${sheet.id}')" title="Colocar no mapa">Mapa</button>
+          ${(sheet.status || []).length > 0 ? `<div class="party-status">${statusBadgesHtml(sheet.status)}</div>` : ''}
+          <div class="party-actions">
+            <button class="btn btn-xs btn-secondary" onclick="MasterSystem.showStatusModal('${sheet.id}')">Condições</button>
+            <button class="btn btn-xs btn-secondary" onclick="MasterSystem.dragPlayerToMap('${sheet.id}')" title="Colocar no tabuleiro">Pôr no mapa</button>
           </div>
         </div>
       `;
@@ -289,6 +271,7 @@ export const MasterSystem = {
   showStatusModal(playerId, playerName) {
     const sheet = this.playerSheets[playerId];
     if (!sheet) return;
+    playerName = playerName || sheet.name || 'Jogador';
 
     const availableStatus = [
       'Envenenado', 'Atordoado', 'Paralizado', 'Assustado',
@@ -705,6 +688,7 @@ export const MasterSystem = {
 
   async handleMapDrop(e) {
     e.preventDefault();
+    const at = MapSystem.pointFromEvent(e);
 
     const npcCardData = e.dataTransfer.getData('npcCard');
     if (npcCardData) {
@@ -717,7 +701,8 @@ export const MasterSystem = {
         hpMax: npc.hpMax,
         color: npc.color,
         imageUrl: npc.imageUrl || null,
-        npcCardId: npc.id
+        npcCardId: npc.id,
+        ...at
       });
       SoundManager.playTokenPlace();
       return;
@@ -734,7 +719,8 @@ export const MasterSystem = {
         avatarUrl: p.avatarUrl,
         className: p.className || '',
         color: '#c9a84c',
-        ownerId: p.playerId
+        ownerId: p.playerId,
+        ...at
       });
       SoundManager.playTokenPlace();
       return;

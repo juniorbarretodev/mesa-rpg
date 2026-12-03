@@ -254,10 +254,9 @@ export const MapSystem = {
         }
       }
 
-      if (data.tokens) {
-        this.tokens = data.tokens;
-        this.renderTokens();
-      }
+      // Sem "tokens" = a última peça foi removida: limpa o tabuleiro também
+      this.tokens = data.tokens || {};
+      this.renderTokens();
 
       if (data.drawing && data.drawing !== this.drawingData) {
         this.drawingData = data.drawing;
@@ -390,6 +389,20 @@ export const MapSystem = {
     this.gridVisible = !this.gridVisible;
     this.renderGrid();
     return this.gridVisible;
+  },
+
+  // Ponto do mapa (em pixels lógicos 800×600) onde o evento aconteceu,
+  // descontando a escala do mapa. Usado para a peça cair onde foi solta.
+  pointFromEvent(e) {
+    const layer = document.getElementById('tokensLayer');
+    if (!layer || e.clientX == null) return {};
+    const rect = layer.getBoundingClientRect();
+    const scale = rect.width / layer.offsetWidth || 1;
+    const half = 25; // a peça tem 50px; centraliza no cursor
+    return {
+      x: Math.round(Math.max(0, Math.min(layer.offsetWidth - 50, (e.clientX - rect.left) / scale - half))),
+      y: Math.round(Math.max(0, Math.min(layer.offsetHeight - 50, (e.clientY - rect.top) / scale - half)))
+    };
   },
 
   async addToken(tokenData) {
@@ -537,58 +550,55 @@ export const MapSystem = {
 
       container.appendChild(tokenEl);
     });
+    // Avisa as outras regiões da mesa (ex.: "Em cena" do jogador)
+    document.dispatchEvent(new CustomEvent("mesa:tokens", { detail: this.tokens }));
   },
 
+  // Arrastar a peça com mouse, dedo ou caneta (Pointer Events).
+  // Os eventos ficam presos à própria peça (setPointerCapture), então não
+  // acumulam ouvintes no documento a cada redesenho.
   makeTokenDraggable(element, token) {
-    let isDragging = false;
-    let startX, startY, initialX, initialY;
+    let drag = null;
+    element.style.touchAction = 'none'; // o dedo arrasta a peça, não a página
 
-    const onMouseDown = (e) => {
-      if (e.button !== 0) return;
-      isDragging = true;
-      startX = e.clientX;
-      startY = e.clientY;
-      initialX = token.x;
-      initialY = token.y;
+    element.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('button')) return;
+      drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, x: token.x, y: token.y, moved: false };
+      element.setPointerCapture(e.pointerId);
       element.style.cursor = 'grabbing';
       e.stopPropagation();
-    };
+    });
 
-    const onMouseMove = (e) => {
-      if (!isDragging) return;
-      
-      // O mapa pode estar reduzido com transform: scale() em telas pequenas;
+    element.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      // O mapa pode estar reduzido ou ampliado com transform: scale();
       // converte o deslocamento da tela para o tamanho lógico do mapa.
       const parent = element.parentElement;
       const scale = parent.getBoundingClientRect().width / parent.offsetWidth || 1;
-      const dx = (e.clientX - startX) / scale;
-      const dy = (e.clientY - startY) / scale;
-      
-      const newX = Math.max(0, Math.min(element.parentElement.offsetWidth - 50, initialX + dx));
-      const newY = Math.max(0, Math.min(element.parentElement.offsetHeight - 50, initialY + dy));
-      
-      element.style.left = `${newX}px`;
-      element.style.top = `${newY}px`;
-    };
+      const dx = (e.clientX - drag.startX) / scale;
+      const dy = (e.clientY - drag.startY) / scale;
+      if (!drag.moved && Math.hypot(dx, dy) < 3) return; // toque parado = clique
+      drag.moved = true;
+      element.style.left = `${Math.max(0, Math.min(parent.offsetWidth - 50, drag.x + dx))}px`;
+      element.style.top = `${Math.max(0, Math.min(parent.offsetHeight - 50, drag.y + dy))}px`;
+    });
 
-    const onMouseUp = () => {
-      if (!isDragging) return;
-      isDragging = false;
+    const finish = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const moved = drag.moved;
+      drag = null;
       element.style.cursor = 'grab';
-      
+      if (!moved) return;
       const newX = parseInt(element.style.left);
       const newY = parseInt(element.style.top);
-      
       if (newX !== token.x || newY !== token.y) {
         this.moveToken(token.id, newX, newY);
         token.x = newX;
         token.y = newY;
       }
     };
-
-    element.addEventListener('mousedown', onMouseDown);
-    document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseup', onMouseUp);
+    element.addEventListener('pointerup', finish);
+    element.addEventListener('pointercancel', finish);
   },
 
   showTokenEditor(token) {

@@ -891,7 +891,8 @@ export const BattleSystem = {
 
   createInitiativePanel() {
     if (!RoomSystem.isMaster) return;
-    const sidebar = document.querySelector('.sidebar-right');
+    // Na mesa nova a ordem de turno fica na faixa do grupo, em cima
+    const sidebar = document.querySelector('.mesa-top') || document.querySelector('.sidebar-right');
     if (!sidebar) return;
 
     const panel = document.createElement('div');
@@ -909,8 +910,8 @@ export const BattleSystem = {
       </div>
     `;
 
-    // Insert before the first panel in sidebar
-    sidebar.insertBefore(panel, sidebar.querySelector('.panel'));
+    panel.className = 'mesa-initiative';
+    sidebar.appendChild(panel);
 
     // Wire up the add NPC button
     document.getElementById('addNpcInitBtn')?.addEventListener('click', () => {

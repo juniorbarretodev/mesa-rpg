@@ -420,6 +420,7 @@
   </style>
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/table.css">
 </head>
 <body class="page battle-mode">
   <div class="turn-indicator" id="turnIndicator"></div>
@@ -443,15 +444,66 @@
     </div>
   </header>
 
-  <main class="main-content">
-    <div class="container">
-      <div class="master-layout">
-        <aside class="sidebar-left">
-          <div class="panel">
-            <h3 class="panel-title"><img class="ui-icon" src="/img/ui/dice/d20.png" alt="">Dados Rápidos</h3>
-            <div class="dice-container mb-md">
-              <div class="dice-display" id="diceDisplay">-</div>
+  <main class="mesa-main">
+    <div class="mesa mesa-master">
+      <!-- EM CIMA: o grupo (o mestre tira e dá vida ali mesmo) -->
+      <section class="mesa-region mesa-top" aria-label="Grupo">
+        <h2 class="mesa-tag">Grupo</h2>
+        <div id="masterPlayerSheets" class="mesa-strip"></div>
+      </section>
+
+      <!-- ESQUERDA: livro do mestre -->
+      <aside class="mesa-region mesa-left" aria-label="Livro do mestre">
+        <h2 class="mesa-tag">Livro do mestre</h2>
+        <div class="panel">
+          <h3 class="panel-title">Mapa</h3>
+          <div class="flex gap-sm mb-sm">
+            <button class="btn btn-secondary btn-sm" id="loadMapBtn">Carregar Mapa</button>
+            <button class="btn btn-secondary btn-sm" id="toggleGridBtn">Grade</button>
+          </div>
+          <select id="presetMapSelect" class="input" style="width:100%;font-size:0.85rem;padding:6px;">
+            <option value="">Mapas prontos...</option>
+          </select>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Peças no tabuleiro</h3>
+          <div id="tokensList" class="tokens-panel"></div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Desenho</h3>
+            <div id="drawToolbar" class="inner-box" style="display:flex;align-items:center;gap:6px;padding:6px;flex-wrap:wrap;">
+              <button id="btnPen" class="btn btn-xs btn-secondary" onclick="DrawSystem.setTool('pen')" title="Caneta">Caneta</button>
+              <button id="btnEraser" class="btn btn-xs btn-secondary" onclick="DrawSystem.setTool('eraser')" title="Borracha">Borracha</button>
+              <input type="color" id="drawColor" value="#c0394f" title="Cor"
+                style="width:28px;height:24px;padding:0;cursor:pointer;">
+              <input type="range" id="drawSize" min="2" max="30" value="4" title="Espessura"
+                style="width:60px;accent-color:#c9a84c;">
+              <button id="btnClearDraw" class="btn btn-xs btn-danger" onclick="DrawSystem.clear()" title="Limpar desenho">Limpar</button>
             </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title"><img class="ui-icon" src="/img/ui/tabs/geral.png" alt="">Na sala</h3>
+          <div id="playersList" class="players-list"></div>
+        </div>
+      </aside>
+
+      <!-- CENTRO: o tabuleiro -->
+      <section class="mesa-region mesa-board" aria-label="Tabuleiro">
+        <div id="mapContainer" style="width:800px; height:600px; border-radius: var(--radius-lg); overflow: hidden;">
+          <!-- O MapSystem preenche o HTML aqui -->
+        </div>
+      </section>
+
+      <!-- DIREITA: bandeja de dados e conversa -->
+      <aside class="mesa-region mesa-right" aria-label="Dados e conversa">
+        <h2 class="mesa-tag">Dados</h2>
+        <div class="panel">
+          <div class="dice-container mb-sm">
+            <div class="dice-display" id="diceDisplay">-</div>
+          </div>
             <div class="dice-buttons mb-md">
               <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d4"><img class="dice-icon" src="/img/ui/dice/d4.png" alt="">d4</button>
               <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d6"><img class="dice-icon" src="/img/ui/dice/d6.png" alt="">d6</button>
@@ -462,82 +514,35 @@
               <button class="btn btn-secondary btn-sm dice-btn" data-dice="2d6"><img class="dice-icon" src="/img/ui/dice/2d6.png" alt="">2d6</button>
               <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d100"><img class="dice-icon" src="/img/ui/dice/d100.png" alt="">d100</button>
             </div>
-            <input type="text" class="input mb-sm" id="customDiceInput" style="width:100%;box-sizing:border-box;" placeholder="Ex: 2d6+3">
-            <button class="btn btn-primary btn-block" id="rollCustomBtn">Rolar</button>
+          <div class="flex gap-sm">
+            <input type="text" class="input" id="customDiceInput" style="flex:1;min-width:0;" placeholder="Ex: 2d6+3">
+            <button class="btn btn-primary" id="rollCustomBtn">Rolar</button>
           </div>
+          <h3 class="panel-title mt-md">Histórico</h3>
+          <div id="rollHistory" class="mesa-log"></div>
+        </div>
 
-          <div class="panel">
-            <h3 class="panel-title">Histórico</h3>
-            <div id="rollHistory" style="max-height: 150px; overflow-y: auto;"></div>
-          </div>
+        <div class="panel chat-container">
+          <h3 class="panel-title">Conversa</h3>
+          <div class="chat-messages" id="chatMessages"></div>
+          <form id="chatForm" class="flex gap-sm mt-sm">
+            <input type="text" id="chatInput" class="input" placeholder="Conectando..." autocomplete="off" disabled>
+            <button type="submit" class="btn btn-primary" id="chatSendBtn" disabled>Enviar</button>
+          </form>
+        </div>
+      </aside>
 
-          <div class="panel">
-            <h3 class="panel-title">Mapa</h3>
-            <div class="flex gap-sm mb-sm">
-              <button class="btn btn-secondary btn-sm" id="loadMapBtn">Carregar Mapa</button>
-              <button class="btn btn-secondary btn-sm" id="toggleGridBtn">Grade</button>
-            </div>
-            <select id="presetMapSelect" class="input" style="width:100%;font-size:0.85rem;padding:6px;">
-              <option value="">Mapas prontos...</option>
-            </select>
-          </div>
-
-          <div class="panel">
-            <h3 class="panel-title"><img class="ui-icon" src="/img/ui/markers/batalha.png" alt="">NPCs</h3>
-            <div style="margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap;">
-              <button onclick="MasterSystem.openNpcModal('hostile')" class="btn btn-sm btn-danger">+ Hostil</button>
-              <button onclick="MasterSystem.openNpcModal('neutral')" class="btn btn-sm btn-warning">+ Neutro</button>
-              <button onclick="MasterSystem.openNpcModal('friendly')" class="btn btn-sm btn-success">+ Amigável</button>
-            </div>
-            <div id="npcCardsContainer" style="display:flex;gap:8px;flex-wrap:wrap;padding:4px 0;min-height:40px;"></div>
-          </div>
-        </aside>
-
-        <section class="main-area">
-          <div id="mapContainer" style="width:800px; height:600px; max-width:100%; border-radius: var(--radius-lg); overflow: hidden; margin: 0 auto;">
-            <!-- O MapSystem irá preencher o HTML aqui automaticamente -->
-          </div>
-
-          <div class="panel mt-md chat-container">
-            <h3 class="panel-title">Chat</h3>
-            <div class="chat-messages" id="chatMessages" style="height: 200px; overflow-y: auto; padding: 0.5rem; background: var(--color-bg-secondary); border-radius: var(--radius-md);"></div>
-            <form id="chatForm" class="flex gap-sm mt-md">
-               <input type="text" id="chatInput" class="input" placeholder="Conectando..." autocomplete="off" disabled>
-               <button type="submit" class="btn btn-primary" id="chatSendBtn" disabled>Enviar</button>
-             </form>
-          </div>
-        </section>
-
-        <aside class="sidebar-right">
-          <div class="panel">
-            <h3 class="panel-title"><img class="ui-icon" src="/img/ui/tabs/geral.png" alt="">Jogadores</h3>
-            <div id="playersList" class="players-list"></div>
-          </div>
-
-          <div class="panel">
-            <h3 class="panel-title"><img class="ui-icon" src="/img/ui/tabs/grimorio.png" alt="">Fichas dos Jogadores</h3>
-            <div id="masterPlayerSheets"></div>
-          </div>
-
-          <div class="panel">
-            <h3 class="panel-title">Tokens</h3>
-            <div id="tokensList" class="tokens-panel"></div>
-          </div>
-
-          <div class="panel">
-            <h3 class="panel-title">Desenho</h3>
-            <div id="drawToolbar" class="inner-box" style="display:flex;align-items:center;gap:6px;padding:6px;flex-wrap:wrap;">
-              <button id="btnPen" class="btn btn-xs btn-secondary" onclick="DrawSystem.setTool('pen')" title="Caneta">Caneta</button>
-              <button id="btnEraser" class="btn btn-xs btn-secondary" onclick="DrawSystem.setTool('eraser')" title="Borracha">Borracha</button>
-              <input type="color" id="drawColor" value="#c0394f" title="Cor"
-                style="width:28px;height:24px;padding:0;cursor:pointer;">
-              <input type="range" id="drawSize" min="2" max="30" value="4" title="Espessura"
-                style="width:60px;accent-color:#c9a84c;">
-              <button id="btnClearDraw" class="btn btn-xs btn-danger" onclick="DrawSystem.clear()" title="Limpar desenho">Limpar</button>
-            </div>
-          </div>
-        </aside>
-      </div>
+      <!-- EMBAIXO: o que o mestre pôs em cena -->
+      <section class="mesa-region mesa-bottom" aria-label="Em cena">
+        <h2 class="mesa-tag">Em cena: inimigos e NPCs</h2>
+        <div class="mesa-scene-actions">
+          <button onclick="MasterSystem.openNpcModal('hostile')" class="btn btn-sm btn-danger">+ Hostil</button>
+          <button onclick="MasterSystem.openNpcModal('neutral')" class="btn btn-sm btn-warning">+ Neutro</button>
+          <button onclick="MasterSystem.openNpcModal('friendly')" class="btn btn-sm btn-success">+ Amigável</button>
+          <span class="text-muted mesa-hint">Arraste o card para o tabuleiro</span>
+        </div>
+        <div id="npcCardsContainer" class="mesa-strip"></div>
+      </section>
     </div>
   </main>
 
