@@ -7,7 +7,7 @@ import { MapSystem, TokenTypes } from './map.js';
 import { BattleSystem } from './battle.js';
 import { SoundManager } from './sounds.js';
 import { escapeHtml, safeImageUrl } from './utils.js';
-import { Portraits, PortraitGroupsByAlignment } from './assets.js';
+import { Portraits, PortraitGroupsByAlignment, heroPortraitForClass } from './assets.js';
 
 export const MasterSystem = {
   playerSheets: {},
@@ -81,7 +81,7 @@ export const MasterSystem = {
       const hpPct = Math.max(0, Math.min(100, ((sheet.hp || 0) / (sheet.hpMax || 20)) * 100));
       const avatarContent = sheet.avatarUrl
         ? `<img src="${safeImageUrl(sheet.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
-        : `<span style="font-size:1.2rem;">${escapeHtml(sheet.name?.[0]?.toUpperCase() || '?')}</span>`;
+        : `<img src="${heroPortraitForClass(sheet.class)}" class="pixel" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`;
 
       return `
         <div class="master-sheet-card" data-player-id="${sheet.id}" draggable="true" ondragstart="MasterSystem.onPlayerCardDragStart(event, '${sheet.id}')">
@@ -120,7 +120,7 @@ export const MasterSystem = {
             <div style="height:100%;width:${hpPct}%;background:${hpPct > 50 ? '#16a34a' : hpPct > 25 ? '#ca8a04' : '#dc2626'};transition:width 0.3s;"></div>
           </div>
           ${(sheet.status || []).length > 0 ? `
-            <div style="font-size:0.6rem;color:#f1c40f;">⚠ ${sheet.status.join(', ')}</div>
+            <div style="font-size:0.6rem;color:#f1c40f;">⚠ ${escapeHtml(sheet.status.join(', '))}</div>
           ` : ''}
           <div style="display:flex;gap:4px;margin-top:6px;">
             <button class="btn btn-sm btn-secondary" style="flex:1;font-size:0.65rem;" onclick="MasterSystem.showStatusModal('${sheet.id}', '${sheet.name}')">Status</button>

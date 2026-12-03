@@ -612,7 +612,7 @@
     import { ref as dbRef, onValue as onRtdbValue, set } from "firebase/database";
     import { db, rtdb } from './js/firebase.js';
     import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
-    import { tokenInnerHtml, tokenHasArt } from './js/assets.js';
+    import { tokenInnerHtml, tokenHasArt, heroPortraitForClass } from './js/assets.js';
     import { AuthSystem } from './js/auth.js';
     import { RoomSystem } from './js/room.js';
     import { ChatSystem } from './js/chat.js';
@@ -678,8 +678,8 @@
               const initMod = initMods[playerId]?.mod ?? 0;
 
               const av = avatarUrl
-                ? `<img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`
-                : `<span style="font-size:1.2rem;">${s.name?.[0]?.toUpperCase() || '?'}</span>`;
+                ? `<img src="${safeImageUrl(avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`
+                : `<img src="${heroPortraitForClass(s.class)}" class="pixel" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`;
 
               const card = document.createElement('div');
               card.id = `player-card-${playerId}`;
@@ -696,7 +696,7 @@
                     ${isMe ? 'id="avatarBtn-' + playerId + '"' : ''}>${av}</div>
                   <div style="font-family:'Cinzel',serif;font-size:0.62rem;color:#e8c97a;
                     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                    ${s.name || '?'} ${isMe ? '(você)' : ''}
+                    ${escapeHtml(s.name || '?')} ${isMe ? '(você)' : ''}
                   </div>
                 </div>
                 <div style="font-size:0.6rem;color:#a08050;margin-bottom:3px;">
@@ -705,7 +705,7 @@
                 <div style="height:4px;background:#333;border-radius:2px;overflow:hidden;margin-bottom:6px;">
                   <div style="height:100%;width:${hpPct}%;background:${hpPct > 50 ? '#16a34a' : hpPct > 25 ? '#ca8a04' : '#dc2626'};"></div>
                 </div>
-                ${(s.status || []).length > 0 ? `<div style="font-size:0.5rem;color:#f1c40f;margin-bottom:4px;">⚠ ${s.status.join(', ')}</div>` : ''}
+                ${(s.status || []).length > 0 ? `<div style="font-size:0.5rem;color:#f1c40f;margin-bottom:4px;">⚠ ${escapeHtml(s.status.join(', '))}</div>` : ''}
                 <div style="display:flex;align-items:center;gap:4px;margin-top:4px;">
                   <label style="font-size:0.5rem;color:#8a6a1a;">Init:</label>
                   <input type="number" value="${initMod}" step="1" min="-5" max="10"
@@ -862,7 +862,7 @@
           avatarEl.textContent = '';
           avatarEl.innerHTML = `<img src="${safeImageUrl(sheet.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
         } else {
-          avatarEl.textContent = sheet.name?.[0]?.toUpperCase() || '?';
+          avatarEl.innerHTML = `<img src="${heroPortraitForClass(sheet.class)}" class="pixel" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`;
         }
       }
       const charNameEl = safe('charName');
@@ -877,19 +877,19 @@
 
       const statusContainer = document.getElementById('statusBadges');
       statusContainer.innerHTML = (sheet.status || []).map(s =>
-        `<span class="status-badge ${s.startsWith('+') ? 'buff' : ''}">${s}</span>`
+        `<span class="status-badge ${s.startsWith('+') ? 'buff' : ''}">${escapeHtml(s)}</span>`
       ).join('');
 
       const generalTab = document.getElementById('generalTab');
       const avatarContent = sheet.avatarUrl
         ? `<img src="${safeImageUrl(sheet.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
-        : (sheet.name?.[0]?.toUpperCase() || '?');
+        : `<img src="${heroPortraitForClass(sheet.class)}" class="pixel" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`;
       generalTab.innerHTML = `
         <div style="display: flex; gap: 1rem; align-items: center;">
           <div class="avatar" style="width: 80px; height: 80px; font-size: 2rem;overflow:hidden;">${avatarContent}</div>
           <div>
-            <h3 style="margin: 0 0 0.25rem 0;">${sheet.name || 'Sem nome'}</h3>
-            <p style="margin: 0; color: var(--color-text-secondary);">${sheet.class || 'Aventureiro'} — Nível ${sheet.level || 1}</p>
+            <h3 style="margin: 0 0 0.25rem 0;">${escapeHtml(sheet.name || 'Sem nome')}</h3>
+            <p style="margin: 0; color: var(--color-text-secondary);">${escapeHtml(sheet.class || 'Aventureiro')} — Nível ${escapeHtml(sheet.level || 1)}</p>
           </div>
         </div>
       `;
