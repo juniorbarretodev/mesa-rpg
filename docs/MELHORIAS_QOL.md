@@ -199,3 +199,22 @@ Depois disso vem a avaliação da interface (se é intuitiva), já com as funç�
 - Regras do Firebase: bestiário, mapas e notas só o dono lê; limites de tamanho.
   **Publique as regras novas (Firestore e Realtime Database).**
 - Testes: `tests/book.test.js` (5 testes: condições, atribuição, busca, modelo).
+
+**Etapa 6 — condições na peça com duração (feita):**
+- Janela única de condições para jogador e NPC (`js/conditions-ui.js`): as 15
+  condições do SRD com a regra resumida, mais Sangrando, Queimando, Abençoado e
+  Protegido do kit. Cada uma pode durar 1, 2, 3, 5 ou 10 rodadas ou "até tirar";
+  Exaustão tem nível de 1 a 6. Salva na hora; Esc fecha.
+- **Selos na peça**: ícone do kit (ou sigla) e as rodadas que faltam, à esquerda
+  do token, para todos verem (como as condições no token do D&D Beyond, citado na
+  seção 1). Também nos cards do grupo, nos cards de NPC, na ficha do jogador e em "Em cena".
+- **Somem sozinhas**: a cada rodada nova da batalha o mestre desconta 1 de cada
+  duração; ao acabar, a condição sai e o chat avisa ("⏳ Rodada 3: acabou
+  Envenenado em Lia"). O marcador `rooms/{sala}/conditionsRound` impede descontar
+  duas vezes a mesma rodada (mestre com duas abas ou recarregando a página).
+  Resolve a queixa do Roll20 de marcadores esquecidos ligados (seção 1).
+- Formato: `conditions: [{ name, rounds, level? }]`; o campo antigo `status`
+  continua com os nomes, e nomes antigos ("Paralizado", "Assustado") são
+  convertidos para os oficiais.
+- Testes: `tests/condition-state.test.js` (6 testes: formato antigo, limite,
+  duração, exaustão, passagem de rodada, selo).

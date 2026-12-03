@@ -632,7 +632,7 @@
     import { ref as dbRef, onValue as onRtdbValue, set } from "firebase/database";
     import { db, rtdb } from './js/firebase.js';
     import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
-    import { tokenInnerHtml, tokenHasArt, heroPortraitForClass, hpBarHtml, statusBadgesHtml } from './js/assets.js';
+    import { tokenInnerHtml, tokenHasArt, heroPortraitForClass, hpBarHtml } from './js/assets.js';
     import { fitMapToWidth } from './js/map-fit.js';
     import { AuthSystem } from './js/auth.js';
     import { RoomSystem } from './js/room.js';
@@ -648,6 +648,8 @@
     import { DiceTray } from './js/dice-tray.js';
     import { parseRollCommand } from './js/dice-core.js';
     import { mountSceneView } from './js/scene-view.js';
+    import { conditionsOf } from './js/condition-state.js';
+    import { conditionBadgesHtml } from './js/conditions-ui.js';
 
     // CORREÇÃO: leitura do código da sala pela URL
     const urlParams = new URLSearchParams(window.location.search);
@@ -732,7 +734,7 @@
                   <img class="status-icon" src="/img/ui/resources/coracao.png" alt="" style="width:10px;height:10px;display:inline;vertical-align:-1px;"> ${s.hp || 0} / ${s.hpMax || 20}
                 </div>
                 <div style="margin-bottom:6px;">${hpBarHtml(hpPct, { small: true })}</div>
-                ${(s.status || []).length > 0 ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px;font-size:0.7rem;">${statusBadgesHtml(s.status)}</div>` : ''}
+                ${conditionsOf(s).length ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px;font-size:0.7rem;">${conditionBadgesHtml(s)}</div>` : ''}
                 <div style="display:flex;align-items:center;gap:4px;margin-top:4px;">
                   <label style="font-size:0.7rem;color:#8f7a3f;">Init:</label>
                   <input type="number" value="${initMod}" step="1" min="-5" max="10"
@@ -803,7 +805,7 @@
             return;
           }
           box.innerHTML = present.map(t => {
-            const conds = Array.isArray(t.status) ? t.status : (t.status && t.status !== '—' ? [t.status] : []);
+            const conds = conditionsOf(t).map(c => c.rounds ? `${c.name} (${c.rounds}r)` : c.name);
             const art = safeImageUrl(t.imageUrl || '');
             return `
               <div class="scene-card scene-${t.type}">
@@ -952,7 +954,7 @@
       }
 
       const statusContainer = document.getElementById('statusBadges');
-      statusContainer.innerHTML = statusBadgesHtml(sheet.status);
+      statusContainer.innerHTML = conditionBadgesHtml(sheet);
 
       // Atributos, CA e mana vêm do modelo (fichas antigas ganham valores padrão)
       const c = normalizeCharacter(sheet);

@@ -16,6 +16,7 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 - **Ficha na mesa**: atributos com modificador (um toque rola o teste), ações de um toque com o bônus aplicado, mana gasta nas magias, poções que curam; a iniciativa usa a Destreza.
 - **Contra "espertinhos"**: o mestre confere e aprova cada ficha; qualquer mudança na construção do personagem durante a mesa (atributo, vida máxima, ataque, item novo) aparece no chat para todos, e as regras do Firestore impedem o jogador de se aprovar sozinho ou ficar com vida acima da máxima.
 - **Sistema de combate**
+  - **Condições com duração**: o mestre põe Envenenado por 3 rodadas, Caído até levantar, Exaustão nível 2...; a peça mostra o ícone e as rodadas que faltam, e a condição some sozinha quando acaba, com aviso no chat.
   - Fase de iniciativa (NPCs rolam automaticamente, jogadores rolam 1d20 + modificador).
   - Ordem de turnos com rodadas, que o mestre pode reordenar arrastando.
   - Detecção de habilidades pelo chat (ex.: escrever "lanço bola de fogo" dispara a habilidade correspondente), com cálculo e aplicação de dano.
@@ -63,6 +64,8 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 │   ├── master-book.js  # Livro do mestre (mapas, peças, bestiário, cena, notas, regras)
 │   ├── bestiary.js     # Modelo de NPC do bestiário (funções puras)
 │   ├── conditions.js   # Condições do SRD 5.2.1 resumidas em português
+│   ├── condition-state.js # Condições aplicadas, duração em rodadas (funções puras)
+│   ├── conditions-ui.js # Janela de condições e selos na peça
 │   ├── scene-view.js   # Cena mostrada aos jogadores acima do tabuleiro
 │   ├── sounds.js       # Efeitos sonoros
 │   ├── assets.js       # Catálogo das imagens (retratos, mapas, ícones)
@@ -115,7 +118,7 @@ Publique as regras da pasta `firebase/` no seu projeto (pelo Console ou pela Fir
 
 - [x] Testes automatizados do modelo de personagem (`tests/character.test.js`)
 - [x] Testes da lógica de dados (`tests/dice-core.test.js`)
-- [x] Testes das condições e do bestiário (`tests/book.test.js`)
+- [x] Testes das condições e do bestiário (`tests/book.test.js`, `tests/condition-state.test.js`)
 - [ ] Testes da iniciativa
 - [ ] Separar o JavaScript embutido nos HTML em módulos
 - [x] Layout responsivo para celular

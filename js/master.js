@@ -9,7 +9,9 @@ import { SoundManager } from './sounds.js';
 import { escapeHtml, safeImageUrl } from './utils.js';
 import { ChatSystem } from './chat.js';
 import { ATTRIBUTES, modifier, formatMod, rollNotation, normalizeCharacter, describeChanges } from './character.js';
-import { Portraits, PortraitGroupsByAlignment, heroPortraitForClass, hpBarHtml, statusBadgesHtml } from './assets.js';
+import { Portraits, PortraitGroupsByAlignment, heroPortraitForClass, hpBarHtml } from './assets.js';
+import { conditionsOf, statusNames, tickConditions } from './condition-state.js';
+import { conditionBadgesHtml, openConditionsModal } from './conditions-ui.js';
 
 export const MasterSystem = {
   playerSheets: {},
@@ -33,6 +35,22 @@ export const MasterSystem = {
     await this.subscribeToPlayerSheets();
     await this.subscribeToPlayerInitMods();
     this.subscribeToNpcs();
+    this.subscribeToRounds();
+  },
+
+  // A cada rodada nova da batalha, as condições com duração perdem 1 rodada
+  subscribeToRounds() {
+    const code = RoomSystem.currentRoomCode;
+    if (!code) return;
+    const roundRef = ref(rtdb, `rooms/${code}/battleState`);
+    let lastRound = null;
+    const listener = onValue(roundRef, (snap) => {
+      const state = snap.val();
+      const round = state?.active ? (state.round || 1) : null;
+      if (lastRound != null && round != null && round > lastRound) this.tickConditionsForRound(round);
+      lastRound = round;
+    });
+    this.listeners.push({ ref: roundRef, listener, type: 'rtdb' });
   },
 
   // NPCs ficam salvos na sala (rooms/{sala}/npcs): recarregar a página não os perde.
@@ -49,9 +67,13 @@ export const MasterSystem = {
         const old = prev[npc.id];
         if (old && JSON.stringify(old) === JSON.stringify(npc)) return;
         if (old && !first) this._npcHpSound(npc, old.hp);
-        if (old && old.status !== npc.status && !first) SoundManager.playStatus(npc.status);
+        if (old && !first) {
+          const before = conditionsOf(old).map(c => c.name);
+          const added = conditionsOf(npc).find(c => !before.includes(c.name));
+          if (added) SoundManager.playStatus(added.name);
+        }
         this._renderNpcCard(npc);
-        this._syncNpcToken(npc.id, { hp: npc.hp, hpMax: npc.hpMax, name: npc.name, status: npc.status });
+        this._syncNpcToken(npc.id, { hp: npc.hp, hpMax: npc.hpMax, name: npc.name, status: npc.status, conditions: conditionsOf(npc) });
       });
       Object.keys(prev).filter(id => !next[id]).forEach(id => {
         document.getElementById(`npc-card-${id}`)?.remove();
@@ -212,7 +234,7 @@ export const MasterSystem = {
             <button class="btn btn-xs btn-success" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 1)" aria-label="Dar 1 de vida">+1</button>
             <button class="btn btn-xs btn-success" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 5)" aria-label="Dar 5 de vida">+5</button>
           </div>
-          ${(sheet.status || []).length > 0 ? `<div class="party-status">${statusBadgesHtml(sheet.status)}</div>` : ''}
+          ${conditionsOf(sheet).length ? `<div class="party-status">${conditionBadgesHtml(sheet)}</div>` : ''}
           <div class="party-actions">
             <button class="btn btn-xs btn-secondary" onclick="MasterSystem.showSheetReview('${sheet.id}')">Ficha</button>
             <button class="btn btn-xs btn-secondary" onclick="MasterSystem.showStatusModal('${sheet.id}')">Condições</button>
@@ -264,11 +286,14 @@ export const MasterSystem = {
       const token = Object.values(MapSystem.tokens || {}).find(t => t.ownerId === playerId);
       if (!token) return;
       const updates = {};
+      const conditions = conditionsOf(sheet);
       if (token.hp !== sheet.hp || token.hpMax !== sheet.hpMax ||
-          JSON.stringify(token.status || []) !== JSON.stringify(sheet.status || [])) {
+          JSON.stringify(token.status || []) !== JSON.stringify(sheet.status || []) ||
+          JSON.stringify(conditionsOf(token)) !== JSON.stringify(conditions)) {
         updates.hp = sheet.hp;
         updates.hpMax = sheet.hpMax;
         updates.status = sheet.status || [];
+        updates.conditions = conditions;
       }
       if (token.avatarUrl !== sheet.avatarUrl) {
         updates.avatarUrl = sheet.avatarUrl || '';
@@ -343,41 +368,15 @@ export const MasterSystem = {
     this.syncPlayerToken(playerId);
   },
 
-  showStatusModal(playerId, playerName) {
+  showStatusModal(playerId) {
     const sheet = this.playerSheets[playerId];
     if (!sheet) return;
-    playerName = playerName || sheet.name || 'Jogador';
-
-    const availableStatus = [
-      'Envenenado', 'Atordoado', 'Paralizado', 'Assustado',
-      'Protegido', 'Bendito', 'Abraçado', 'Enfeitiçado',
-      'Cego', 'Surdo', 'Mudo', 'Sangrando'
-    ];
-
-    const modal = document.createElement('div');
-    modal.className = 'modal-overlay-npc';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;';
-    modal.innerHTML = `
-      <div class="npc-modal-box" style="padding:12px;min-width:min(300px, 92vw);">
-        <h3 style="color:#f4d78a;margin-bottom:16px;">Status: ${escapeHtml(playerName)}</h3>
-        <div class="status-grid">
-          ${availableStatus.map(status => `
-            <label class="status-checkbox">
-              <input type="checkbox" value="${status}" 
-                ${sheet.status?.includes(status) ? 'checked' : ''}
-                onchange="MasterSystem.togglePlayerStatus('${playerId}', '${status}', this.checked)">
-              ${status}
-            </label>
-          `).join('')}
-        </div>
-        <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-          <button class="btn btn-secondary" onclick="MasterSystem.closeModal(this)">Fechar</button>
-        </div>
-      </div>
-    `;
-
-    document.body.appendChild(modal);
-    SoundManager.playModalOpen();
+    openConditionsModal({
+      title: sheet.name || 'Jogador',
+      entity: sheet,
+      inBattle: !!BattleSystem.battleState?.active,
+      onChange: (list) => this.setPlayerConditions(playerId, list)
+    });
   },
 
   closeModal(el) {
@@ -385,28 +384,50 @@ export const MasterSystem = {
     SoundManager.playModalClose();
   },
 
-  async togglePlayerStatus(playerId, statusName, add) {
+  // Condições da ficha: lista com duração em `conditions` e os nomes em `status`
+  async setPlayerConditions(playerId, list) {
     const code = RoomSystem.currentRoomCode;
-    if (!code) return;
-
-    const sheetRef = doc(db, 'sheets', code, 'players', playerId);
     const sheet = this.playerSheets[playerId];
-
-    if (!sheet) return;
-
-    let status = [...(sheet.status || [])];
-
-    if (add && !status.includes(statusName)) {
-      status.push(statusName);
-      SoundManager.playStatus(statusName);
-    } else if (!add) {
-      status = status.filter(s => s !== statusName);
-    }
-
-    await updateDoc(sheetRef, { status });
-    this.playerSheets[playerId] = { ...sheet, status };
+    if (!code || !sheet) return;
+    const fields = { conditions: list, status: statusNames(list) };
+    this.playerSheets[playerId] = { ...sheet, ...fields };
     this.renderPlayerSheets();
     this.syncPlayerToken(playerId);
+    await updateDoc(doc(db, 'sheets', code, 'players', playerId), fields);
+  },
+
+  async togglePlayerStatus(playerId, statusName, add) {
+    const sheet = this.playerSheets[playerId];
+    if (!sheet) return;
+    const list = conditionsOf(sheet).filter(c => c.name !== statusName);
+    await this.setPlayerConditions(playerId, add ? [...list, { name: statusName, rounds: null }] : list);
+  },
+
+  // Nova rodada: desconta a duração das condições de fichas e NPCs.
+  // O marcador conditionsRound evita descontar duas vezes a mesma rodada
+  // (por exemplo, com o mestre em duas abas ou depois de recarregar).
+  async tickConditionsForRound(round) {
+    const code = RoomSystem.currentRoomCode;
+    if (!code || !round) return;
+    const markRef = ref(rtdb, `rooms/${code}/conditionsRound`);
+    const done = await new Promise(res => onValue(markRef, s => res(s.val() || 0), { onlyOnce: true }));
+    if (done >= round) return;
+    await set(markRef, round);
+
+    const ended = [];
+    for (const [id, sheet] of Object.entries(this.playerSheets)) {
+      const r = tickConditions(conditionsOf(sheet));
+      if (!r.changed) continue;
+      r.expired.forEach(n => ended.push(`${n} em ${sheet.name || 'jogador'}`));
+      await this.setPlayerConditions(id, r.list);
+    }
+    for (const npc of Object.values(this.npcCards || {})) {
+      const r = tickConditions(conditionsOf(npc));
+      if (!r.changed) continue;
+      r.expired.forEach(n => ended.push(`${n} em ${npc.name}`));
+      await this._setNpcConditions(npc.id, r.list);
+    }
+    if (ended.length) ChatSystem.sendMessage(`⏳ Rodada ${round}: acabou ${ended.join(', ')}.`, 'system').catch(() => {});
   },
 
   // ── NPC SYSTEM (reescrito do zero) ────────────────────
@@ -574,6 +595,8 @@ export const MasterSystem = {
       color: npc.color,
       imageUrl: npc.imageUrl || null,
       npcCardId: npc.id,
+      status: npc.status || '—',
+      conditions: conditionsOf(npc),
       ...at
     });
     SoundManager.playTokenPlace();
@@ -585,7 +608,6 @@ export const MasterSystem = {
 
     const COLORS  = { hostile: '#c0394f', neutral: '#d08a2c', friendly: '#4f9f5f' };
     const LABELS  = { hostile: 'Hostil',  neutral: 'Neutro',  friendly: 'Amigável' };
-    const STATUSES = ['—','Caído','Sangrando','Paralizado','Atordoado','Envenenado','Assustado','Cego'];
 
     const color  = COLORS[npc.alignment]  || npc.color || '#8a7f9a';
     const label  = LABELS[npc.alignment]  || 'NPC';
@@ -662,15 +684,9 @@ export const MasterSystem = {
         <button data-action="initmod-plus" class="btn btn-xs btn-secondary">+</button>
       </div>
 
-      <!-- status -->
-      <select data-action="status"
-        style="width:100%;margin-top:8px;background:#141226;border:1px solid #8f7a3f;
-               color:#b8a888;border-radius:2px;padding:3px;font-size:0.7rem;">
-        ${STATUSES.map(s => `<option value="${s}"${npc.status===s?' selected':''}>${s}</option>`).join('')}
-      </select>
-      ${npc.status && npc.status !== '—'
-        ? `<div style="margin-top:3px;font-size:0.7rem;color:#f4d78a;text-align:center;">${escapeHtml(npc.status)}</div>`
-        : ''}
+      <!-- condições -->
+      <div class="npc-card-conds">${conditionBadgesHtml(npc)}</div>
+      <button data-action="conditions" class="btn btn-xs btn-secondary" style="width:100%;margin-top:6px;">Condições</button>
 
       <!-- add to map -->
       <button data-action="map" class="btn btn-sm btn-primary" style="width:100%;margin-top:6px;">Adicionar ao Mapa
@@ -689,6 +705,7 @@ export const MasterSystem = {
       if (action === 'initmod-minus') this._adjustNpcInitMod(npc.id, -1);
       if (action === 'initmod-plus')  this._adjustNpcInitMod(npc.id, +1);
       if (action === 'map')           this.dragNpcToMap(npc.id);
+      if (action === 'conditions')    this.showNpcConditions(npc.id);
       if (action === 'save-model')    document.dispatchEvent(new CustomEvent('mesa:bestiary-save', { detail: this.npcCards?.[npc.id] || npc }));
     });
 
@@ -704,9 +721,6 @@ export const MasterSystem = {
       this._setNpcInitMod(npc.id, e.target.value);
     });
 
-    card.querySelector('[data-action="status"]').addEventListener('change', (e) => {
-      this._setNpcStatus(npc.id, e.target.value);
-    });
 
     // drag para o mapa
     card.addEventListener('dragstart', (e) => {
@@ -755,8 +769,23 @@ export const MasterSystem = {
   },
 
   _setNpcStatus(npcId, status) {
-    if (!this.npcCards?.[npcId]) return;
-    this._saveNpc(npcId, { status });
+    return this._setNpcConditions(npcId, status && status !== '—' ? [{ name: status, rounds: null }] : []);
+  },
+
+  _setNpcConditions(npcId, list) {
+    const names = statusNames(list);
+    return this._saveNpc(npcId, { conditions: list, status: names.join(', ') || '—' });
+  },
+
+  showNpcConditions(npcId) {
+    const npc = this.npcCards?.[npcId];
+    if (!npc) return;
+    openConditionsModal({
+      title: npc.name,
+      entity: npc,
+      inBattle: !!BattleSystem.battleState?.active,
+      onChange: (list) => this._setNpcConditions(npcId, list)
+    });
   },
 
   _adjustNpcInitMod(npcId, delta) {

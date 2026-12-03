@@ -4,6 +4,7 @@ import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
 import { CharacterStore } from './characters-store.js';
 import { toRoomSheet, normalizeCharacter } from './character.js';
+import { conditionsOf, setCondition, removeCondition, statusNames } from './condition-state.js';
 
 export const SheetSystem = {
   currentSheet: null,
@@ -107,17 +108,15 @@ export const SheetSystem = {
     }
   },
 
-  async addStatus(statusName) {
-    const status = [...(this.currentSheet.status || [])];
-    if (!status.includes(statusName)) {
-      status.push(statusName);
-      await this.updateSheet({ status });
-    }
+  // Condições: `conditions` (com duração) e os nomes em `status`
+  async addStatus(statusName, rounds = null) {
+    const list = setCondition(conditionsOf(this.currentSheet), statusName, { rounds });
+    await this.updateSheet({ conditions: list, status: statusNames(list) });
   },
 
   async removeStatus(statusName) {
-    const status = (this.currentSheet.status || []).filter(s => s !== statusName);
-    await this.updateSheet({ status });
+    const list = removeCondition(conditionsOf(this.currentSheet), statusName);
+    await this.updateSheet({ conditions: list, status: statusNames(list) });
   },
 
   async addAttack(attack) {

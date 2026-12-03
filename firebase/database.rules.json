@@ -35,6 +35,10 @@
         "map": {
           ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid"
         },
+        "conditionsRound": {
+          ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid",
+          ".validate": "newData.isNumber()"
+        },
         "scene": {
           ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid",
           ".validate": "!newData.exists() || (newData.child('title').isString() && newData.child('title').val().length <= 80 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 1500)))"

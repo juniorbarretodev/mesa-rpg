@@ -3,6 +3,7 @@ import { rtdb } from './firebase.js';
 import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
 import { tokenInnerHtml, tokenHasArt, EmptyStates } from './assets.js';
+import { tokenConditionsHtml } from './conditions-ui.js';
 import { SoundManager } from './sounds.js';
 import { Vitals } from './vitals.js';
 import { escapeHtml } from './utils.js';
@@ -521,6 +522,10 @@ export const MapSystem = {
         hpBar.appendChild(hpFill);
         tokenEl.appendChild(hpBar);
       }
+
+      // Condições em selos em volta da peça (todos veem, como na mesa física)
+      const conds = tokenConditionsHtml(token);
+      if (conds) tokenEl.insertAdjacentHTML('beforeend', conds);
 
       const nameLabel = document.createElement('div');
       nameLabel.className = 'token-name';

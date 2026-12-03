@@ -873,3 +873,105 @@
 @media (max-width: 760px) {
   .scene-banner-img { width: 64px; height: 48px; }
 }
+
+/* ================= Condições (js/conditions-ui.js) ================= */
+/* Selos na peça: coluna do lado esquerdo (o nome fica em cima, o ✕ à direita) */
+.map-token .token-conds {
+  position: absolute;
+  top: -4px;
+  left: -14px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  z-index: 15;
+  pointer-events: auto;
+}
+.map-token .token-cond {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  background: #141226;
+  border: 1px solid var(--color-accent-gold);
+  color: var(--color-accent-gold-light);
+  font-size: 8px;
+  line-height: 1;
+  font-family: var(--font-ui);
+}
+.map-token .token-cond img { width: 14px; height: 14px; image-rendering: pixelated; }
+.map-token .token-cond b { font-weight: normal; letter-spacing: 0; }
+.map-token .token-cond i {
+  position: absolute;
+  left: -6px;
+  bottom: -3px;
+  min-width: 9px;
+  padding: 0 1px;
+  background: var(--color-accent-red);
+  color: #fff;
+  font-style: normal;
+  font-size: 7px;
+  line-height: 9px;
+  text-align: center;
+}
+
+.cond-badge small.cond-rounds {
+  margin-left: 2px;
+  padding: 0 3px;
+  background: var(--color-accent-red);
+  color: #fff;
+  font-size: 0.65em;
+}
+.npc-card-conds { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; font-size: 0.62rem; }
+.npc-card-conds:empty { display: none; }
+.npc-card-conds .status-badge { padding: 0 3px; border-width: 1px; }
+.npc-card-conds .status-badge img { width: 10px; height: 10px; }
+
+/* Janela de condições */
+.cond-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.75);
+}
+.cond-box {
+  width: min(460px, 100%);
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+.cond-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cond-head h3 { margin: 0; color: var(--color-accent-gold-light); font-size: 1rem; }
+.cond-hint { font-size: 0.75rem; margin: 6px 0 8px; line-height: 1.4; }
+.cond-list { list-style: none; margin: 0; padding: 0; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+.cond-row { border: 1px solid var(--color-border); background: var(--color-bg-secondary); }
+.cond-row.on { border-color: var(--color-accent-gold); background: rgba(201, 168, 76, 0.1); }
+.cond-toggle {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  background: none;
+  border: 0;
+  color: var(--color-text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+.cond-toggle:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: -2px; }
+.cond-toggle img { width: 18px; height: 18px; image-rendering: pixelated; flex-shrink: 0; }
+.cond-toggle span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cond-toggle b { color: var(--color-text-primary); font-size: 0.85rem; }
+.cond-toggle small { font-size: 0.7rem; line-height: 1.35; }
+.cond-row.on .cond-toggle b::after { content: " ✓"; color: var(--color-accent-gold); }
+.cond-dot { width: 8px; height: 8px; margin: 5px; background: var(--color-accent-gold-dark); flex-shrink: 0; }
+.cond-opts { display: flex; gap: 8px; padding: 0 8px 8px 34px; flex-wrap: wrap; }
+.cond-opts label { display: flex; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--color-text-secondary); }
+.cond-opts select { padding: 3px 6px; font-size: 0.75rem; width: auto; }
+.cond-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
