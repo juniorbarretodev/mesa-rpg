@@ -616,6 +616,7 @@
     import { DiceSystem } from './js/dice.js';
     import { SoundManager } from './js/sounds.js';
     import { MapSystem } from './js/map.js';
+    import { IMGBB_API_KEY, IMGBB_URL, IMGBB_MISSING_KEY_MESSAGE, hasImgbbKey } from './js/config.js';
     import { BattleSystem } from './js/battle.js';
 
     // ✅ CORREÇÃO: leitura do código da sala pela URL
@@ -730,11 +731,18 @@
                     const file = e.target.files[0];
                     if (!file) return;
 
+                    if (!hasImgbbKey()) {
+                      console.error(IMGBB_MISSING_KEY_MESSAGE);
+                      alert(IMGBB_MISSING_KEY_MESSAGE);
+                      fileInput.value = '';
+                      return;
+                    }
+
                     try {
                       const formData = new FormData();
-                      formData.append('key', '00e4e8b63e8248b4e584774dad7cff00');
+                      formData.append('key', IMGBB_API_KEY);
                       formData.append('image', file);
-                      const resp = await fetch('https://api.imgbb.com/1/upload', { method: 'POST', body: formData });
+                      const resp = await fetch(IMGBB_URL, { method: 'POST', body: formData });
                       const data = await resp.json();
                       if (data.success) {
                         await SheetSystem.updateSheet({ avatarUrl: data.data.url });
