@@ -3,55 +3,56 @@
     "rooms": {
       "$roomId": {
         ".read": "auth != null",
-
         "masterId": {
           ".write": "auth != null && !data.exists() && newData.val() == auth.uid"
         },
-
         "chat": {
-          ".indexOn": ["timestamp"],
+          ".indexOn": [
+            "timestamp"
+          ],
           "$messageId": {
             ".write": "auth != null && !data.exists() && (root.child('rooms').child($roomId).child('presence').child(auth.uid).exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)",
             ".validate": "newData.hasChildren(['senderId', 'text', 'timestamp']) && newData.child('senderId').val() == auth.uid && newData.child('text').isString() && newData.child('text').val().length <= 2000"
           }
         },
-
         "dice": {
-          ".indexOn": ["timestamp"],
+          ".indexOn": [
+            "timestamp"
+          ],
           "$rollId": {
-            ".write": "auth != null && !data.exists() && (root.child('rooms').child($roomId).child('presence').child(auth.uid).exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)"
+            ".write": "auth != null && !data.exists() && (root.child('rooms').child($roomId).child('presence').child(auth.uid).exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)",
+            ".validate": "newData.hasChildren(['rolledById', 'timestamp']) && newData.child('rolledById').val() == auth.uid && (!newData.child('secret').exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)"
           }
         },
-
         "presence": {
           "$playerId": {
             ".write": "auth != null && auth.uid == $playerId"
           }
         },
-
         "npcs": {
           ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid"
         },
-
         "map": {
           ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid"
         },
-
         "battleState": {
           ".write": "auth != null && (root.child('rooms').child($roomId).child('presence').child(auth.uid).exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)"
         },
-
         "initiativePhase": {
           ".write": "auth != null && (root.child('rooms').child($roomId).child('presence').child(auth.uid).exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)"
         },
-
         "initiativeOrder": {
           ".write": "auth != null && (root.child('rooms').child($roomId).child('presence').child(auth.uid).exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)"
         },
-
         "playerInitMods": {
           ".write": "auth != null && (root.child('rooms').child($roomId).child('presence').child(auth.uid).exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)"
         }
+      }
+    },
+    "masterRolls": {
+      "$roomId": {
+        ".read": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid",
+        ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid"
       }
     }
   }

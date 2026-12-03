@@ -1,44 +1,28 @@
 import { SoundManager } from './sounds.js';
 
+import { parseExpression, rollExpression, describeRoll } from './dice-core.js';
+
 export const DiceSystem = {
+  // Mantido por compatibilidade: devolve o primeiro dado e o modificador total
   parse(notation) {
-    const match = String(notation).replace(/\s+/g, '').match(/^(\d*)d(\d+)([+-]\d+)?$/i);
-    if (!match) throw new Error(`Notação inválida: ${notation}`);
-    
-    return {
-      count: parseInt(match[1]) || 1, // "d20" vale como "1d20"
-      sides: parseInt(match[2]),
-      modifier: match[3] ? parseInt(match[3]) : 0
-    };
+    const { dice, modifier } = parseExpression(notation);
+    return { count: dice[0]?.count || 0, sides: dice[0]?.sides || 20, modifier };
   },
 
   rollSingle(sides) {
     return Math.floor(Math.random() * sides) + 1;
   },
 
-  roll(notation) {
-    const { count, sides, modifier } = this.parse(notation);
-    const results = [];
-    
-    for (let i = 0; i < count; i++) {
-      results.push(this.rollSingle(sides));
-    }
-    
-    const total = results.reduce((sum, val) => sum + val, 0) + modifier;
-    
-    return {
-      results,
-      modifier,
-      total,
-      notation,
-      isCritical: results.every(r => r === sides),
-      isFumble: results.every(r => r === 1)
-    };
+  // Aceita notação completa (1d20+1d4+3) e { mode: 'adv' | 'dis' }.
+  // "results" (todos os dados que contam) continua existindo para o código antigo.
+  roll(notation, { mode = 'normal' } = {}) {
+    const r = rollExpression(notation, { mode });
+    return { ...r, results: r.groups.flatMap(g => g.rolls) };
   },
 
   async rollWithAnimation(notation, container, options = {}) {
     const { animate = true, sound = true } = options;
-    const result = this.roll(notation);
+    const result = this.roll(notation, { mode: options.mode });
 
     if (animate && container) {
       if (sound) SoundManager.play('dados/rolar');
@@ -74,15 +58,10 @@ export const DiceSystem = {
   },
 
   formatResult(rollResult) {
-    let text = rollResult.results.join(' + ');
-    if (rollResult.modifier !== 0) {
-      text += rollResult.modifier > 0 ? ` + ${rollResult.modifier}` : ` - ${Math.abs(rollResult.modifier)}`;
-    }
-    text += ` = ${rollResult.total}`;
-    
-    if (rollResult.isCritical) text += ' CRÍTICO!';
-    if (rollResult.isFumble) text += ' FALHA CRÍTICA!';
-    
-    return text;
+    if (rollResult?.groups) return describeRoll(rollResult);
+    // Formato antigo (sem grupos)
+    let text = (rollResult.results || []).join(' + ');
+    if (rollResult.modifier) text += rollResult.modifier > 0 ? ` + ${rollResult.modifier}` : ` - ${Math.abs(rollResult.modifier)}`;
+    return `${text} = ${rollResult.total}`;
   }
 };

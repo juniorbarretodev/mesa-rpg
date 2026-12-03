@@ -8,6 +8,8 @@ import { DiceSystem } from './dice.js';
 import { SoundManager } from './sounds.js';
 import { Vitals } from './vitals.js';
 import { modifier, rollNotation } from './character.js';
+import { DiceLog } from './dice-log.js';
+import { describeRoll } from './dice-core.js';
 import { ChatSystem, BATTLE_PHASES } from './chat.js';
 import { escapeHtml } from './utils.js';
 
@@ -1311,15 +1313,15 @@ export const BattleSystem = {
   async processBattleAction(parsedAction) {
     if (!parsedAction?.detected) return null;
 
-    const { ability, target, dice, playerId } = parsedAction;
+    const { ability, target, dice, playerId, mode = 'normal' } = parsedAction;
 
     // Habilidade sem dado (ex.: magia de efeito) não rola nada
-    const rollResult = dice ? DiceSystem.roll(dice) : { total: 0, results: [] };
+    const rollResult = dice ? DiceSystem.roll(dice, { mode }) : { total: 0, results: [] };
 
     const chatMessage = {
       senderId: playerId,
       senderNick: AuthSystem.currentNick,
-      text: `Usou **${ability.name}**${target ? ` contra **${target}**` : ''}!${dice ? ` 🎲 ${dice}: ${rollResult.total} (${rollResult.results.join(', ')})` : ''}`,
+      text: `Usou **${ability.name}**${target ? ` contra **${target}**` : ''}!${dice ? ` 🎲 ${describeRoll(rollResult)}` : ''}`,
       type: 'battle',
       timestamp: Date.now(),
       parsedAction: {
@@ -1346,6 +1348,8 @@ export const BattleSystem = {
     }
 
     SoundManager.playAbility(ability);
+    // A rolagem da ação também entra no registro de dados da mesa
+    if (dice) await DiceLog.publish(rollResult, ability.name);
 
     return {
       ...chatMessage,

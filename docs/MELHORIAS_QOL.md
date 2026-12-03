@@ -158,3 +158,20 @@ Depois disso vem a avaliação da interface (se é intuitiva), já com as funç�
 - Regras: só o dono lê os próprios personagens; o jogador não pode se aprovar nem
   ficar com vida acima da máxima; o mestre pode aprovar.
 - Testes: `npm test` (10 testes do modelo, sem dependências).
+
+**Etapa 3 — bandeja de dados (feita):**
+- Bandeja única para mestre e jogador (`js/dice-tray.js`): visor grande, d4 a d100,
+  notação livre (`1d20+1d4+3`, `2d6-1`) e campo "para quê?".
+- **Vantagem/desvantagem** (regra do D&D 5e: rola dois d20 e fica com o maior ou o
+  menor). Vale para a próxima rolagem de d20 e volta sozinha ao normal; também
+  vale para ataques e magias da ficha.
+- 20 natural = crítico, 1 natural = falha, mesmo com bônus; o visor e o registro destacam.
+- **Registro público** da mesa: quem rolou, para quê, cada dado (o descartado
+  aparece riscado) e o total. Filtro "Só minhas" (lembrado no aparelho).
+- **Rolagem secreta do mestre**: os jogadores veem só "rolou em segredo"; o
+  resultado fica em `masterRolls/{sala}`, fora de `rooms/`, porque no Realtime
+  Database quem lê `rooms/{sala}` lê tudo abaixo dele. **Publique as regras novas.**
+- Chat: `/r 2d6+3` ou `/r d20+5 vant Furtividade`.
+- Regras: cada rolagem precisa ter `rolledById` igual a quem rolou, e só o mestre
+  marca rolagem como secreta.
+- Testes: `tests/dice-core.test.js` (9 testes: notação, limites, crítico, vantagem, `/r`).

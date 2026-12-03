@@ -606,23 +606,10 @@
       <!-- DIREITA: dados e conversa -->
       <aside class="mesa-region mesa-right" aria-label="Dados e conversa">
         <h2 class="mesa-tag">Dados</h2>
-        <div class="panel player-dice-panel">
-            <div class="dice-quick-panel">
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d4"><img class="dice-icon" src="/img/ui/dice/d4.png" alt="">d4</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d6"><img class="dice-icon" src="/img/ui/dice/d6.png" alt="">d6</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d8"><img class="dice-icon" src="/img/ui/dice/d8.png" alt="">d8</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d10"><img class="dice-icon" src="/img/ui/dice/d10.png" alt="">d10</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d12"><img class="dice-icon" src="/img/ui/dice/d12.png" alt="">d12</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d20"><img class="dice-icon" src="/img/ui/dice/d20.png" alt="">d20</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="2d6"><img class="dice-icon" src="/img/ui/dice/2d6.png" alt="">2d6</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d100"><img class="dice-icon" src="/img/ui/dice/d100.png" alt="">d100</button>
-            </div>
-          <div class="dice-result" id="diceResult">-</div>
-          <input type="text" id="customDiceInput" class="input" placeholder="Ex: 2d12+3 e Enter">
-        </div>
+        <div class="panel" id="diceTray"></div>
 
         <div class="panel chat-container">
-          <h3 class="panel-title">Conversa e rolagens</h3>
+          <h3 class="panel-title">Conversa</h3>
           <div class="chat-messages" id="chatMessages"></div>
           <form class="chat-input-area" id="chatForm">
             <input type="text" id="chatInput" class="input" placeholder="Conectando..." autocomplete="off" disabled>
@@ -657,6 +644,8 @@
     import { ATTRIBUTES, modifier, formatMod, rollNotation, normalizeCharacter, fromRoomSheet, describeChanges } from './js/character.js';
     import { mountCharacterEditor } from './js/character-editor.js';
     import { CharacterStore } from './js/characters-store.js';
+    import { DiceTray } from './js/dice-tray.js';
+    import { parseRollCommand } from './js/dice-core.js';
 
     // CORREÇÃO: leitura do código da sala pela URL
     const urlParams = new URLSearchParams(window.location.search);
@@ -694,7 +683,7 @@
 
         SheetSystem.subscribeToSheet(roomCode, renderSheet);
         ChatSystem.subscribeToChat(roomCode, renderChat);
-        ChatSystem.subscribeToDice(roomCode, renderDiceFeed);
+        mountDiceTray();
 
         // Carrega initMods em tempo real
         const allPlayerCardsSub = (snap) => {
@@ -1088,13 +1077,6 @@
       container.scrollTop = container.scrollHeight;
     }
 
-    function renderDiceFeed(rolls) {
-      const container = document.getElementById('chatMessages');
-      if (!container) return;
-      // Dice rolls are already shown as chat messages via renderChat (type='roll').
-      // This function is kept for future dedicated dice panel if needed.
-    }
-
     function updateMapDisplay() {
       const mapData = MapSystem.currentMap;
       const mapPlaceholder = document.getElementById('mapPlaceholder');
@@ -1244,44 +1226,15 @@
       });
     });
 
-    document.querySelectorAll('.dice-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const dice = btn.dataset.dice;
-        const result = await DiceSystem.rollWithAnimation(dice, null, { animate: false });
-        document.getElementById('diceResult').textContent = DiceSystem.formatResult(result);
-
-        // Auto-captura 1d20 para iniciativa enquanto fase de iniciativa estiver ativa
-        if (dice === '1d20' && window._initiativePhaseActive && !window._playerInitiativeSubmitted) {
+    // Bandeja de dados (botões, vantagem, registro). Um d20 rolado durante a
+    // fase de iniciativa vale como a iniciativa do jogador.
+    const mountDiceTray = () => DiceTray.mount(document.getElementById('diceTray'), {
+      isMaster: false,
+      onRoll: (result) => {
+        const singleD20 = result.groups?.length === 1 && result.groups[0].sides === 20 && result.groups[0].count === 1;
+        if (singleD20 && window._initiativePhaseActive && !window._playerInitiativeSubmitted && AuthSystem.currentUser?.uid) {
           window._playerInitiativeSubmitted = true;
-          const playerId = AuthSystem.currentUser?.uid;
-          if (playerId) {
-            BattleSystem.submitInitiativeRoll(result.results);
-          }
-        }
-
-        await ChatSystem.sendRoll(dice, result.results, result.total, 'Teste');
-      });
-    });
-
-    // Custom dice input (Enter key) — auto-captura 1d20 para iniciativa
-    document.getElementById('customDiceInput')?.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const input = e.target.value.trim();
-        if (input) {
-          const display = document.getElementById('diceResult');
-          document.getElementById('customDiceInput').value = '';
-          DiceSystem.rollWithAnimation(input, display, { animate: true }).then(result => {
-            if (input.match(/^1d20/i) && window._initiativePhaseActive && !window._playerInitiativeSubmitted) {
-              window._playerInitiativeSubmitted = true;
-              const playerId = AuthSystem.currentUser?.uid;
-              if (playerId) {
-                BattleSystem.submitInitiativeRoll(result.results);
-              }
-            }
-            display.textContent = DiceSystem.formatResult(result);
-            ChatSystem.sendRoll(input, result.results, result.total, 'Teste');
-          });
+          BattleSystem.submitInitiativeRoll(result.groups[0].rolls);
         }
       }
     });
@@ -1290,11 +1243,19 @@
       e.preventDefault();
       const text = document.getElementById('chatInput').value.trim();
       if (text) {
+        // "/r 2d6+3" rola pela bandeja
+        const command = parseRollCommand(text);
+        if (command) {
+          document.getElementById('chatInput').value = '';
+          await DiceTray.roll(command.expr, { context: command.context, mode: command.mode });
+          return;
+        }
         const parsedAction = BattleSystem.parsePlayerAction(text, AuthSystem.currentUser?.uid);
 
         if (parsedAction.detected) {
-          const battleResult = await BattleSystem.processBattleAction(parsedAction);
+          const battleResult = await BattleSystem.processBattleAction({ ...parsedAction, mode: DiceTray.mode });
           if (battleResult) {
+            DiceTray.consumeMode(battleResult.rollResult);
             await ChatSystem.sendMessage(battleResult.text, battleResult.type);
           }
         } else {
@@ -1332,21 +1293,18 @@
         // toca o som do elemento e deixa o mestre confirmar o dano.
         const dice = rollNotation(ability.dice, ability.bonus);
         const result = await BattleSystem.processBattleAction({
-          detected: true, ability, target: null, dice, playerId: AuthSystem.currentUser.uid
+          detected: true, ability, target: null, dice, playerId: AuthSystem.currentUser.uid, mode: DiceTray.mode
         });
         if (!result) return;
         await ChatSystem.sendMessage(result.text, result.type);
-        if (dice) document.getElementById('diceResult').textContent = DiceSystem.formatResult(result.rollResult);
+        if (dice) { DiceTray.consumeMode(result.rollResult); DiceTray.show(result.rollResult); }
       },
 
       async rollAttribute(key) {
         const c = normalizeCharacter(SheetSystem.currentSheet);
         const attr = ATTRIBUTES.find(a => a.key === key);
         const notation = rollNotation('1d20', modifier(c.attributes[key]));
-        const result = DiceSystem.roll(notation);
-        await ChatSystem.sendRoll(notation, result.results, result.total, `Teste de ${attr.name}`);
-        SoundManager.playRoll(result);
-        document.getElementById('diceResult').textContent = DiceSystem.formatResult(result);
+        await DiceTray.roll(notation, { context: `Teste de ${attr.name}` });
       },
 
       // Editar a ficha durante a mesa: o mesmo editor da página "Meus personagens".
@@ -1413,10 +1371,8 @@
         const diceMatch = effect.match(/\d*d\d+([+-]\d+)?/i);
         let amount = 0;
         if (diceMatch) {
-          const result = DiceSystem.roll(diceMatch[0]);
-          await ChatSystem.sendRoll(diceMatch[0], result.results, result.total, item.name);
-          SoundManager.playRoll(result);
-          amount = result.total;
+          const result = await DiceTray.roll(diceMatch[0], { context: item.name, mode: 'normal' });
+          amount = result ? result.total : 0;
         } else {
           amount = parseInt(effect.match(/\d+/)?.[0]) || 0;
         }
@@ -1431,14 +1387,8 @@
 
       async useGrimoireAbility(abilityName, charClass) {
         const grimoireData = GRIMORIO[charClass] || GRIMORIO["Guerreiro"];
-        const ability = grimoireData.abilities?.find(a => a.name === abilityName);
-        
+        if (!grimoireData.abilities?.some(a => a.name === abilityName)) return;
         await ChatSystem.sendMessage(`usa **${abilityName}** do Grimório!`);
-        
-        if (ability) {
-          document.getElementById('diceResult').textContent = ability.desc;
-        }
-        
         SoundManager.playButtonClick();
       }
     };

@@ -61,6 +61,7 @@ export const ChatSystem = {
     const user = AuthSystem.currentUser;
     
     const rollData = {
+      rolledById: user?.uid,
       rolledBy: AuthSystem.currentNick,
       dice: dice,
       results: results,
