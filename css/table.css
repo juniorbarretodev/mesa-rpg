@@ -576,6 +576,18 @@
   gap: 4px;
 }
 
+.tray-ctx { display: block; min-width: 0; }
+.tray-ctx .input { width: 100%; }
+
+.tray-as {
+  margin: 0 0 4px;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tray-as b { color: var(--gold, #c9a84c); }
+.tray-as[hidden] { display: none; }
+
 .tray-custom .input {
   min-width: 0;
   padding: 0.3rem 0.45rem;

@@ -396,3 +396,24 @@
 .audio-row input[type="checkbox"] { accent-color: var(--gold, #c9a84c); }
 .audio-row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-secondary, #b8a98a); }
 .audio-now { margin: 0; font-size: 0.72rem; color: var(--color-text-secondary, #b8a98a); }
+
+/* ---------- Sugestões da ficha (chat e "Para quê?" da bandeja) */
+.suggest-host { position: relative; }
+.suggest-list {
+  position: absolute; left: 0; top: calc(100% + 4px); z-index: 70;
+  min-width: 100%; width: max-content; max-width: min(320px, calc(100vw - 32px));
+  margin: 0; padding: 4px; list-style: none;
+  border: 2px solid var(--gold, #c9a84c); border-radius: 6px;
+  background: var(--color-bg-secondary, #1f1d3a); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.suggest-list.above { top: auto; bottom: calc(100% + 4px); }
+.suggest-list[hidden] { display: none; }
+.suggest-item {
+  display: grid; grid-template-columns: 1.4em 1fr; column-gap: 6px; align-items: baseline;
+  padding: 5px 8px; border-radius: 4px; cursor: pointer;
+  font-size: 0.85rem; color: var(--color-text-primary, #e8d8b0);
+}
+.suggest-item small { grid-column: 2; font-size: 0.72rem; color: var(--color-text-secondary, #b8a98a); }
+.suggest-icon { grid-row: span 2; }
+.suggest-item[aria-selected="true"], .suggest-item:hover { background: rgba(201, 168, 76, 0.18); }
+.suggest-item[aria-selected="true"] { outline: 1px solid var(--gold, #c9a84c); }

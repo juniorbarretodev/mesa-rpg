@@ -1,4 +1,5 @@
 import { ref, push, onValue, off } from "firebase/database";
+import { SoundManager } from './sounds.js';
 import { rtdb } from './firebase.js';
 import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
@@ -19,7 +20,8 @@ export const ChatSystem = {
   currentPhase: BATTLE_PHASES.IDLE,
   pendingAction: null,
 
-  async sendMessage(text, type = 'normal') {
+  // extra: campos a mais da mensagem (ex.: { sound } de uma magia, que todos ouvem)
+  async sendMessage(text, type = 'normal', extra = null) {
     const code = RoomSystem.currentRoomCode;
     const user = AuthSystem.currentUser;
 
@@ -38,7 +40,8 @@ export const ChatSystem = {
       senderNick: AuthSystem.currentNick || user.displayName || "Jogador",
       text: text,
       type: type,
-      timestamp: Date.now()
+      timestamp: Date.now(),
+      ...(extra || {})
     };
 
     try {
@@ -76,12 +79,20 @@ export const ChatSystem = {
 
   subscribeToChat(code, callback) {
     const chatRef = ref(rtdb, `rooms/${code}/chat`);
+    let seen = null; // ids já vistos; a primeira leitura (histórico) não toca nada
     const listener = onValue(chatRef, (snap) => {
       const messages = [];
       snap.forEach((child) => {
         messages.push({ id: child.key, ...child.val() });
       });
       messages.sort((a, b) => a.timestamp - b.timestamp);
+      if (seen) {
+        const me = AuthSystem.currentUser?.uid;
+        messages
+          .filter(m => !seen.has(m.id) && m.sound && m.senderId !== me)
+          .forEach(m => SoundManager.play(String(m.sound)));
+      }
+      seen = new Set(messages.map(m => m.id));
       callback(messages);
     });
     this.listeners.push({ ref: chatRef, listener });

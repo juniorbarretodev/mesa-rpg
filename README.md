@@ -21,8 +21,9 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
   - Ordem de turnos com rodadas, que o mestre pode reordenar arrastando.
   - Detecção de habilidades pelo chat (ex.: escrever "lanço bola de fogo" dispara a habilidade correspondente), com cálculo e aplicação de dano.
 - **Bandeja de dados** com vantagem/desvantagem, crítico e falha destacados, notação livre (`1d20+1d4+3`), comando `/r` no chat, registro público de quem rolou o quê e **rolagem secreta do mestre**.
+- **A mesa sabe quem rola**: a bandeja mostra "Rolando como Lia · Maga nv 3", e ao digitar "bola" no chat ou no "Para quê?" aparecem as magias, ataques e testes da sua ficha com o dano salvo (Bola de Fogo · 8d6 · 3 de mana). Escolher já rola, gasta a mana e avisa o mestre.
 - **Chat em tempo real** com registro de alterações de ficha.
-- **Efeitos sonoros retrô** gerados por código (`tools/audio/gerar_sons.py`): dados com crítico e falha, magias por elemento, turnos, dano, cura e vitória, com botão de mudo lembrado entre as páginas.
+- **Efeitos sonoros retrô** gerados por código (`tools/audio/gerar_sons.py`): dados com crítico e falha, magias por elemento, turnos, dano, cura e vitória, tocados para a mesa toda: quando um jogador lança Bola de Fogo, todos ouvem o fogo; crítico e falha dos outros também soam.
 - **Trilha sonora 8-bit** composta para o portal e tocada por um sintetizador no navegador (Web Audio API), sem arquivo de áudio: cada mapa pronto tem a sua música, a batalha troca para a música de batalha, e todos na mesa ouvem o mesmo trecho ao mesmo tempo. O mestre pode fixar uma música ou deixar em silêncio. O botão **Som** abre volume geral, de música e de efeitos, que cada pessoa ajusta do seu jeito.
 - **Arte em pixel art** própria: retratos de heróis, inimigos e NPCs nos tokens, mapas prontos, ícones de dados e ilustrações de interface.
 
@@ -62,6 +63,8 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 │   ├── dice.js         # Animação e compatibilidade
 │   ├── dice-tray.js    # Bandeja de dados (mestre e jogador)
 │   ├── dice-log.js     # Registro público e rolagens secretas
+│   ├── action-suggest.js # Sugestões da ficha ao digitar (funções puras)
+│   ├── suggest-ui.js   # Lista de sugestões presa a um campo (chat e bandeja)
 │   ├── master-book.js  # Livro do mestre (mapas, peças, bestiário, cena, notas, regras)
 │   ├── bestiary.js     # Modelo de NPC do bestiário (funções puras)
 │   ├── conditions.js   # Condições do SRD 5.2.1 resumidas em português

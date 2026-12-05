@@ -647,6 +647,9 @@
     import { mountCharacterEditor } from './js/character-editor.js';
     import { CharacterStore } from './js/characters-store.js';
     import { DiceTray } from './js/dice-tray.js';
+    import { DiceLog } from './js/dice-log.js';
+    import { actionOptions, suggestActions, completeText, describeOption, rollerLabel } from './js/action-suggest.js';
+    import { attachSuggest } from './js/suggest-ui.js';
     import { parseRollCommand } from './js/dice-core.js';
     import { mountSceneView } from './js/scene-view.js';
     import { MusicRoom } from './js/music-room.js';
@@ -690,6 +693,7 @@
         SheetSystem.subscribeToSheet(roomCode, renderSheet);
         ChatSystem.subscribeToChat(roomCode, renderChat);
         mountDiceTray();
+        if (SheetSystem.currentSheet) DiceTray.setWho(rollerLabel(SheetSystem.currentSheet, AuthSystem.currentNick));
         mountSceneView(document.getElementById('sceneCard'), roomCode);
         MusicRoom.attach(roomCode, { isMaster: RoomSystem.isMaster });
 
@@ -929,6 +933,9 @@
     function renderSheet(sheet) {
       if (!sheet) return;
       playSheetSounds(sheet);
+      // Quem rola: a bandeja e o registro mostram o personagem
+      DiceLog.character = sheet.name || '';
+      DiceTray.setWho(rollerLabel(sheet, AuthSystem.currentNick));
 
       // Verificação se elementos existem antes de manipular
       const safe = (id) => document.getElementById(id);
@@ -1236,8 +1243,18 @@
 
     // Bandeja de dados (botões, vantagem, registro). Um d20 rolado durante a
     // fase de iniciativa vale como a iniciativa do jogador.
+    // Sugestões da ficha: "bola" -> Bola de Fogo (8d6 · 3 de mana)
+    const KIND_ICON = { attack: '⚔️', spell: '✨', attr: '🎲' };
+    const renderOption = (o) => `<span class="suggest-icon" aria-hidden="true">${KIND_ICON[o.kind] || ''}</span><b>${escapeHtml(o.name)}</b><small>${escapeHtml(describeOption(o))}</small>`;
+
     const mountDiceTray = () => DiceTray.mount(document.getElementById('diceTray'), {
       isMaster: false,
+      // No "Para quê?": escolher já faz a ação (gasta mana, toca o som, avisa o mestre)
+      suggest: {
+        find: (text) => suggestActions(text, actionOptions(SheetSystem.currentSheet)),
+        render: renderOption,
+        onPick: (o) => o.kind === 'attr' ? window.PlayerActions.rollAttribute(o.id) : window.PlayerActions.useAbility(o.id)
+      },
       onRoll: (result) => {
         const singleD20 = result.groups?.length === 1 && result.groups[0].sides === 20 && result.groups[0].count === 1;
         if (singleD20 && window._initiativePhaseActive && !window._playerInitiativeSubmitted && AuthSystem.currentUser?.uid) {
@@ -1245,6 +1262,18 @@
           BattleSystem.submitInitiativeRoll(result.groups[0].rolls);
         }
       }
+    });
+
+    // No chat, a sugestão completa o nome ("lanço bola" -> "lanço Bola de Fogo ")
+    // e o jogador ainda pode escrever o alvo antes de enviar.
+    const chatInputEl = document.getElementById('chatInput');
+    attachSuggest(chatInputEl, {
+      above: true,
+      find: (text) => text.trim().startsWith('/')
+        ? { matches: [] }
+        : suggestActions(text, actionOptions(SheetSystem.currentSheet, { kinds: ['attack', 'spell'] })),
+      render: renderOption,
+      onPick: (o, fragment) => { chatInputEl.value = completeText(chatInputEl.value, fragment, o.name); chatInputEl.focus(); }
     });
 
     document.getElementById('chatForm').addEventListener('submit', async (e) => {
@@ -1258,13 +1287,18 @@
           await DiceTray.roll(command.expr, { context: command.context, mode: command.mode });
           return;
         }
+        // Sempre a ficha atual (ataque ou magia criada agora também vale)
+        const mySheet = SheetSystem.currentSheet;
+        if (mySheet && AuthSystem.currentUser) {
+          BattleSystem.playerAbilities[AuthSystem.currentUser.uid] = [...(mySheet.attacks || []), ...(mySheet.spells || [])];
+        }
         const parsedAction = BattleSystem.parsePlayerAction(text, AuthSystem.currentUser?.uid);
 
         if (parsedAction.detected) {
           const battleResult = await BattleSystem.processBattleAction({ ...parsedAction, mode: DiceTray.mode });
           if (battleResult) {
             DiceTray.consumeMode(battleResult.rollResult);
-            await ChatSystem.sendMessage(battleResult.text, battleResult.type);
+            await ChatSystem.sendMessage(battleResult.text, battleResult.type, { sound: battleResult.sound });
           }
         } else {
           await ChatSystem.sendMessage(text);
@@ -1304,7 +1338,7 @@
           detected: true, ability, target: null, dice, playerId: AuthSystem.currentUser.uid, mode: DiceTray.mode
         });
         if (!result) return;
-        await ChatSystem.sendMessage(result.text, result.type);
+        await ChatSystem.sendMessage(result.text, result.type, { sound: result.sound });
         if (dice) { DiceTray.consumeMode(result.rollResult); DiceTray.show(result.rollResult); }
       },
 

@@ -28,6 +28,7 @@ function entryFrom(result, context) {
 }
 
 export const DiceLog = {
+  character: '', // nome do personagem de quem rola (só jogador)
   // Publica uma rolagem (resultado de DiceSystem.roll / rollExpression)
   async publish(result, context = '', { secret = false } = {}) {
     const code = RoomSystem.currentRoomCode;
@@ -35,6 +36,8 @@ export const DiceLog = {
     if (!code || !user || !result) return null;
 
     const who = { rolledById: user.uid, rolledBy: AuthSystem.currentNick || 'Jogador', timestamp: Date.now() };
+    // Nome do personagem na mesa (o jogador), para o registro mostrar "Lia (junior)"
+    if (this.character) who.character = String(this.character).slice(0, 40);
     const data = entryFrom(result, context);
 
     if (secret && RoomSystem.isMaster) {

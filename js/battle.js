@@ -1330,7 +1330,9 @@ export const BattleSystem = {
         dice: dice,
         result: rollResult.total,
         phase: 'awaiting_master'
-      }
+      },
+      // Som do golpe/magia: quem recebe a mensagem toca o mesmo
+      sound: SoundManager.soundForAbility(ability)
     };
 
     if (ability.manaCost) {

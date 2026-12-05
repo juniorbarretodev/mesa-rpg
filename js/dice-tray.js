@@ -11,6 +11,7 @@ import { MODES, describeRoll } from './dice-core.js';
 import { AuthSystem } from './auth.js';
 import { SoundManager } from './sounds.js';
 import { escapeHtml } from './utils.js';
+import { attachSuggest } from './suggest-ui.js';
 
 const QUICK = [
   ['1d4', 'd4'], ['1d6', 'd6'], ['1d8', 'd8'], ['1d10', 'd10'],
@@ -25,6 +26,7 @@ const store = {
 
 function trayHtml(isMaster) {
   return `
+    <p class="tray-as" hidden>Rolando como <b></b></p>
     <div class="tray-display" id="trayDisplay" aria-live="polite">
       <b class="tray-total">–</b>
       <span class="tray-detail">Escolha um dado</span>
@@ -42,7 +44,7 @@ function trayHtml(isMaster) {
     </div>
     <form class="tray-custom" autocomplete="off">
       <input type="text" class="input" name="expr" placeholder="1d20+1d4+3" aria-label="Notação dos dados" maxlength="40">
-      <input type="text" class="input" name="ctx" placeholder="Para quê? (opcional)" aria-label="Motivo da rolagem" maxlength="60">
+      <span class="tray-ctx"><input type="text" class="input" name="ctx" placeholder="${isMaster ? 'Para quê? (opcional)' : 'Para quê? Ex.: Força'}" aria-label="Motivo da rolagem" maxlength="60"></span>
       <button type="submit" class="btn btn-primary btn-sm">Rolar</button>
     </form>
     <div class="tray-log-head">
@@ -58,7 +60,8 @@ function trayHtml(isMaster) {
 
 function entryHtml(r, myUid) {
   const time = new Date(r.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const head = `<span class="tray-who">${escapeHtml(r.rolledBy || '?')}</span>${r.context ? ` · ${escapeHtml(r.context)}` : ''}<time>${time}</time>`;
+  const who = r.character ? `${r.character} (${r.rolledBy || '?'})` : (r.rolledBy || '?');
+  const head = `<span class="tray-who">${escapeHtml(who)}</span>${r.context ? ` · ${escapeHtml(r.context)}` : ''}<time>${time}</time>`;
   const mine = r.rolledById === myUid ? ' mine' : '';
 
   // Secreta vista por um jogador: só o aviso
@@ -93,7 +96,9 @@ export const DiceTray = {
   rolls: [],
   onRoll: null,
 
-  mount(container, { isMaster = false, onRoll = null } = {}) {
+  // suggest: { find(texto), render(item), onPick(item) } liga sugestões da ficha
+  // ao campo "Para quê?" (escolher já faz a ação: ataque, magia ou teste).
+  mount(container, { isMaster = false, onRoll = null, suggest = null } = {}) {
     this.el = container;
     this.isMaster = isMaster;
     this.onRoll = onRoll;
@@ -120,7 +125,37 @@ export const DiceTray = {
       this.roll(expr, { context: form.ctx.value.trim() }).then(ok => { if (ok) { form.expr.value = ''; form.ctx.value = ''; } });
     });
 
-    DiceLog.subscribe((rolls) => { this.rolls = rolls; this._renderLog(); });
+    if (suggest) {
+      const ctx = container.querySelector('[name="ctx"]');
+      attachSuggest(ctx, {
+        find: suggest.find,
+        render: suggest.render,
+        onPick: (item) => { ctx.value = ''; suggest.onPick(item); }
+      });
+    }
+
+    let seen = null; // a primeira leitura (histórico) não toca nada
+    const since = Date.now() - 5000;
+    DiceLog.subscribe((rolls) => {
+      if (seen) {
+        // Crítico ou falha de outra pessoa: a mesa toda ouve
+        const me = AuthSystem.currentUser?.uid;
+        const fresh = rolls.filter(r => !seen.has(r.id) && r.rolledById !== me && r.timestamp > since);
+        if (fresh.some(r => r.crit)) SoundManager.play('dados/critico');
+        else if (fresh.some(r => r.fumble)) SoundManager.play('dados/falha');
+      }
+      seen = new Set(rolls.map(r => r.id));
+      this.rolls = rolls;
+      this._renderLog();
+    });
+  },
+
+  // Mostra acima do visor quem está rolando ("Lia · Maga nv 3")
+  setWho(label) {
+    const line = this.el?.querySelector('.tray-as');
+    if (!line) return;
+    line.hidden = !label;
+    line.querySelector('b').textContent = label || '';
   },
 
   // Vantagem/desvantagem vale para uma rolagem de d20 só e depois volta ao normal.
