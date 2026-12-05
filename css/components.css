@@ -381,6 +381,17 @@
 
 /* ---------- Som: painel de volume (geral, música, efeitos) ---------- */
 .audio-ctl { position: relative; display: inline-flex; }
+.audio-ctl > .btn { position: relative; }
+/* Bolinha piscando: o navegador espera um toque para liberar o som */
+.audio-ctl > .btn.is-waiting::after {
+  content: ''; position: absolute; top: -4px; right: -4px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--gold, #c9a84c); box-shadow: 0 0 0 2px var(--color-bg-primary, #141226);
+  animation: audio-wait 1.2s ease-in-out infinite;
+}
+.audio-ctl > .btn.is-muted { text-decoration: line-through; opacity: 0.75; }
+@keyframes audio-wait { 50% { transform: scale(0.6); opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .audio-ctl > .btn.is-waiting::after { animation: none; } }
 .audio-panel {
   position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
   width: min(270px, calc(100vw - 32px));

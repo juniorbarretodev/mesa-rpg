@@ -1,8 +1,10 @@
 // Sons do portal: pacote retrô gerado por tools/audio/gerar_sons.py.
-// Todo som passa por aqui, para que o botão de mudo e o volume valham
-// em qualquer tela.
+// Todo som passa por aqui e sai pelo canal de efeitos do motor de som
+// (audio-engine.js), para que o mudo e os volumes valham em qualquer tela e
+// em qualquer aparelho, inclusive iPhone.
 
 import { MasterVolume, effectiveVolume } from './audio-prefs.js';
+import { AudioEngine } from './audio-engine.js';
 
 const BASE = '/sounds/retro';
 
@@ -67,11 +69,17 @@ export const SoundManager = {
   volume: 0.7,
   _toggles: new Set(),
 
+  _bytes: {},     // id -> Promise<ArrayBuffer> (baixado uma vez)
+  _buffers: {},   // id -> AudioBuffer (decodificado uma vez)
+
   init() {
     const prefs = loadPrefs();
     this.muted = Boolean(prefs.muted);
     if (typeof prefs.volume === 'number') this.volume = prefs.volume;
   },
+
+  _channelGain() { return this.muted ? 0 : this.volume; },
+  _applyGain() { AudioEngine.setGain(AudioEngine.effects, this._channelGain()); },
 
   _savePrefs() {
     try {
@@ -83,20 +91,61 @@ export const SoundManager = {
     return `${BASE}/${id}.mp3`;
   },
 
-  // Carrega todos os sons (≈450 KB) para o primeiro toque não atrasar.
+  // Baixa todos os sons (≈450 KB) para o primeiro toque não atrasar.
   preload() {
+    if (typeof fetch === 'undefined') return;
     IDS.forEach(id => {
-      if (this.sounds[id]) return;
-      const audio = new Audio(this.url(id));
-      audio.preload = 'auto';
-      this.sounds[id] = audio;
+      this._bytes[id] ??= fetch(this.url(id)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
     });
   },
 
-  // Toca um som pelo ID. Usa uma cópia do áudio carregado para que o mesmo
-  // som possa tocar de novo antes do anterior terminar (cliques rápidos).
+  async _buffer(id) {
+    if (this._buffers[id]) return this._buffers[id];
+    const ctx = AudioEngine.ensure();
+    this._bytes[id] ??= fetch(this.url(id)).then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+    const bytes = await this._bytes[id];
+    if (!ctx || !bytes) return null;
+    // decodeAudioData "consome" o ArrayBuffer: decodifica uma cópia
+    const buffer = await new Promise((resolve) => {
+      try {
+        const p = ctx.decodeAudioData(bytes.slice(0), resolve, () => resolve(null));
+        p?.catch?.(() => resolve(null));
+      } catch { resolve(null); }
+    });
+    if (buffer) this._buffers[id] = buffer;
+    return buffer;
+  },
+
+  // Toca um som pelo ID, no canal de efeitos do motor de som
   play(id, { volume = 1 } = {}) {
     if (this.muted || !IDS.includes(id)) return;
+    if (AudioEngine.available) {
+      const ctx = AudioEngine.ensure();
+      this._applyGain();
+      const asked = performance.now();
+      const start = (buffer) => {
+        if (!buffer || ctx.state !== 'running') return;
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        const gain = ctx.createGain();
+        gain.gain.value = Math.max(0, Math.min(1, volume));
+        src.connect(gain).connect(AudioEngine.effects);
+        src.start();
+      };
+      if (ctx.state !== 'running') {
+        // Primeiro toque da página: libera e toca se ainda fizer sentido (o
+        // clique do próprio botão). Fora de um gesto o navegador recusa.
+        AudioEngine.unlock().then(ok => {
+          if (ok && performance.now() - asked < 400) this._buffer(id).then(start);
+        });
+        return;
+      }
+      const ready = this._buffers[id];
+      if (ready) start(ready);
+      else this._buffer(id).then(start);
+      return;
+    }
+    // Navegador sem Web Audio: <audio> simples
     let base = this.sounds[id];
     if (!base) {
       base = new Audio(this.url(id));
@@ -188,6 +237,7 @@ export const SoundManager = {
 
   toggleMute() {
     this.muted = !this.muted;
+    this._applyGain();
     this._savePrefs();
     this._toggles.forEach(update => update());
     return this.muted;
@@ -195,11 +245,13 @@ export const SoundManager = {
 
   setVolume(vol) {
     this.volume = Math.max(0, Math.min(1, vol));
+    this._applyGain();
     this._savePrefs();
   },
 
   setMuted(muted) {
     this.muted = Boolean(muted);
+    this._applyGain();
     this._savePrefs();
     this._toggles.forEach(update => update());
   },
@@ -222,3 +274,5 @@ export const SoundManager = {
 
 SoundManager.init();
 SoundManager.preload();
+// Qualquer página com sons: o primeiro toque libera o áudio
+if (typeof document !== 'undefined') AudioEngine.autoUnlock();

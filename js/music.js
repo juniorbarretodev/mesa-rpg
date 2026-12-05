@@ -8,7 +8,8 @@
 
 import { compileTrack, firstStep, midiToFreq } from './music-core.js';
 import { TRACK_BY_ID } from './music-tracks.js';
-import { MasterVolume, effectiveVolume } from './audio-prefs.js';
+import { effectiveVolume } from './audio-prefs.js';
+import { AudioEngine } from './audio-engine.js';
 
 const LOOKAHEAD = 0.25;     // segundos agendados à frente
 const TICK_MS = 60;         // intervalo do agendador
@@ -260,27 +261,26 @@ export const MusicPlayer = {
   volume: typeof loadPrefs().volume === 'number' ? loadPrefs().volume : 0.6,
   _listeners: new Set(),
 
+  // O motor de som é compartilhado com os efeitos (audio-engine.js)
   _ensure() {
     if (this.ctx) return this.ctx;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    this.ctx = new AC();
-    this.master = this.ctx.createGain();
+    const ctx = AudioEngine.ensure();
+    if (!ctx) return null;
+    this.ctx = ctx;
+    this.master = ctx.createGain();
     this.master.gain.value = this._gain();
-    MasterVolume.onChange(() => this._applyGain());
-    this.master.connect(this.ctx.destination);
-    return this.ctx;
+    this.master.connect(AudioEngine.music);
+    AudioEngine.onChange(() => this._resumeWanted());
+    return ctx;
   },
 
-  // O navegador só deixa tocar som depois de um clique ou tecla na página
+  // O navegador só deixa tocar som depois de um toque, clique ou tecla
   unlock() {
-    const ctx = this._ensure();
-    if (!ctx) return;
-    const resume = ctx.state === 'suspended' ? ctx.resume() : Promise.resolve();
-    resume.then(() => this._resumeWanted()).catch(() => {});
+    if (!this._ensure()) return;
+    AudioEngine.unlock().then(() => this._resumeWanted());
   },
 
-  get locked() { return !this.ctx || this.ctx.state !== 'running'; },
+  get locked() { return AudioEngine.locked; },
 
   play(id, { position = 0 } = {}) {
     if (!compiledTrack(id)) return this.stop();
@@ -330,7 +330,8 @@ export const MusicPlayer = {
     }
   },
 
-  _gain() { return effectiveVolume(MasterVolume.value, this.volume) * MUSIC_LEVEL; },
+  // O volume geral fica no motor; aqui só o da música
+  _gain() { return effectiveVolume(1, this.volume) * MUSIC_LEVEL; },
   _applyGain() { if (this.master) this.master.gain.setTargetAtTime(this._gain(), this.ctx.currentTime, 0.05); },
 
   setVolume(v) {
@@ -348,10 +349,7 @@ export const MusicPlayer = {
 
   // O primeiro clique ou tecla em qualquer lugar da página libera o som
   autoUnlock() {
-    if (this._autoUnlock) return;
-    this._autoUnlock = true;
-    const first = () => this.unlock();
-    document.addEventListener('pointerdown', first, { once: true, capture: true });
-    document.addEventListener('keydown', first, { once: true, capture: true });
+    this._ensure();
+    AudioEngine.autoUnlock();
   }
 };

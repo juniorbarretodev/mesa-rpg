@@ -5,6 +5,7 @@ import { MasterVolume } from './audio-prefs.js';
 import { MusicPlayer } from './music.js';
 import { SoundManager } from './sounds.js';
 import { TRACK_BY_ID } from './music-tracks.js';
+import { AudioEngine } from './audio-engine.js';
 
 const pct = (v) => String(Math.round(v * 100));
 
@@ -60,11 +61,16 @@ export function mountAudioPanel(button) {
     ranges.efeitos.disabled = SoundManager.muted;
 
     const silent = MasterVolume.value === 0 || (!MusicPlayer.enabled && SoundManager.muted);
-    const waiting = MusicPlayer.enabled && MusicPlayer.wanted && MusicPlayer.locked;
-    button.textContent = waiting ? '♪ Toque para ouvir' : silent ? '♪ Som: mudo' : '♪ Som';
+    const waiting = MusicPlayer.locked && (MusicPlayer.enabled || !SoundManager.muted);
+    // O texto do botão não muda de tamanho: no celular, se ele encolhe entre o
+    // toque e o clique, o clique cai fora do botão e o painel não abre.
+    button.classList.toggle('is-waiting', !!waiting);
+    button.classList.toggle('is-muted', !waiting && silent);
     const track = MusicPlayer.wanted && TRACK_BY_ID[MusicPlayer.wanted.id];
     const now = track ? `Tocando: ${track.name}` : 'Sem música agora';
-    button.title = `Volume (${now.toLowerCase()})`;
+    const state = waiting ? 'toque para ouvir' : silent ? 'sem som' : now.toLowerCase();
+    button.title = `Volume (${state})`;
+    button.setAttribute('aria-label', `Som: ${state}`);
     q('.audio-now').textContent = !MusicPlayer.enabled ? 'Música desligada.' : `${now}.`;
   };
 
@@ -98,6 +104,7 @@ export function mountAudioPanel(button) {
 
   MusicPlayer.onChange(render);
   MasterVolume.onChange(render);
+  AudioEngine.onChange(render);
   MusicPlayer.autoUnlock();
   render();
 }
