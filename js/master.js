@@ -15,7 +15,6 @@ import { conditionBadgesHtml, openConditionsModal } from './conditions-ui.js';
 
 export const MasterSystem = {
   playerSheets: {},
-  playerInitMods: {},
   listeners: [],
   npcTemplates: [
     { name: 'Orc', hp: 30, type: TokenTypes.ENEMY, color: '#c0394f' },
@@ -33,7 +32,6 @@ export const MasterSystem = {
       return;
     }
     await this.subscribeToPlayerSheets();
-    await this.subscribeToPlayerInitMods();
     this.subscribeToNpcs();
     this.subscribeToRounds();
   },
@@ -88,17 +86,6 @@ export const MasterSystem = {
     const code = RoomSystem.currentRoomCode;
     if (!code || !this.npcCards?.[npcId]) return;
     return set(ref(rtdb, `rooms/${code}/npcs/${npcId}`), { ...this.npcCards[npcId], ...fields });
-  },
-
-  async subscribeToPlayerInitMods() {
-    const code = RoomSystem.currentRoomCode;
-    if (!code) return;
-
-    const listener = onValue(ref(rtdb, `rooms/${code}/playerInitMods`), (snap) => {
-      this.playerInitMods = snap.val() || {};
-    });
-
-    this.listeners.push({ ref: `rooms/${code}/playerInitMods`, listener, type: 'rtdb' });
   },
 
   async subscribeToPlayerSheets() {
@@ -864,23 +851,6 @@ export const MasterSystem = {
       SoundManager.playTokenPlace();
       return;
     }
-  },
-
-  async toggleBattleMode() {
-    const code = RoomSystem.currentRoomCode;
-    if (!code || !RoomSystem.isMaster) return;
-
-    const newBattleMode = !RoomSystem.currentRoom?.battleMode;
-    const roomRef = doc(db, 'rooms', code);
-    await updateDoc(roomRef, { battleMode: newBattleMode });
-
-    if (newBattleMode) {
-      await BattleSystem.startBattle();
-    } else {
-      await BattleSystem.endBattle();
-    }
-
-    return newBattleMode;
   },
 
   async endSession() {

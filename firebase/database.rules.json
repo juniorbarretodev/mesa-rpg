@@ -50,14 +50,11 @@
         "battleState": {
           ".write": "auth != null && (root.child('rooms').child($roomId).child('presence').child(auth.uid).exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)"
         },
-        "initiativePhase": {
-          ".write": "auth != null && (root.child('rooms').child($roomId).child('presence').child(auth.uid).exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)"
-        },
-        "initiativeOrder": {
-          ".write": "auth != null && (root.child('rooms').child($roomId).child('presence').child(auth.uid).exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)"
-        },
-        "playerInitMods": {
-          ".write": "auth != null && (root.child('rooms').child($roomId).child('presence').child(auth.uid).exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)"
+        "actions": {
+          "$actionId": {
+            ".write": "auth != null && ((!data.exists() && root.child('rooms').child($roomId).child('presence').child(auth.uid).exists()) || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)",
+            ".validate": "!newData.exists() || (newData.hasChildren(['by', 'targetId', 'kind', 'amount', 'ts']) && newData.child('by').val() == auth.uid && newData.child('targetId').isString() && newData.child('targetId').val().length <= 80 && newData.child('kind').isString() && newData.child('kind').val().matches(/^(damage|heal)$/) && newData.child('amount').isNumber() && newData.child('amount').val() >= 0 && newData.child('amount').val() <= 999 && newData.child('ts').isNumber())"
+          }
         }
       }
     },

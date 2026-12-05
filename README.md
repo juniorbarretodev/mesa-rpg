@@ -15,11 +15,12 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 - **Mesa com o mesmo esqueleto para mestre e jogador**: grupo em cima, ficha ou livro do mestre à esquerda, tabuleiro no centro, dados e conversa à direita, quem está em cena embaixo; no celular tudo empilha.
 - **Ficha na mesa**: atributos com modificador (um toque rola o teste), ações de um toque com o bônus aplicado, mana gasta nas magias, poções que curam; a iniciativa usa a Destreza.
 - **Contra "espertinhos"**: o mestre confere e aprova cada ficha; qualquer mudança na construção do personagem durante a mesa (atributo, vida máxima, ataque, item novo) aparece no chat para todos, e as regras do Firestore impedem o jogador de se aprovar sozinho ou ficar com vida acima da máxima.
-- **Sistema de combate**
+- **Combate em ordem, sem confusão**
+  - **Chamada de iniciativa**: o mestre aperta um botão, os NPCs do mapa rolam sozinhos e os jogadores rolam **um de cada vez** (ordem alfabética). Todo mundo vê quem está rolando e quem está na fila. Se alguém sumir, o mestre rola por ele.
+  - **Turnos**: o mestre começa o combate e aparece a lista clara de quem joga, do maior total para o menor. Na sua vez o jogador age e aperta **Fim do turno**; ao voltar ao primeiro começa a rodada seguinte. Fora da vez, a mesa não deixa agir.
+  - **Ataque e magia com alvo**: "lanço bola de fogo no esqueleto" (ou pela ficha, escolhendo em "Em quem?") rola o dano e o mestre aplica na hora: o esqueleto de 20 de vida que leva 36 cai, sai da ordem e do mapa. Magias de cura recuperam vida.
+  - Cada mudança passa por uma transação no Realtime Database, então dois cliques ao mesmo tempo não se atropelam.
   - **Condições com duração**: o mestre põe Envenenado por 3 rodadas, Caído até levantar, Exaustão nível 2...; a peça mostra o ícone e as rodadas que faltam, e a condição some sozinha quando acaba, com aviso no chat.
-  - Fase de iniciativa (NPCs rolam automaticamente, jogadores rolam 1d20 + modificador).
-  - Ordem de turnos com rodadas, que o mestre pode reordenar arrastando.
-  - Detecção de habilidades pelo chat (ex.: escrever "lanço bola de fogo" dispara a habilidade correspondente), com cálculo e aplicação de dano.
 - **Bandeja de dados** com vantagem/desvantagem, crítico e falha destacados, notação livre (`1d20+1d4+3`), comando `/r` no chat, registro público de quem rolou o quê e **rolagem secreta do mestre**.
 - **A mesa sabe quem rola**: a bandeja mostra "Rolando como Lia · Maga nv 3", e ao digitar "bola" no chat ou no "Para quê?" aparecem as magias, ataques e testes da sua ficha com o dano salvo (Bola de Fogo · 8d6 · 3 de mana). Escolher já rola, gasta a mana e avisa o mestre.
 - **Chat em tempo real** com registro de alterações de ficha.
@@ -51,7 +52,11 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 │   ├── auth.js         # Login, cadastro e perfil
 │   ├── room.js         # Criação/entrada em salas e presença
 │   ├── chat.js         # Chat e envio de rolagens
-│   ├── battle.js       # Iniciativa, turnos e resolução de ações
+│   ├── combat-core.js  # Iniciativa e turnos (funções puras)
+│   ├── combat.js       # Painel de combate e sincronização da mesa
+│   ├── battle.js       # Ataques e magias: alvo, dano e cura
+│   ├── targets.js      # Achar o alvo no texto, vida depois do golpe (funções puras)
+│   ├── target-picker.js # Janela "Em quem?"
 │   ├── map.js          # Mapa, desenho e tokens
 │   ├── master.js       # Ferramentas do mestre
 │   ├── sheet.js        # Ficha de personagem na mesa
@@ -107,7 +112,18 @@ npm run dev
 
 Para gerar a versão de produção: `npm run build` (saída em `dist/`).
 
-Para rodar os testes: `npm test` (usa o executor de testes do próprio Node, sem dependências).
+Para rodar os testes: `npm test` (usa o executor de testes do próprio Node, sem dependências). As regras de segurança têm testes próprios no emulador do Firebase: `npm run test:regras` (precisa de Java).
+
+### Testar sem mexer no banco real
+
+Dá para jogar uma mesa inteira no seu computador, com mestre e jogadores em abas diferentes, usando os emuladores do Firebase:
+
+```bash
+npm run emuladores   # num terminal (precisa de Java)
+npm run dev:local    # em outro terminal
+```
+
+Os dados ficam só na memória do emulador e somem quando ele fecha.
 
 ### Regras de segurança
 
@@ -134,7 +150,7 @@ Ele lê o projeto do `.env` (`VITE_FIREBASE_PROJECT_ID`), pede o login do Google
 - [x] Testes automatizados do modelo de personagem (`tests/character.test.js`)
 - [x] Testes da lógica de dados (`tests/dice-core.test.js`)
 - [x] Testes das condições e do bestiário (`tests/book.test.js`, `tests/condition-state.test.js`)
-- [ ] Testes da iniciativa
+- [x] Testes da iniciativa e dos turnos (`tests/combat-core.test.js`)
 - [ ] Separar o JavaScript embutido nos HTML em módulos
 - [x] Layout responsivo para celular
 - [ ] Deploy com Firebase Hosting a partir de `dist/`

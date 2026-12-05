@@ -991,3 +991,73 @@
 /* ---------- Música (livro do mestre) ---------- */
 .book-form label.book-check { flex-direction: row; align-items: center; gap: 6px; }
 .book-check input { accent-color: var(--gold, #c9a84c); }
+
+/* ---------- Combate: chamada de iniciativa e ordem dos turnos (combat.js) */
+.combat-panel {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 6px;
+  padding: 8px;
+  background: linear-gradient(180deg, #2a1f33, #1b1a33);
+  border: 2px solid var(--color-accent-red, #c0394f);
+}
+.combat-panel[hidden] { display: none; }
+.combat-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
+  margin-bottom: 6px;
+}
+.combat-title {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
+  margin: 0; font-size: 0.95rem; font-family: var(--font-ui); color: var(--color-text-primary);
+}
+.combat-round {
+  padding: 1px 8px; border-radius: 2px;
+  background: var(--color-accent-gold, #c9a84c); color: #25243f; font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase;
+}
+.combat-now b { color: var(--color-accent-gold-light, #f4d78a); }
+.combat-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.combat-order {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  margin: 0; padding: 0; list-style: none;
+}
+.combat-entry {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 32px; padding: 3px 6px 3px 3px;
+  background: #141226; border: 1px solid #3a3760; border-left: 3px solid #3a3760;
+  font-size: 0.8rem; color: var(--color-text-primary);
+}
+.combat-entry.npc { border-left-color: var(--color-accent-red, #c0394f); }
+.combat-entry.player { border-left-color: var(--color-accent-gold-dark, #8f7a3f); }
+.combat-entry.me { border-color: var(--color-accent-gold-dark, #8f7a3f); }
+.combat-entry.waiting { opacity: 0.7; }
+.combat-entry.now {
+  opacity: 1;
+  background: rgba(201, 168, 76, 0.2);
+  border-color: var(--color-accent-gold, #c9a84c);
+  box-shadow: 0 0 0 1px var(--color-accent-gold, #c9a84c);
+}
+.combat-pos {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #3a3760; color: var(--color-text-secondary); font-size: 0.7rem; font-weight: bold;
+}
+.combat-entry.now .combat-pos { background: var(--color-accent-gold, #c9a84c); color: #25243f; }
+.combat-name small { color: var(--color-text-secondary); font-size: 0.68rem; }
+.combat-status { font-size: 0.68rem; color: var(--color-accent-gold-light, #f4d78a); font-style: italic; }
+.combat-total {
+  min-width: 22px; text-align: right; font-family: var(--font-ui); font-weight: bold;
+  color: var(--color-accent-gold-light, #f4d78a); font-variant-numeric: tabular-nums;
+}
+.combat-total.pending { color: var(--color-text-muted, #6a6080); }
+.combat-remove {
+  padding: 0 4px; border: 0; background: none; cursor: pointer;
+  color: var(--color-text-muted, #6a6080); font-size: 0.75rem;
+}
+.combat-remove:hover, .combat-remove:focus-visible { color: var(--color-accent-red, #c0394f); }
+.combat-roll, .combat-end-turn { animation: combat-pulse 1.6s ease-in-out infinite; }
+@keyframes combat-pulse { 50% { box-shadow: 0 0 0 4px rgba(201, 168, 76, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .combat-roll, .combat-end-turn { animation: none; } }
+@media (max-width: 600px) {
+  .combat-actions { width: 100%; }
+  .combat-actions .btn { flex: 1 1 auto; }
+}

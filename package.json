@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "npx vite",
+    "dev:local": "vite --mode emulador",
+    "emuladores": "cd firebase && npx -y firebase-tools@15 emulators:start --only auth,firestore,database --project demo-mesa-rpg",
     "build": "npx vite build",
     "preview": "npx vite preview",
     "test": "node --test tests/*.test.js",

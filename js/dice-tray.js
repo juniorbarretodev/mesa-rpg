@@ -187,7 +187,7 @@ export const DiceTray = {
   },
 
   // Mostra no visor uma rolagem feita fora da bandeja (ex.: ação da ficha)
-  show(result) { this._show(result); },
+  show(result, error = '') { this._show(result, error); },
 
   _show(result, error = '') {
     const display = this.el?.querySelector('#trayDisplay');

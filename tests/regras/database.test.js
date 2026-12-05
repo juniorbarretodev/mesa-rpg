@@ -22,7 +22,7 @@ beforeEach(async () => {
     await set(ref(ctx.database(), `rooms/${ROOM}`), {
       masterId: 'mestre',
       presence: { mestre: { online: true }, lia: { online: true } },
-      initiativePhase: { active: true, rolls: { lia: { id: 'lia', roll: null } } }
+      battleState: { active: true, phase: 'initiative', rollTurn: 'lia', rollQueue: ['lia'], entries: { lia: { id: 'lia', name: 'Lia', type: 'player', mod: 2 } } }
     });
   });
 });
@@ -38,9 +38,20 @@ test('jogador novo entra: lê a sala, marca presença, conversa e rola dados', a
   await assertSucceeds(push(ref(db, path('dice')), { rolledById: 'kael', timestamp: Date.now(), total: 12 }));
 });
 
-test('jogador rola a própria iniciativa', async () => {
-  await assertSucceeds(update(ref(as('lia'), path('initiativePhase')), { 'rolls/lia/roll': 14, 'rolls/lia/total': 16 }));
-  await assertSucceeds(set(ref(as('lia'), path('playerInitMods/lia')), { mod: 2 }));
+test('jogador rola a própria iniciativa e passa a vez; quem não está na mesa não mexe', async () => {
+  await assertSucceeds(update(ref(as('lia'), path('battleState')), { 'entries/lia/roll': 14, 'entries/lia/total': 16, rollTurn: null }));
+  await assertFails(update(ref(as('intruso'), path('battleState')), { phase: 'turns' }));
+});
+
+test('pedido de dano: jogador cria em seu nome, só o mestre apaga', async () => {
+  const pedido = { by: 'lia', targetId: 'token_1', kind: 'damage', amount: 36, ts: Date.now(), ability: 'Bola de Fogo' };
+  await assertSucceeds(set(ref(as('lia'), path('actions/a1')), pedido));
+  await assertFails(set(ref(as('lia'), path('actions/a1')), null), 'jogador não apaga nem edita');
+  await assertFails(set(ref(as('lia'), path('actions/a2')), { ...pedido, by: 'mestre' }), 'em nome de outro');
+  await assertFails(set(ref(as('lia'), path('actions/a3')), { ...pedido, amount: 5000 }), 'dano absurdo');
+  await assertFails(set(ref(as('lia'), path('actions/a4')), { ...pedido, kind: 'matar' }));
+  await assertFails(set(ref(as('kael'), path('actions/a5')), { ...pedido, by: 'kael' }), 'fora da mesa');
+  await assertSucceeds(set(ref(as('mestre'), path('actions/a1')), null));
 });
 
 test('ninguém fala nem rola em nome de outro, nem marca presença alheia', async () => {
