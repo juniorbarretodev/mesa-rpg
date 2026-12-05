@@ -72,7 +72,13 @@ export const PresetMaps = [
   { id: 'masmorra', label: 'Masmorra',       src: `${IMG}/maps/masmorra.png`, music: 'masmorra' },
   { id: 'floresta', label: 'Estrada na floresta', src: `${IMG}/maps/floresta.png`, music: 'floresta' },
   { id: 'caverna',  label: 'Caverna',        src: `${IMG}/maps/caverna.png`,  music: 'caverna' },
-  { id: 'praca',    label: 'Praça da vila',  src: `${IMG}/maps/praca.png`,    music: 'praca' }
+  { id: 'praca',    label: 'Praça da vila',  src: `${IMG}/maps/praca.png`,    music: 'praca' },
+  { id: 'acampamento', label: 'Acampamento', src: `${IMG}/maps/acampamento.png`, music: 'acampamento' },
+  { id: 'castelo', label: 'Salão do trono', src: `${IMG}/maps/castelo.png`, music: 'castelo' },
+  { id: 'cemiterio', label: 'Cemitério ao luar', src: `${IMG}/maps/cemiterio.png`, music: 'cemiterio' },
+  { id: 'pantano', label: 'Pântano', src: `${IMG}/maps/pantano.png`, music: 'pantano' },
+  { id: 'porto', label: 'Porto e cais', src: `${IMG}/maps/porto.png`, music: 'porto' },
+  { id: 'templo', label: 'Templo', src: `${IMG}/maps/templo.png`, music: 'templo' }
   // [mapas-novos]
 ];
 
