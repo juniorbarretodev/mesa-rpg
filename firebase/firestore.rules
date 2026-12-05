@@ -64,8 +64,10 @@ service cloud.firestore {
     }
     
     match /rooms/{roomId} {
-      allow read: if isAuthenticated() && 
-        (isMaster(resource.data) || isRoomPlayer(roomId));
+      // Qualquer pessoa logada lê a sala: é assim que o código é conferido ao
+      // entrar (o jogador ainda não está na lista de jogadores). A sala só tem
+      // nome, código, mestre e situação; fichas e conversa ficam em outro lugar.
+      allow read: if isAuthenticated();
       
       allow create: if isAuthenticated() && 
         request.resource.data.masterId == request.auth.uid;
@@ -73,10 +75,12 @@ service cloud.firestore {
       allow update: if isAuthenticated() && isMaster(resource.data);
       allow delete: if false;
       
+      // Cada um escreve o próprio registro na sala; o mestre, qualquer um.
       match /players/{playerId} {
         allow read: if isAuthenticated();
-        allow write: if isAuthenticated() && 
-          (playerId == request.auth.uid || isRoomPlayer(roomId));
+        allow write: if isAuthenticated() &&
+          (playerId == request.auth.uid ||
+           request.auth.uid == get(/databases/$(database)/documents/rooms/$(roomId)).data.masterId);
       }
     }
     
@@ -90,7 +94,8 @@ service cloud.firestore {
     match /sheets/{roomId}/players/{playerId} {
       // Todos na sala veem as fichas (faixa do grupo); o dono edita tudo.
       allow read: if isAuthenticated() && isInRoom(roomId) &&
-        (isRoomPlayer(roomId) || isMaster(get(/databases/$(database)/documents/rooms/$(roomId)).data));
+        (playerId == request.auth.uid || isRoomPlayer(roomId) ||
+         isMaster(get(/databases/$(database)/documents/rooms/$(roomId)).data));
 
       // O dono escreve a própria ficha, mas não pode:
       //  - se dar "conferida pelo mestre" (reviewed só o mestre liga);
