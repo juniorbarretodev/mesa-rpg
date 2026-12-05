@@ -28,3 +28,6 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# Imagens originais dos mapas antes de importar (tools/maps/importar_mapas.py)
+novos-mapas/

@@ -80,6 +80,7 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 ├── public/img/         # Kit de arte em pixel art (tokens, mapas, UI, VFX)
 ├── public/sounds/retro/ # Sons retrô (gerados por tools/audio/gerar_sons.py)
 ├── tools/audio/        # Sintetizador do pacote de sons
+├── tools/maps/         # Importa mapas prontos novos (docs/arte/MAPAS_NOVOS.md)
 ├── docs/arte/          # Guia de prompts e catálogo visual do kit de arte
 ├── docs/audio/         # Análise dos sons do portal
 └── firebase/           # Regras de segurança (Firestore, Realtime DB, Storage)

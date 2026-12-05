@@ -282,6 +282,10 @@ Troque a descrição do cenário nos prompts acima:
 - **Caverna:** `cave with uneven rock walls, glowing blue mushrooms, underground pool, stalagmites`
 - **Praça da vila:** `cobblestone village square with a central well, market stalls, timber houses at the edges`
 
+### 6.5 Mapas novos (com música)
+Seis mapas novos (cemitério, porto, templo, salão do trono, pântano e acampamento), com prompts
+prontos e um script que coloca a imagem no portal: veja [`MAPAS_NOVOS.md`](MAPAS_NOVOS.md).
+
 ---
 
 ## 7. Texturas (tiles repetíveis)
