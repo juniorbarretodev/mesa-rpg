@@ -438,6 +438,7 @@
           <button class="btn btn-warning btn-sm" id="finalizeInitBtn" style="display:none;"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/aguardando.png" alt="">Finalizar Iniciativa</button>
           <button class="btn btn-warning btn-sm" id="masterEndTurnBtn" style="display:none;"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/turno.png" alt="">Fim de Turno</button>
           <button class="btn btn-secondary btn-sm" id="soundToggle" title="Ligar/desligar som">Som: ligado</button>
+          <span class="music-ctl"><button class="btn btn-secondary btn-sm" id="musicToggle" aria-pressed="true">♪ Música: ligada</button><input type="range" id="musicVolume" min="0" max="100" aria-label="Volume da música"></span>
           <button class="btn btn-danger btn-sm" id="endSessionBtn">Encerrar</button>
         </div>
       </div>
@@ -477,6 +478,15 @@
             <h4 class="book-sub">Meus mapas</h4>
             <div class="book-maps" id="myMaps"></div>
             <p class="book-hint text-muted">Toda imagem enviada fica aqui para as próximas mesas.</p>
+          </div>
+
+          <div class="panel book-form" id="musicPanel">
+            <h3 class="panel-title">Música</h3>
+            <label>Tocar
+              <select class="input" id="musicMode"></select>
+            </label>
+            <label class="book-check"><input type="checkbox" id="musicBattle" checked> Música de batalha durante a batalha</label>
+            <p class="book-hint text-muted" id="musicNow" aria-live="polite">Sem música agora.</p>
           </div>
 
           <div class="panel">
@@ -604,6 +614,8 @@
     import { playerAvatarHtml } from './js/assets.js';
     import { MasterBook } from './js/master-book.js';
     import { mountSceneView } from './js/scene-view.js';
+    import { MusicPlayer } from './js/music.js';
+    import { MusicRoom } from './js/music-room.js';
     import { fitMapToWidth } from './js/map-fit.js';
     import { RoomSystem } from './js/room.js';
     import { ChatSystem } from './js/chat.js';
@@ -655,6 +667,7 @@
         await MasterSystem.initialize();
         MasterBook.mount(document.querySelector('.mesa-left'));
         mountSceneView(document.getElementById('sceneCard'), roomCode);
+        MusicRoom.attach(roomCode, { isMaster: true });
         await BattleSystem.initialize();
         if (window.DrawSystem) {
           // Sync DrawSystem to use the mapDrawingCanvas MapSystem created
@@ -735,6 +748,7 @@
     });
 
     SoundManager.bindToggle(document.getElementById('soundToggle'));
+    MusicPlayer.bindControls(document.getElementById('musicToggle'), document.getElementById('musicVolume'));
 
     document.getElementById('endSessionBtn').addEventListener('click', async () => {
       await MasterSystem.endSession();

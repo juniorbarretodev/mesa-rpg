@@ -1,6 +1,6 @@
 // Livro do mestre: a coluna da esquerda da mesa do mestre, em abas.
 //
-//   Mapa      mapas prontos do kit + "meus mapas" (users/{uid}/maps)
+//   Mapa      mapas prontos do kit + "meus mapas" (users/{uid}/maps) + música da mesa
 //   Peças     caixa do kit de arte (arrastar para o tabuleiro) + peças em jogo
 //   Bestiário modelos de NPC guardados na conta (users/{uid}/bestiary)
 //   Cena      título, narração e imagem que os jogadores veem (rooms/{sala}/scene)
@@ -19,6 +19,8 @@ import { Portraits, PresetMaps } from './assets.js';
 import { SRD_ATTRIBUTION, SRD_CHANGES, searchConditions } from './conditions.js';
 import { escapeHtml, safeImageUrl } from './utils.js';
 import { ALIGN_LABEL, modelFromNpc } from './bestiary.js';
+import { MusicRoom } from './music-room.js';
+import { TRACKS, TRACK_BY_ID } from './music-tracks.js';
 
 const TAB_KEY = 'mesa-rpg-livro-aba';
 const MAX_MAPS = 30;
@@ -45,6 +47,7 @@ export const MasterBook = {
     this.root = root;
     this._mountTabs();
     this._mountMaps();
+    this._mountMusic();
     this._mountKit();
     this._mountBestiary();
     this._mountScene();
@@ -73,7 +76,7 @@ export const MasterBook = {
   // ---------- Mapa ----------
   _mountMaps() {
     const preset = this.root.querySelector('#presetMaps');
-    preset.innerHTML = PresetMaps.map(m => this._mapButton(m.src, m.label)).join('');
+    preset.innerHTML = PresetMaps.map(m => this._mapButton(m.src, m.label, null, TRACK_BY_ID[m.music]?.name)).join('');
     this.root.querySelector('[data-pane="mapa"]').addEventListener('click', async (e) => {
       const del = e.target.closest('[data-map-del]');
       if (del) { e.stopPropagation(); await this.forgetMap(del.dataset.mapDel); return; }
@@ -85,9 +88,10 @@ export const MasterBook = {
     this._loadMyMaps();
   },
 
-  _mapButton(src, label, id = null) {
+  _mapButton(src, label, id = null, music = null) {
+    const title = `Usar ${label}${music ? ` (música: ${music})` : ''}`;
     return `<div class="book-map">
-      <button type="button" class="book-map-pick" data-map="${escapeHtml(src)}" title="Usar ${escapeHtml(label)}">
+      <button type="button" class="book-map-pick" data-map="${escapeHtml(src)}" title="${escapeHtml(title)}">
         <img src="${escapeHtml(src)}" alt="" loading="lazy"><span>${escapeHtml(label)}</span>
       </button>
       ${id ? `<button type="button" class="icon-btn book-map-del" data-map-del="${escapeHtml(id)}" title="Esquecer ${escapeHtml(label)}" aria-label="Esquecer ${escapeHtml(label)}">✕</button>` : ''}
@@ -124,6 +128,33 @@ export const MasterBook = {
   async forgetMap(id) {
     await deleteDoc(userDoc('maps', id));
     await this._loadMyMaps();
+  },
+
+  // ---------- Música ----------
+  _mountMusic() {
+    const select = this.root.querySelector('#musicMode');
+    const battle = this.root.querySelector('#musicBattle');
+    const now = this.root.querySelector('#musicNow');
+    if (!select) return;
+    select.innerHTML = '<option value="auto">Automática (pelo mapa)</option>'
+      + `<optgroup label="Sempre esta">${TRACKS.map(t => `<option value="fixed:${t.id}" title="${escapeHtml(t.name)}">${escapeHtml(t.mood)}</option>`).join('')}</optgroup>`
+      + '<option value="off">Silêncio</option>';
+    select.addEventListener('change', () => {
+      const [mode, id] = select.value.split(':');
+      MusicRoom.setMode(mode, id || null);
+      SoundManager.playButtonClick();
+    });
+    battle.addEventListener('change', () => MusicRoom.setBattleMusic(battle.checked));
+    MusicRoom.onChange((state) => {
+      const { mode, fixed, battle: onBattle } = MusicRoom.settings;
+      select.value = mode === 'fixed' && fixed ? `fixed:${fixed}` : mode;
+      battle.checked = onBattle;
+      battle.disabled = mode !== 'auto';
+      const t = state?.track && TRACK_BY_ID[state.track];
+      now.textContent = t ? `Tocando: ${t.name} (${t.mood}).`
+        : mode === 'auto' && MusicRoom.mapUrl ? 'Este mapa não tem música própria: escolha uma em "Sempre esta".'
+        : 'Sem música agora.';
+    });
   },
 
   // ---------- Peças ----------

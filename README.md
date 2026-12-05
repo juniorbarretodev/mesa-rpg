@@ -23,6 +23,7 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 - **Bandeja de dados** com vantagem/desvantagem, crítico e falha destacados, notação livre (`1d20+1d4+3`), comando `/r` no chat, registro público de quem rolou o quê e **rolagem secreta do mestre**.
 - **Chat em tempo real** com registro de alterações de ficha.
 - **Efeitos sonoros retrô** gerados por código (`tools/audio/gerar_sons.py`): dados com crítico e falha, magias por elemento, turnos, dano, cura e vitória, com botão de mudo lembrado entre as páginas.
+- **Trilha sonora 8-bit** composta para o portal e tocada por um sintetizador no navegador (Web Audio API), sem arquivo de áudio: cada mapa pronto tem a sua música, a batalha troca para a música de batalha, e todos na mesa ouvem o mesmo trecho ao mesmo tempo. O mestre pode fixar uma música ou deixar em silêncio; cada jogador tem botão e volume próprios.
 - **Arte em pixel art** própria: retratos de heróis, inimigos e NPCs nos tokens, mapas prontos, ícones de dados e ilustrações de interface.
 
 ## 🛠️ Tecnologias
@@ -68,6 +69,10 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 │   ├── conditions-ui.js # Janela de condições e selos na peça
 │   ├── scene-view.js   # Cena mostrada aos jogadores acima do tabuleiro
 │   ├── sounds.js       # Efeitos sonoros
+│   ├── music-core.js   # Partituras → notas, posição no loop (funções puras)
+│   ├── music-tracks.js # As 12 músicas (composições originais)
+│   ├── music.js        # Sintetizador 8-bit (Web Audio)
+│   ├── music-room.js   # Música da mesa sincronizada pelo Realtime Database
 │   ├── assets.js       # Catálogo das imagens (retratos, mapas, ícones)
 │   └── utils.js        # Escape de HTML / renderização segura
 ├── css/                # Estilos por módulo (table.css = disposição da mesa)

@@ -517,6 +517,7 @@
         <div class="flex gap-md flex-center">
           <span class="badge badge-gold" id="roomCode">-----</span>
           <button class="btn btn-secondary btn-sm" id="soundToggle" title="Ligar/desligar som">Som: ligado</button>
+          <span class="music-ctl"><button class="btn btn-secondary btn-sm" id="musicToggle" aria-pressed="true">♪ Música: ligada</button><input type="range" id="musicVolume" min="0" max="100" aria-label="Volume da música"></span>
           <button class="btn btn-danger btn-sm" id="leaveBtn">Sair</button>
         </div>
       </div>
@@ -648,6 +649,8 @@
     import { DiceTray } from './js/dice-tray.js';
     import { parseRollCommand } from './js/dice-core.js';
     import { mountSceneView } from './js/scene-view.js';
+    import { MusicPlayer } from './js/music.js';
+    import { MusicRoom } from './js/music-room.js';
     import { conditionsOf } from './js/condition-state.js';
     import { conditionBadgesHtml } from './js/conditions-ui.js';
 
@@ -689,6 +692,7 @@
         ChatSystem.subscribeToChat(roomCode, renderChat);
         mountDiceTray();
         mountSceneView(document.getElementById('sceneCard'), roomCode);
+        MusicRoom.attach(roomCode, { isMaster: RoomSystem.isMaster });
 
         // Carrega initMods em tempo real
         const allPlayerCardsSub = (snap) => {
@@ -1272,6 +1276,7 @@
     });
 
     SoundManager.bindToggle(document.getElementById('soundToggle'));
+    MusicPlayer.bindControls(document.getElementById('musicToggle'), document.getElementById('musicVolume'));
 
     document.getElementById('leaveBtn').addEventListener('click', async () => {
       await RoomSystem.leaveRoom(roomCode);

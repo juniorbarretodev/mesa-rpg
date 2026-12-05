@@ -65,13 +65,24 @@ export const DiceIcons = {
   '2d6':   `${IMG}/ui/dice/2d6.png`
 };
 
+// Mapas prontos. `music` é a faixa de js/music-tracks.js que toca com o mapa.
+// Mapas novos: tools/maps/importar_mapas.py adiciona a linha aqui.
 export const PresetMaps = [
-  { id: 'taverna',  label: 'Taverna',        src: `${IMG}/maps/taverna.png` },
-  { id: 'masmorra', label: 'Masmorra',       src: `${IMG}/maps/masmorra.png` },
-  { id: 'floresta', label: 'Estrada na floresta', src: `${IMG}/maps/floresta.png` },
-  { id: 'caverna',  label: 'Caverna',        src: `${IMG}/maps/caverna.png` },
-  { id: 'praca',    label: 'Praça da vila',  src: `${IMG}/maps/praca.png` }
+  { id: 'taverna',  label: 'Taverna',        src: `${IMG}/maps/taverna.png`,  music: 'taverna' },
+  { id: 'masmorra', label: 'Masmorra',       src: `${IMG}/maps/masmorra.png`, music: 'masmorra' },
+  { id: 'floresta', label: 'Estrada na floresta', src: `${IMG}/maps/floresta.png`, music: 'floresta' },
+  { id: 'caverna',  label: 'Caverna',        src: `${IMG}/maps/caverna.png`,  music: 'caverna' },
+  { id: 'praca',    label: 'Praça da vila',  src: `${IMG}/maps/praca.png`,    music: 'praca' }
+  // [mapas-novos]
 ];
+
+// Música do mapa pela URL da imagem (mapa enviado pelo mestre não tem música própria)
+export function musicForMap(url) {
+  if (!url) return null;
+  let path = String(url);
+  try { path = new URL(path, 'http://x').pathname; } catch { /* usa como veio */ }
+  return PresetMaps.find(m => path === m.src || path.endsWith(m.src))?.music || null;
+}
 
 export const EmptyStates = {
   players: `${IMG}/states/sem-jogadores.png`,

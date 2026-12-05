@@ -39,6 +39,10 @@
           ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid",
           ".validate": "newData.isNumber()"
         },
+        "music": {
+          ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid",
+          ".validate": "!newData.exists() || (newData.child('mode').isString() && newData.child('mode').val().matches(/^(auto|fixed|off)$/) && newData.child('startedAt').isNumber() && (!newData.child('track').exists() || (newData.child('track').isString() && newData.child('track').val().length <= 24)) && (!newData.child('fixed').exists() || (newData.child('fixed').isString() && newData.child('fixed').val().length <= 24)) && (!newData.child('battle').exists() || newData.child('battle').isBoolean()))"
+        },
         "scene": {
           ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid",
           ".validate": "!newData.exists() || (newData.child('title').isString() && newData.child('title').val().length <= 80 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 1500)))"
