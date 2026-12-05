@@ -1,0 +1,289 @@
+[
+  {
+    "id": "ui/clique",
+    "categoria": "Interface",
+    "quando": "Botões e abas",
+    "arquivo": "/sounds/retro/ui/clique.mp3",
+    "duracao": 0.04
+  },
+  {
+    "id": "ui/confirmar",
+    "categoria": "Interface",
+    "quando": "Salvar perfil, criar sala, copiar código",
+    "arquivo": "/sounds/retro/ui/confirmar.mp3",
+    "duracao": 0.14
+  },
+  {
+    "id": "ui/erro",
+    "categoria": "Interface",
+    "quando": "Login falhou, sem mana, ação inválida",
+    "arquivo": "/sounds/retro/ui/erro.mp3",
+    "duracao": 0.25
+  },
+  {
+    "id": "ui/notificacao",
+    "categoria": "Interface",
+    "quando": "Mensagem do sistema, NPC criado",
+    "arquivo": "/sounds/retro/ui/notificacao.mp3",
+    "duracao": 0.36
+  },
+  {
+    "id": "ui/abrir-modal",
+    "categoria": "Interface",
+    "quando": "Abrir janela (NPC, status)",
+    "arquivo": "/sounds/retro/ui/abrir-modal.mp3",
+    "duracao": 0.08
+  },
+  {
+    "id": "ui/fechar-modal",
+    "categoria": "Interface",
+    "quando": "Fechar janela",
+    "arquivo": "/sounds/retro/ui/fechar-modal.mp3",
+    "duracao": 0.08
+  },
+  {
+    "id": "ui/entrou-sala",
+    "categoria": "Interface",
+    "quando": "Jogador entrou no lobby",
+    "arquivo": "/sounds/retro/ui/entrou-sala.mp3",
+    "duracao": 0.21
+  },
+  {
+    "id": "ui/saiu-sala",
+    "categoria": "Interface",
+    "quando": "Jogador saiu do lobby",
+    "arquivo": "/sounds/retro/ui/saiu-sala.mp3",
+    "duracao": 0.21
+  },
+  {
+    "id": "dados/rolar",
+    "categoria": "Dados",
+    "quando": "Início da rolagem",
+    "arquivo": "/sounds/retro/dados/rolar.mp3",
+    "duracao": 0.51
+  },
+  {
+    "id": "dados/cair",
+    "categoria": "Dados",
+    "quando": "Resultado comum",
+    "arquivo": "/sounds/retro/dados/cair.mp3",
+    "duracao": 0.16
+  },
+  {
+    "id": "dados/critico",
+    "categoria": "Dados",
+    "quando": "20 natural (acerto crítico)",
+    "arquivo": "/sounds/retro/dados/critico.mp3",
+    "duracao": 0.74
+  },
+  {
+    "id": "dados/falha",
+    "categoria": "Dados",
+    "quando": "1 natural (falha crítica)",
+    "arquivo": "/sounds/retro/dados/falha.mp3",
+    "duracao": 1.26
+  },
+  {
+    "id": "batalha/inicio",
+    "categoria": "Batalha",
+    "quando": "Ativar batalha",
+    "arquivo": "/sounds/retro/batalha/inicio.mp3",
+    "duracao": 0.95
+  },
+  {
+    "id": "batalha/vitoria",
+    "categoria": "Batalha",
+    "quando": "Encerrar batalha",
+    "arquivo": "/sounds/retro/batalha/vitoria.mp3",
+    "duracao": 1.4
+  },
+  {
+    "id": "batalha/seu-turno",
+    "categoria": "Batalha",
+    "quando": "Jogador da vez (só para ele)",
+    "arquivo": "/sounds/retro/batalha/seu-turno.mp3",
+    "duracao": 0.56
+  },
+  {
+    "id": "batalha/proximo-turno",
+    "categoria": "Batalha",
+    "quando": "Turno passa para outro participante",
+    "arquivo": "/sounds/retro/batalha/proximo-turno.mp3",
+    "duracao": 0.16
+  },
+  {
+    "id": "batalha/nova-rodada",
+    "categoria": "Batalha",
+    "quando": "Começa uma nova rodada",
+    "arquivo": "/sounds/retro/batalha/nova-rodada.mp3",
+    "duracao": 0.9
+  },
+  {
+    "id": "batalha/iniciativa",
+    "categoria": "Batalha",
+    "quando": "Fase de iniciativa começa",
+    "arquivo": "/sounds/retro/batalha/iniciativa.mp3",
+    "duracao": 0.8
+  },
+  {
+    "id": "combate/corte",
+    "categoria": "Combate",
+    "quando": "Ataque corpo a corpo / espada",
+    "arquivo": "/sounds/retro/combate/corte.mp3",
+    "duracao": 0.2
+  },
+  {
+    "id": "combate/flecha",
+    "categoria": "Combate",
+    "quando": "Ataque à distância",
+    "arquivo": "/sounds/retro/combate/flecha.mp3",
+    "duracao": 0.23
+  },
+  {
+    "id": "combate/impacto",
+    "categoria": "Combate",
+    "quando": "Dano aplicado",
+    "arquivo": "/sounds/retro/combate/impacto.mp3",
+    "duracao": 0.18
+  },
+  {
+    "id": "combate/bloqueio",
+    "categoria": "Combate",
+    "quando": "Ataque bloqueado / escudo",
+    "arquivo": "/sounds/retro/combate/bloqueio.mp3",
+    "duracao": 0.5
+  },
+  {
+    "id": "combate/hp-baixo",
+    "categoria": "Combate",
+    "quando": "HP do jogador chega a 25% ou menos",
+    "arquivo": "/sounds/retro/combate/hp-baixo.mp3",
+    "duracao": 0.72
+  },
+  {
+    "id": "morte/heroi",
+    "categoria": "Morte",
+    "quando": "HP do jogador chega a 0",
+    "arquivo": "/sounds/retro/morte/heroi.mp3",
+    "duracao": 1.68
+  },
+  {
+    "id": "morte/inimigo",
+    "categoria": "Morte",
+    "quando": "Inimigo derrotado",
+    "arquivo": "/sounds/retro/morte/inimigo.mp3",
+    "duracao": 0.55
+  },
+  {
+    "id": "morte/monstro",
+    "categoria": "Morte",
+    "quando": "Monstro / NPC derrotado",
+    "arquivo": "/sounds/retro/morte/monstro.mp3",
+    "duracao": 0.9
+  },
+  {
+    "id": "magia/fogo",
+    "categoria": "Magias",
+    "quando": "Fogo, chamas, incendiar",
+    "arquivo": "/sounds/retro/magia/fogo.mp3",
+    "duracao": 0.7
+  },
+  {
+    "id": "magia/gelo",
+    "categoria": "Magias",
+    "quando": "Gelo, congelar, frio",
+    "arquivo": "/sounds/retro/magia/gelo.mp3",
+    "duracao": 0.78
+  },
+  {
+    "id": "magia/trovao",
+    "categoria": "Magias",
+    "quando": "Raio, trovão, relâmpago",
+    "arquivo": "/sounds/retro/magia/trovao.mp3",
+    "duracao": 1.25
+  },
+  {
+    "id": "magia/cura",
+    "categoria": "Magias",
+    "quando": "Cura, curar, regenerar",
+    "arquivo": "/sounds/retro/magia/cura.mp3",
+    "duracao": 1.1
+  },
+  {
+    "id": "magia/bencao",
+    "categoria": "Magias",
+    "quando": "Bênção, abençoar, proteção",
+    "arquivo": "/sounds/retro/magia/bencao.mp3",
+    "duracao": 1.0
+  },
+  {
+    "id": "magia/veneno",
+    "categoria": "Magias",
+    "quando": "Veneno, ácido, toxina",
+    "arquivo": "/sounds/retro/magia/veneno.mp3",
+    "duracao": 0.8
+  },
+  {
+    "id": "magia/arcana",
+    "categoria": "Magias",
+    "quando": "Qualquer outra habilidade",
+    "arquivo": "/sounds/retro/magia/arcana.mp3",
+    "duracao": 0.62
+  },
+  {
+    "id": "magia/explosao",
+    "categoria": "Magias",
+    "quando": "Explosão, bola de fogo no impacto",
+    "arquivo": "/sounds/retro/magia/explosao.mp3",
+    "duracao": 1.0
+  },
+  {
+    "id": "status/atordoado",
+    "categoria": "Status",
+    "quando": "Aplicar atordoado",
+    "arquivo": "/sounds/retro/status/atordoado.mp3",
+    "duracao": 0.61
+  },
+  {
+    "id": "status/invisivel",
+    "categoria": "Status",
+    "quando": "Aplicar invisível",
+    "arquivo": "/sounds/retro/status/invisivel.mp3",
+    "duracao": 0.81
+  },
+  {
+    "id": "status/sangramento",
+    "categoria": "Status",
+    "quando": "Aplicar sangrando",
+    "arquivo": "/sounds/retro/status/sangramento.mp3",
+    "duracao": 0.47
+  },
+  {
+    "id": "status/escudo",
+    "categoria": "Status",
+    "quando": "Aplicar escudo / protegido",
+    "arquivo": "/sounds/retro/status/escudo.mp3",
+    "duracao": 0.6
+  },
+  {
+    "id": "mapa/token-colocar",
+    "categoria": "Mapa",
+    "quando": "Token colocado no mapa",
+    "arquivo": "/sounds/retro/mapa/token-colocar.mp3",
+    "duracao": 0.06
+  },
+  {
+    "id": "mapa/token-remover",
+    "categoria": "Mapa",
+    "quando": "Token removido",
+    "arquivo": "/sounds/retro/mapa/token-remover.mp3",
+    "duracao": 0.12
+  },
+  {
+    "id": "mapa/carregar",
+    "categoria": "Mapa",
+    "quando": "Mapa trocado",
+    "arquivo": "/sounds/retro/mapa/carregar.mp3",
+    "duracao": 0.41
+  }
+]

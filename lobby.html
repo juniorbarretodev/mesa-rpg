@@ -3,19 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sala de Espera - RPG Platform</title>
+  <title>Sala de Espera - Mesa RPG</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/art.css">
+  <link rel="icon" type="image/png" href="/img/brand/favicon.png">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/responsive.css">
 </head>
-<body class="page">
-  <header class="main-header" style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(212, 175, 55, 0.2);">
+<body class="page lobby-bg">
+  <header class="main-header" style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(201, 168, 76, 0.2);">
     <div class="container">
       <div class="flex flex-between flex-center">
-        <h1 style="font-size: 1.5rem; margin: 0;">🏰 <span id="roomName">Carregando...</span></h1>
+        <h1 style="font-size: 1.5rem; margin: 0; display:flex; align-items:center; gap:8px;"><img src="/img/brand/favicon.png" alt="" width="32" height="32" class="pixel"> <span id="roomName">Carregando...</span></h1>
         <div class="flex gap-md">
           <span class="badge badge-gold">Código: <strong id="roomCode">-----</strong></span>
           <button class="btn btn-secondary btn-sm" id="copyCodeBtn">Copiar Código</button>
+          <button class="btn btn-secondary btn-sm" id="soundToggle" title="Ligar/desligar som">Som: ligado</button>
           <button class="btn btn-danger btn-sm" id="leaveBtn">Sair</button>
         </div>
       </div>
@@ -28,7 +33,7 @@
         <div class="lobby-main">
           <div class="panel">
             <div class="panel-header">
-              <h2 class="panel-title">🎮 Jogadores</h2>
+              <h2 class="panel-title"><img class="ui-icon" src="/img/ui/tabs/geral.png" alt="">Jogadores</h2>
               <span id="playerCount" class="badge badge-blue">0 jogadores</span>
             </div>
             <div id="playersList" class="players-list">
@@ -41,7 +46,7 @@
 
           <div class="panel mt-md">
             <div class="panel-header">
-              <h2 class="panel-title">💬 Chat</h2>
+              <h2 class="panel-title">Chat</h2>
             </div>
             <div id="chatMessages" style="height: 300px; overflow-y: auto; padding: 1rem 0;">
               <p class="text-center text-muted">Aguardando mensagens...</p>
@@ -55,7 +60,7 @@
 
         <div class="lobby-sidebar">
           <div class="panel" id="userProfileShort" style="margin-bottom: 20px;">
-            <h3 class="panel-title mb-md">👤 Seu Perfil</h3>
+            <h3 class="panel-title mb-md">Seu Perfil</h3>
             <div class="flex items-center gap-md">
               <div class="player-avatar" id="yourAvatar" style="width: 50px; height: 50px;">?</div>
               <div class="flex flex-col">
@@ -65,18 +70,24 @@
             </div>
           </div>
 
+          <div id="characterPicker" class="panel hidden" style="margin-bottom: 20px;">
+            <h3 class="panel-title mb-md"><img class="ui-icon" src="/img/ui/tabs/grimorio.png" alt="">Seu personagem</h3>
+            <div id="pickerBody" class="picker-body"><p class="text-muted">Carregando...</p></div>
+            <a href="personagens.html" target="_blank" rel="noopener" class="text-muted" style="font-size: 0.8rem;">Criar ou editar personagens (abre outra aba)</a>
+          </div>
+
           <div id="masterActions" class="panel hidden">
-            <h3 class="panel-title mb-md">🎭 Ações do Mestre</h3>
+            <h3 class="panel-title mb-md"><img class="ui-icon" src="/img/ui/markers/mestre.png" alt="">Ações do Mestre</h3>
             <button class="btn btn-success btn-block mb-sm" id="startSessionBtn">
               ▶️ Iniciar Sessão
             </button>
             <button class="btn btn-secondary btn-block" id="testSoundBtn">
-              🔊 Testar Som
+              Testar Som
             </button>
           </div>
 
           <div class="panel">
-            <h3 class="panel-title mb-md">📋 Status</h3>
+            <h3 class="panel-title mb-md">Status</h3>
             <div class="flex flex-col gap-sm">
               <div class="flex flex-between">
                 <span class="text-muted">Sua função:</span>
@@ -91,14 +102,14 @@
           </div>
 
           <div class="panel">
-            <h3 class="panel-title mb-md">🎲 Dados Rápidos</h3>
+            <h3 class="panel-title mb-md"><img class="ui-icon" src="/img/ui/dice/d20.png" alt="">Dados Rápidos</h3>
             <div class="flex gap-sm flex-wrap">
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d4">1d4</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d6">1d6</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d8">1d8</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d10">1d10</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d12">1d12</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d20">1d20</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d4"><img class="dice-icon" src="/img/ui/dice/d4.png" alt="">1d4</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d6"><img class="dice-icon" src="/img/ui/dice/d6.png" alt="">1d6</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d8"><img class="dice-icon" src="/img/ui/dice/d8.png" alt="">1d8</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d10"><img class="dice-icon" src="/img/ui/dice/d10.png" alt="">1d10</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d12"><img class="dice-icon" src="/img/ui/dice/d12.png" alt="">1d12</button>
+              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d20"><img class="dice-icon" src="/img/ui/dice/d20.png" alt="">1d20</button>
             </div>
             <div id="diceResult" class="mt-md text-center" style="font-size: 1.5rem; min-height: 2rem;"></div>
           </div>
@@ -109,10 +120,16 @@
 
   <script type="module">
     import { AuthSystem } from './js/auth.js';
+    import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
+    import { playerAvatarHtml } from './js/assets.js';
     import { RoomSystem } from './js/room.js';
     import { ChatSystem } from './js/chat.js';
     import { DiceSystem } from './js/dice.js';
     import { SoundManager } from './js/sounds.js';
+    import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+    import { db } from './js/firebase.js';
+    import { CharacterStore } from './js/characters-store.js';
+    import { toRoomSheet } from './js/character.js';
 
     const urlParams = new URLSearchParams(window.location.search);
     const roomCode = urlParams.get('code');
@@ -145,6 +162,8 @@
 
         if (isMaster) {
           document.getElementById('masterActions').classList.remove('hidden');
+        } else {
+          setupCharacterPicker(roomCode);
         }
 
         // Habilita o chat após entrar na sala
@@ -159,9 +178,9 @@
         if (profile) {
           document.getElementById('yourNick').textContent = profile.nick || AuthSystem.currentNick;
           if (profile.avatarUrl) {
-            document.getElementById('yourAvatar').innerHTML = `<img src="${profile.avatarUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
+            document.getElementById('yourAvatar').innerHTML = `<img src="${safeImageUrl(profile.avatarUrl)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`;
           } else {
-            document.getElementById('yourAvatar').textContent = (profile.nick || AuthSystem.currentNick)?.[0].toUpperCase();
+            document.getElementById('yourAvatar').innerHTML = playerAvatarHtml({ role: RoomSystem.isMaster ? 'master' : 'player' });
           }
         }
 
@@ -198,24 +217,77 @@
 
     init();
 
+    // ---------- Escolha do personagem (só jogadores) ----------
+    async function setupCharacterPicker(code) {
+      const panel = document.getElementById('characterPicker');
+      const body = document.getElementById('pickerBody');
+      panel.classList.remove('hidden');
+      const sheetRef = doc(db, 'sheets', code, 'players', AuthSystem.currentUser.uid);
+
+      const render = async () => {
+        const [characters, current] = await Promise.all([
+          CharacterStore.list(),
+          getDoc(sheetRef).then(s => (s.exists() ? s.data() : null))
+        ]);
+        if (!characters.length) {
+          body.innerHTML = `<p class="text-muted" style="font-size:0.85rem;">Você ainda não tem personagens salvos.
+            Crie um em <a href="personagens.html" target="_blank" rel="noopener">Meus personagens</a> e volte aqui.</p>
+            <button class="btn btn-secondary btn-sm" id="pickerReload">Atualizar lista</button>`;
+          document.getElementById('pickerReload').onclick = render;
+          return;
+        }
+        body.innerHTML = `
+          ${current ? `<p class="picker-current">Na mesa: <b>${escapeHtml(current.name || '?')}</b>
+            ${current.reviewed ? '<span class="badge badge-gold">conferida</span>' : '<span class="badge">o mestre vai conferir</span>'}</p>` : ''}
+          <label class="input-label" for="pickerSelect">Levar para esta mesa:</label>
+          <select id="pickerSelect" class="input">
+            ${characters.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === current?.characterId ? 'selected' : ''}>${escapeHtml(c.name)} — ${escapeHtml(c.class)} Nv. ${c.level}</option>`).join('')}
+          </select>
+          <div class="flex gap-sm mt-sm">
+            <button class="btn btn-primary btn-sm" id="pickerUse">${current ? 'Trocar' : 'Usar este'}</button>
+            <button class="btn btn-secondary btn-sm" id="pickerReload">Atualizar lista</button>
+          </div>`;
+        document.getElementById('pickerReload').onclick = render;
+        document.getElementById('pickerUse').onclick = async () => {
+          const chosen = characters.find(c => c.id === document.getElementById('pickerSelect').value);
+          if (!chosen) return;
+          if (current && !confirm(`Trocar a ficha desta mesa por "${chosen.name}"? A ficha atual da mesa será substituída.`)) return;
+          await setDoc(sheetRef, { ...toRoomSheet(chosen), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+          SoundManager.playConfirm();
+          render();
+        };
+      };
+      render();
+    }
+
+    // Som quando alguém entra ou sai (a primeira lista só registra quem já está)
+    let knownOnline = null;
+    function playPresenceSounds(players) {
+      const online = new Set(players.filter(p => p.online).map(p => p.id || p.uid || p.nick));
+      if (knownOnline) {
+        if ([...online].some(id => !knownOnline.has(id))) SoundManager.playPlayerJoined();
+        else if ([...knownOnline].some(id => !online.has(id))) SoundManager.playPlayerLeft();
+      }
+      knownOnline = online;
+    }
+
     function renderPlayers(players) {
+      playPresenceSounds(players);
       const container = document.getElementById('playersList');
       document.getElementById('playerCount').textContent = `${players.length} jogador${players.length !== 1 ? 'es' : ''}`;
 
       if (players.length === 0) {
-        container.innerHTML = '<p class="text-center text-muted">Nenhum jogador conectado</p>';
+        container.innerHTML = '<div class="empty-state"><img src="/img/states/sem-jogadores.png" alt=""><p class="text-muted">Nenhum jogador conectado</p></div>';
         return;
       }
 
       container.innerHTML = players.map(p => {
-        const avatarContent = p.avatarUrl 
-          ? `<img src="${p.avatarUrl}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;">`
-          : p.nick?.[0]?.toUpperCase() || '?';
+        const avatarContent = playerAvatarHtml(p);
           
         return `
           <div class="player-item">
             <div class="player-avatar">${avatarContent}</div>
-            <span class="player-name">${p.nick}</span>
+            <span class="player-name">${escapeHtml(p.nick)}</span>
             <span class="player-status ${p.role === 'master' ? 'master' : ''} ${!p.online ? 'offline' : ''}">${p.role === 'master' ? 'Mestre' : p.online ? 'Online' : 'Offline'}</span>
           </div>
         `;
@@ -233,7 +305,7 @@
       container.innerHTML = messages.map(m => {
         const time = new Date(m.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         const typeClass = m.type === 'action' ? 'text-green' : m.type === 'roll' ? 'text-gold' : '';
-        return `<div class="mb-sm"><strong class="${typeClass}">${m.senderNick}</strong> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><br>${m.text}</div>`;
+        return `<div class="mb-sm"><strong class="${typeClass}">${escapeHtml(m.senderNick)}</strong> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><br>${formatChatText(m.text)}</div>`;
       }).join('');
       
       container.scrollTop = container.scrollHeight;
@@ -241,7 +313,7 @@
 
     document.getElementById('copyCodeBtn').addEventListener('click', () => {
       navigator.clipboard.writeText(roomCode);
-      SoundManager.playButtonClick();
+      SoundManager.playConfirm();
       document.getElementById('copyCodeBtn').textContent = 'Copiado!';
       setTimeout(() => {
         document.getElementById('copyCodeBtn').textContent = 'Copiar Código';
@@ -263,14 +335,15 @@
       }
     });
 
+    SoundManager.bindToggle(document.getElementById('soundToggle'));
+
     document.getElementById('startSessionBtn').addEventListener('click', async () => {
       await RoomSystem.startSession();
       SoundManager.playBattleStart();
     });
 
     document.getElementById('testSoundBtn').addEventListener('click', () => {
-      SoundManager.playDiceRoll();
-      setTimeout(() => SoundManager.playDiceLand(), 500);
+      SoundManager.playRoll(DiceSystem.roll('1d20'));
     });
 
     document.querySelectorAll('.dice-btn').forEach(btn => {
@@ -278,8 +351,6 @@
         const dice = btn.dataset.dice;
         const result = await DiceSystem.rollWithAnimation(dice, null, { animate: false });
         document.getElementById('diceResult').textContent = DiceSystem.formatResult(result);
-        SoundManager.playDiceRoll();
-        setTimeout(() => SoundManager.playDiceLand(), 300);
         await ChatSystem.sendRoll(dice, result.results, result.total, 'Teste');
       });
     });

@@ -1,0 +1,986 @@
+/* ==========================================================
+   A mesa: o mesmo esqueleto para mestre e jogador.
+
+     ┌──────────── grupo (em cima) ────────────┐
+     │ ficha /  │   tabuleiro    │  dados e    │
+     │ livro do │                │  conversa   │
+     │ mestre   ├── em cena ─────┤             │
+     └──────────┴────────────────┴─────────────┘
+
+   No tablet as laterais descem para baixo do tabuleiro; no celular
+   tudo empilha na ordem: grupo, tabuleiro, em cena, ficha, dados.
+   Carregado por último em master.html e player.html.
+   ========================================================== */
+
+.mesa-main {
+  padding: 0.75rem;
+}
+
+.mesa {
+  display: grid;
+  grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(270px, 330px);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    "top  top   top"
+    "left board right"
+    "left bot   right";
+  gap: 0.75rem;
+  max-width: 1800px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.mesa-region {
+  min-width: 0;
+  position: relative;
+}
+
+.mesa-top    { grid-area: top; }
+.mesa-left   { grid-area: left; }
+.mesa-board  { grid-area: board; }
+.mesa-right  { grid-area: right; }
+.mesa-bottom { grid-area: bot; }
+
+.mesa-left,
+.mesa-right {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* Faixas do grupo e da cena: um card ao lado do outro, rolando de lado */
+.mesa-top,
+.mesa-bottom {
+  background: var(--color-bg-card);
+  border: 2px solid var(--color-border);
+  padding: 0.5rem 0.6rem;
+}
+
+.mesa-bottom {
+  border-color: #5e2230;
+}
+
+/* Rótulo de cada região: diz o que é aquele pedaço da mesa */
+.mesa-tag {
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted, #b8a888);
+  margin: 0 0 0.4rem;
+}
+
+.mesa-strip {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.mesa-strip > * {
+  flex-shrink: 0;
+}
+
+.mesa-strip > p {
+  margin: 0;
+}
+
+.mesa-scene-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0.5rem;
+}
+
+.mesa-hint {
+  font-size: 0.75rem;
+}
+
+.mesa-empty {
+  font-size: 0.85rem;
+}
+
+/* ---------- Tabuleiro ---------- */
+.mesa-board {
+  background: #0b0a17;
+  border: 2px solid #5a4a2a;
+  padding: 4px;
+}
+
+/* map-fit.js agora amplia o mapa até a largura do centro */
+.mesa .map-fit {
+  max-width: none;
+  overflow: hidden;
+}
+
+/* ---------- Cards do grupo ---------- */
+.party-card {
+  width: 210px;
+  margin: 0 !important;
+  padding: 0.5rem !important;
+  display: grid;
+  gap: 4px;
+  cursor: grab;
+}
+
+.party-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.party-portrait {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid #c9a84c;
+  background: #25243f;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.party-name {
+  min-width: 0;
+  display: grid;
+  line-height: 1.15;
+}
+
+.party-name b {
+  color: #f4d78a;
+  font-weight: 500;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.party-name small {
+  color: #b8a888;
+  font-size: 0.7rem;
+}
+
+.party-hp,
+.party-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.party-hp .btn,
+.party-actions .btn {
+  min-height: 26px;
+  padding: 0 0.35rem;
+  font-size: 0.75rem;
+}
+
+.party-actions .btn {
+  flex: 1;
+}
+
+.party-hp-num {
+  flex: 1;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #e8d8b0;
+  white-space: nowrap;
+}
+
+.party-hp-num input {
+  width: 2.6em;
+  padding: 1px;
+  font-size: 0.75rem;
+  text-align: center;
+  background: #141226;
+  border: 1px solid #8f7a3f;
+  color: #e8d8b0;
+}
+
+.party-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  font-size: 0.7rem;
+}
+
+/* ---------- Cards "em cena" do jogador ---------- */
+.scene-card {
+  width: 190px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--color-bg-secondary);
+  border: 2px solid #5e2230;
+}
+
+.scene-card.scene-npc      { border-color: #7a5a22; }
+.scene-card.scene-friendly { border-color: #2f5f3a; }
+
+.scene-art {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #0d0c1c;
+  object-fit: cover;
+  border: 2px solid currentColor;
+  color: #8a2a3a;
+}
+
+.scene-info {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.scene-info b {
+  font-weight: 500;
+  color: #f4d78a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scene-info small {
+  color: #b8a888;
+  font-size: 0.72rem;
+}
+
+/* ---------- Dados e conversa ---------- */
+.mesa-log {
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.mesa .chat-container {
+  height: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.mesa .chat-messages {
+  height: 300px;
+  flex: none;
+  overflow-y: auto;
+  padding: 0.5rem;
+  background: var(--color-bg-secondary);
+}
+
+.mesa .dice-buttons,
+.mesa .dice-quick-panel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 0.5rem;
+}
+
+.mesa .dice-btn {
+  padding: 0 0.2rem;
+  justify-content: center;
+}
+
+.mesa .player-dice-panel #customDiceInput {
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* A ficha deixa de ter altura fixa: cresce com o conteúdo */
+.mesa .character-sheet {
+  max-height: none;
+  height: auto;
+}
+
+/* Abas da ficha: as quatro cabem na coluna */
+.mesa .tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  overflow: visible;
+}
+
+.mesa .tabs .tab {
+  min-width: 0;
+  padding: 0.3rem 0.2rem;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Títulos menores: o tabuleiro é o destaque, não os painéis */
+.mesa .panel-title {
+  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+}
+
+/* ---------- Tablet: laterais descem para baixo do tabuleiro ---------- */
+@media (max-width: 1180px) {
+  .mesa {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "top   top"
+      "board board"
+      "bot   bot"
+      "left  right";
+  }
+}
+
+/* ---------- Celular: tudo empilhado ---------- */
+@media (max-width: 760px) {
+  .mesa-main {
+    padding: 0.5rem;
+  }
+
+  .mesa {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "top"
+      "board"
+      "bot"
+      "left"
+      "right";
+    gap: 0.5rem;
+  }
+
+  .mesa .chat-messages {
+    height: 260px;
+  }
+
+  .party-card {
+    width: 190px;
+  }
+}
+
+/* Ordem de turno do mestre, logo abaixo dos cards do grupo */
+.mesa-initiative {
+  margin-top: 0.5rem;
+}
+
+.mesa-initiative .initiative-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mesa-initiative #npcInitDropdown {
+  max-width: 320px;
+}
+
+/* ---------- Conferência da ficha (mestre) ---------- */
+.party-head {
+  position: relative;
+}
+
+.party-flag {
+  margin-left: auto;
+  align-self: flex-start;
+  padding: 0 4px;
+  font-size: 0.65rem;
+  color: #1a1426;
+  background: #e0b24a;
+}
+
+.review-box {
+  width: min(520px, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 14px 16px !important;
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.review-head img {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid #c9a84c;
+  object-fit: cover;
+}
+
+.review-head div {
+  display: grid;
+  margin-right: auto;
+}
+
+.review-head b {
+  color: #f4d78a;
+  font-weight: 500;
+  font-size: 1.05rem;
+}
+
+.review-head small {
+  color: #b8a888;
+}
+
+.review-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #b8a888;
+}
+
+.review-stats b {
+  color: #e8d8b0;
+  font-weight: 500;
+}
+
+.review-attrs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.review-attrs span {
+  display: grid;
+  justify-items: center;
+  padding: 4px 0;
+  background: var(--color-bg-secondary);
+  border: 2px solid var(--color-border);
+  font-size: 0.75rem;
+  color: #b8a888;
+}
+
+.review-attrs b {
+  color: #f4d78a;
+  font-weight: 500;
+  font-size: 1rem;
+}
+
+.review-box h4 {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #b8a888;
+}
+
+.review-box ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.review-box p {
+  margin: 0;
+}
+
+.review-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.party-actions .btn {
+  padding: 0 0.2rem;
+}
+
+/* ==========================================================
+   Bandeja de dados (js/dice-tray.js)
+   ========================================================== */
+.dice-tray {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.dice-tray.is-secret {
+  border-color: #6b4fa0;
+}
+
+.tray-display {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 0.5rem;
+  background: #141226;
+  border: 2px solid var(--color-border);
+  min-height: 76px;
+  text-align: center;
+}
+
+.tray-total {
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  line-height: 1;
+  color: #f4d78a;
+}
+
+.tray-detail {
+  font-size: 0.75rem;
+  color: #b8a888;
+  word-break: break-word;
+}
+
+.tray-display.crit {
+  border-color: #c9a84c;
+  box-shadow: 0 0 0 2px rgba(201, 168, 76, 0.35), inset 0 0 18px rgba(201, 168, 76, 0.25);
+}
+
+.tray-display.crit .tray-detail { color: #f4d78a; }
+.tray-display.fumble { border-color: #c0394f; }
+.tray-display.fumble .tray-total,
+.tray-display.error .tray-detail { color: #e0606f; }
+
+.tray-dice {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.tray-dice .dice-btn {
+  padding: 0 0.2rem;
+  justify-content: center;
+}
+
+.tray-modes,
+.tray-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tray-chip {
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 0.78rem;
+  color: #b8a888;
+  background: var(--color-bg-secondary);
+  border: 2px solid var(--color-border);
+  cursor: pointer;
+}
+
+.tray-chip[aria-pressed="true"] {
+  color: #1a1426;
+  background: #c9a84c;
+  border-color: #c9a84c;
+}
+
+.tray-chip.secret[aria-pressed="true"] {
+  color: #fff;
+  background: #6b4fa0;
+  border-color: #8f72c8;
+}
+
+.tray-custom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+  gap: 4px;
+}
+
+.tray-custom .input {
+  min-width: 0;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.85rem;
+}
+
+.tray-log-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 0.25rem;
+}
+
+.tray-log-head .panel-title {
+  margin: 0;
+}
+
+.tray-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.tray-entry {
+  padding: 4px 6px;
+  background: var(--color-bg-secondary);
+  border-left: 3px solid var(--color-border);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.tray-entry.mine { border-left-color: #8f7a3f; }
+.tray-entry.crit { border-left-color: #f4d78a; background: #2e2a1c; }
+.tray-entry.fumble { border-left-color: #c0394f; background: #2a1820; }
+.tray-entry.secret { border-left-color: #6b4fa0; }
+
+.tray-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  color: #b8a888;
+  font-size: 0.75rem;
+}
+
+.tray-entry-head time {
+  margin-left: auto;
+  opacity: 0.7;
+}
+
+.tray-who {
+  color: #f4d78a;
+}
+
+.tray-entry-body b {
+  color: #f4d78a;
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+.tray-entry-body s {
+  opacity: 0.5;
+}
+
+.tray-entry-body em {
+  font-style: normal;
+  font-size: 0.72rem;
+  color: #8fb8e0;
+}
+
+.tray-entry .nat20 { color: #f4d78a; font-weight: 600; }
+.tray-entry .nat1 { color: #e0606f; font-weight: 600; }
+
+.tray-tag {
+  padding: 0 4px;
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+
+.tray-tag.crit { color: #1a1426; background: #f4d78a; }
+.tray-tag.fumble { color: #fff; background: #c0394f; }
+.tray-tag.secret { color: #fff; background: #6b4fa0; }
+
+.tray-empty {
+  font-size: 0.8rem;
+  padding: 4px;
+}
+
+.tray-tip {
+  margin: 0;
+  font-size: 0.72rem;
+}
+
+.tray-tip code {
+  font-size: 0.72rem;
+}
+
+/* ================= Livro do mestre (js/master-book.js) ================= */
+/* Abas iguais às da ficha do jogador (lá o estilo está no próprio HTML) */
+.mesa .book-tabs .tab {
+  background: transparent;
+  border: 1px solid rgba(201, 168, 76, 0.3);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-family: var(--font-ui);
+}
+.mesa .book-tabs .tab:hover,
+.mesa .book-tabs .tab:focus-visible { border-color: var(--color-accent-gold); }
+.mesa .book-tabs .tab.active {
+  background: var(--color-accent-gold);
+  border-color: var(--color-accent-gold);
+  color: var(--color-bg-primary);
+}
+.mesa .book-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.book-tabs .tab.has-live::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 4px;
+  background: var(--color-accent-green);
+  vertical-align: middle;
+}
+.book-pane { display: flex; flex-direction: column; gap: 0.75rem; }
+.book-pane.hidden { display: none; }
+.book-sub {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+  color: var(--color-accent-gold);
+  margin: 0.6rem 0 0.35rem;
+  text-transform: uppercase;
+}
+.book-hint { font-size: 0.75rem; margin: 0.35rem 0; line-height: 1.4; }
+.book-empty { font-size: 0.8rem; margin: 0.25rem 0; list-style: none; }
+
+/* Mapas: miniaturas de 2 colunas */
+.book-maps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.book-map { position: relative; }
+.book-map-pick {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-size: 0.7rem;
+  text-align: left;
+}
+.book-map-pick:hover, .book-map-pick:focus-visible { border-color: var(--color-accent-gold); color: var(--color-text-primary); }
+.book-map-pick img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; image-rendering: pixelated; }
+.book-map-pick span { padding: 2px 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-map-del { position: absolute; top: 2px; right: 2px; background: rgba(20, 18, 38, 0.85); }
+
+/* Caixa de peças do kit */
+.kit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  gap: 6px;
+}
+.kit-piece {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 0.62rem;
+  cursor: grab;
+  touch-action: manipulation;
+}
+.kit-piece:hover, .kit-piece:focus-visible { border-color: var(--color-accent-gold); color: var(--color-text-primary); }
+.kit-piece img { width: 40px; height: 40px; image-rendering: pixelated; object-fit: contain; }
+.kit-piece span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Listas (peças em jogo, bestiário) */
+.book-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.book-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  background: var(--color-bg-secondary);
+  border-left: 3px solid var(--accent, var(--color-border));
+  font-size: 0.8rem;
+}
+.book-item.is-hidden { opacity: 0.6; }
+.book-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-primary); }
+.book-item-meta { font-size: 0.72rem; }
+.book-model { align-items: flex-start; }
+.book-model-img { width: 36px; height: 36px; image-rendering: pixelated; object-fit: contain; background: var(--color-bg-primary); }
+.book-model-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.book-model-notes { font-size: 0.72rem; color: var(--color-text-secondary); white-space: pre-line; }
+.book-model-actions { display: flex; gap: 4px; width: 100%; justify-content: flex-end; }
+
+/* Formulários do livro (cena, modelo) */
+.book-form, .book-model-form { display: flex; flex-direction: column; gap: 0.5rem; }
+.book-model-form { width: 100%; padding-top: 6px; border-top: 1px dashed var(--color-border); }
+.book-form label, .book-model-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+.book-form textarea, .book-model-form textarea, .book-notes { resize: vertical; font-family: var(--font-body, inherit); line-height: 1.45; }
+.book-form-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.book-notes { width: 100%; min-height: 14rem; }
+
+/* Regras (condições do SRD) */
+.book-rules { display: flex; flex-direction: column; gap: 4px; margin-top: 0.5rem; }
+.book-rule { background: var(--color-bg-secondary); border: 1px solid var(--color-border); }
+.book-rule summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  cursor: pointer;
+  font-size: 0.82rem;
+  list-style: none;
+}
+.book-rule summary::-webkit-details-marker { display: none; }
+.book-rule summary b { color: var(--color-text-primary); font-weight: 600; }
+.book-rule summary .text-muted { margin-left: auto; font-size: 0.68rem; }
+.book-rule summary img { width: 18px; height: 18px; image-rendering: pixelated; }
+.book-rule-dot { width: 8px; height: 8px; margin: 0 5px; background: var(--color-accent-gold-dark); }
+.book-rule[open] summary { border-bottom: 1px solid var(--color-border); }
+.book-rule ul { margin: 0; padding: 6px 8px 8px 22px; font-size: 0.78rem; line-height: 1.45; color: var(--color-text-secondary); }
+.book-credit { font-size: 0.62rem; line-height: 1.45; margin-top: 0.75rem; overflow-wrap: anywhere; }
+.book-credit a { color: var(--color-accent-gold); }
+
+.book-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 10000;
+  padding: 8px 14px;
+  background: var(--color-bg-card);
+  border: 2px solid var(--color-accent-gold);
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+  max-width: calc(100vw - 32px);
+}
+
+/* NPC em cena: CA e notas vindas do bestiário */
+.npc-card-ac {
+  margin-left: 4px;
+  font-size: 0.68rem;
+  padding: 1px 4px;
+  border: 1px solid var(--color-accent-blue);
+  color: var(--color-accent-blue);
+  font-family: var(--font-ui);
+}
+.npc-card-notes { margin-top: 6px; font-size: 0.7rem; color: var(--color-text-secondary); }
+.npc-card-notes summary { cursor: pointer; color: var(--color-accent-gold); }
+.npc-card-notes p { margin: 3px 0 0; white-space: pre-line; max-height: 6rem; overflow: auto; }
+
+/* ================= Cena mostrada aos jogadores ================= */
+.scene-banner {
+  position: relative;
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  align-self: stretch;
+  flex-shrink: 0;
+  gap: 10px;
+  margin-bottom: 6px;
+  padding: 8px 34px 8px 8px;
+  background: linear-gradient(180deg, #25243f, #1b1a33);
+  border: 2px solid var(--color-accent-gold-dark);
+}
+.scene-banner[hidden] { display: none; }
+.scene-banner-img { width: 96px; height: 72px; object-fit: cover; image-rendering: pixelated; flex-shrink: 0; border: 1px solid var(--color-border); }
+.scene-banner-body { min-width: 0; }
+.scene-banner-title { margin: 0 0 4px; font-size: 1rem; color: var(--color-accent-gold-light); }
+.scene-banner-text { margin: 0; font-size: 0.85rem; line-height: 1.5; color: var(--color-text-primary); max-height: 7.5em; overflow: auto; }
+.scene-banner-close { position: absolute; top: 4px; right: 4px; }
+@media (max-width: 760px) {
+  .scene-banner-img { width: 64px; height: 48px; }
+}
+
+/* ================= Condições (js/conditions-ui.js) ================= */
+/* Selos na peça: coluna do lado esquerdo (o nome fica em cima, o ✕ à direita) */
+.map-token .token-conds {
+  position: absolute;
+  top: -4px;
+  left: -14px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  z-index: 15;
+  pointer-events: auto;
+}
+.map-token .token-cond {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  background: #141226;
+  border: 1px solid var(--color-accent-gold);
+  color: var(--color-accent-gold-light);
+  font-size: 8px;
+  line-height: 1;
+  font-family: var(--font-ui);
+}
+.map-token .token-cond img { width: 14px; height: 14px; image-rendering: pixelated; }
+.map-token .token-cond b { font-weight: normal; letter-spacing: 0; }
+.map-token .token-cond i {
+  position: absolute;
+  left: -6px;
+  bottom: -3px;
+  min-width: 9px;
+  padding: 0 1px;
+  background: var(--color-accent-red);
+  color: #fff;
+  font-style: normal;
+  font-size: 7px;
+  line-height: 9px;
+  text-align: center;
+}
+
+.cond-badge small.cond-rounds {
+  margin-left: 2px;
+  padding: 0 3px;
+  background: var(--color-accent-red);
+  color: #fff;
+  font-size: 0.65em;
+}
+.npc-card-conds { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; font-size: 0.62rem; }
+.npc-card-conds:empty { display: none; }
+.npc-card-conds .status-badge { padding: 0 3px; border-width: 1px; }
+.npc-card-conds .status-badge img { width: 10px; height: 10px; }
+
+/* Janela de condições */
+.cond-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.75);
+}
+.cond-box {
+  width: min(460px, 100%);
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+.cond-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cond-head h3 { margin: 0; color: var(--color-accent-gold-light); font-size: 1rem; }
+.cond-hint { font-size: 0.75rem; margin: 6px 0 8px; line-height: 1.4; }
+.cond-list { list-style: none; margin: 0; padding: 0; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+.cond-row { border: 1px solid var(--color-border); background: var(--color-bg-secondary); }
+.cond-row.on { border-color: var(--color-accent-gold); background: rgba(201, 168, 76, 0.1); }
+.cond-toggle {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  background: none;
+  border: 0;
+  color: var(--color-text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+.cond-toggle:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: -2px; }
+.cond-toggle img { width: 18px; height: 18px; image-rendering: pixelated; flex-shrink: 0; }
+.cond-toggle span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cond-toggle b { color: var(--color-text-primary); font-size: 0.85rem; }
+.cond-toggle small { font-size: 0.7rem; line-height: 1.35; }
+.cond-row.on .cond-toggle b::after { content: " ✓"; color: var(--color-accent-gold); }
+.cond-dot { width: 8px; height: 8px; margin: 5px; background: var(--color-accent-gold-dark); flex-shrink: 0; }
+.cond-opts { display: flex; gap: 8px; padding: 0 8px 8px 34px; flex-wrap: wrap; }
+.cond-opts label { display: flex; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--color-text-secondary); }
+.cond-opts select { padding: 3px 6px; font-size: 0.75rem; width: auto; }
+.cond-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+/* ---------- Música ---------- */
+.music-ctl { display: inline-flex; align-items: center; gap: 6px; }
+.music-ctl input[type="range"] { width: 72px; accent-color: var(--gold, #c9a84c); }
+.book-form label.book-check { flex-direction: row; align-items: center; gap: 6px; }
+.book-check input { accent-color: var(--gold, #c9a84c); }
+@media (max-width: 640px) {
+  .music-ctl input[type="range"] { display: none; }
+}

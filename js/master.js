@@ -1,24 +1,30 @@
 import { doc, updateDoc, onSnapshot, collection } from "firebase/firestore";
-import { ref, onValue, set } from "firebase/database";
+import { ref, onValue, set, remove } from "firebase/database";
 import { rtdb, db } from './firebase.js';
 import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
 import { MapSystem, TokenTypes } from './map.js';
 import { BattleSystem } from './battle.js';
 import { SoundManager } from './sounds.js';
+import { escapeHtml, safeImageUrl } from './utils.js';
+import { ChatSystem } from './chat.js';
+import { ATTRIBUTES, modifier, formatMod, rollNotation, normalizeCharacter, describeChanges } from './character.js';
+import { Portraits, PortraitGroupsByAlignment, heroPortraitForClass, hpBarHtml } from './assets.js';
+import { conditionsOf, statusNames, tickConditions } from './condition-state.js';
+import { conditionBadgesHtml, openConditionsModal } from './conditions-ui.js';
 
 export const MasterSystem = {
   playerSheets: {},
   playerInitMods: {},
   listeners: [],
   npcTemplates: [
-    { name: 'Orc', hp: 30, type: TokenTypes.ENEMY, color: '#dc2626' },
-    { name: 'Goblin', hp: 10, type: TokenTypes.ENEMY, color: '#16a34a' },
-    { name: 'Esqueleto', hp: 20, type: TokenTypes.ENEMY, color: '#e5e5e5' },
-    { name: 'Lobo', hp: 15, type: TokenTypes.ENEMY, color: '#6b7280' },
-    { name: 'Mago', hp: 25, type: TokenTypes.NPC, color: '#3b82f6' },
-    { name: 'Aldeão', hp: 8, type: TokenTypes.NPC, color: '#92400e' },
-    { name: 'Guarda', hp: 20, type: TokenTypes.NPC, color: '#1e40af' }
+    { name: 'Orc', hp: 30, type: TokenTypes.ENEMY, color: '#c0394f' },
+    { name: 'Goblin', hp: 10, type: TokenTypes.ENEMY, color: '#4f9f5f' },
+    { name: 'Esqueleto', hp: 20, type: TokenTypes.ENEMY, color: '#e8d8b0' },
+    { name: 'Lobo', hp: 15, type: TokenTypes.ENEMY, color: '#8a7f9a' },
+    { name: 'Mago', hp: 25, type: TokenTypes.NPC, color: '#5ec8e5' },
+    { name: 'Aldeão', hp: 8, type: TokenTypes.NPC, color: '#8f5a2c' },
+    { name: 'Guarda', hp: 20, type: TokenTypes.NPC, color: '#2b3a67' }
   ],
 
   async initialize() {
@@ -28,6 +34,60 @@ export const MasterSystem = {
     }
     await this.subscribeToPlayerSheets();
     await this.subscribeToPlayerInitMods();
+    this.subscribeToNpcs();
+    this.subscribeToRounds();
+  },
+
+  // A cada rodada nova da batalha, as condições com duração perdem 1 rodada
+  subscribeToRounds() {
+    const code = RoomSystem.currentRoomCode;
+    if (!code) return;
+    const roundRef = ref(rtdb, `rooms/${code}/battleState`);
+    let lastRound = null;
+    const listener = onValue(roundRef, (snap) => {
+      const state = snap.val();
+      const round = state?.active ? (state.round || 1) : null;
+      if (lastRound != null && round != null && round > lastRound) this.tickConditionsForRound(round);
+      lastRound = round;
+    });
+    this.listeners.push({ ref: roundRef, listener, type: 'rtdb' });
+  },
+
+  // NPCs ficam salvos na sala (rooms/{sala}/npcs): recarregar a página não os perde.
+  // Esta escuta também espelha vida/condição de cada NPC nas suas peças.
+  subscribeToNpcs() {
+    const code = RoomSystem.currentRoomCode;
+    if (!code) return;
+    const npcsRef = ref(rtdb, `rooms/${code}/npcs`);
+    let first = true;
+    const listener = onValue(npcsRef, (snap) => {
+      const next = snap.val() || {};
+      const prev = this.npcCards || {};
+      Object.values(next).forEach(npc => {
+        const old = prev[npc.id];
+        if (old && JSON.stringify(old) === JSON.stringify(npc)) return;
+        if (old && !first) this._npcHpSound(npc, old.hp);
+        if (old && !first) {
+          const before = conditionsOf(old).map(c => c.name);
+          const added = conditionsOf(npc).find(c => !before.includes(c.name));
+          if (added) SoundManager.playStatus(added.name);
+        }
+        this._renderNpcCard(npc);
+        this._syncNpcToken(npc.id, { hp: npc.hp, hpMax: npc.hpMax, name: npc.name, status: npc.status, conditions: conditionsOf(npc) });
+      });
+      Object.keys(prev).filter(id => !next[id]).forEach(id => {
+        document.getElementById(`npc-card-${id}`)?.remove();
+      });
+      this.npcCards = next;
+      first = false;
+    });
+    this.listeners.push({ ref: npcsRef, listener, type: 'rtdb' });
+  },
+
+  _saveNpc(npcId, fields) {
+    const code = RoomSystem.currentRoomCode;
+    if (!code || !this.npcCards?.[npcId]) return;
+    return set(ref(rtdb, `rooms/${code}/npcs/${npcId}`), { ...this.npcCards[npcId], ...fields });
   },
 
   async subscribeToPlayerInitMods() {
@@ -51,18 +111,92 @@ export const MasterSystem = {
       snap.forEach(doc => {
         const sheet = { id: doc.id, ...doc.data() };
         const prevSheet = this.playerSheets[doc.id];
-        const avatarChanged = prevSheet && prevSheet.avatarUrl !== sheet.avatarUrl;
+        if (prevSheet) this._logSheetChanges(prevSheet, sheet);
         if (doc.id !== AuthSystem.currentUser?.uid) {
           this.playerSheets[doc.id] = sheet;
         }
-        if (avatarChanged) {
-          this.syncPlayerToken(doc.id);
-        }
+        // Qualquer mudança na ficha (dano, poção, condição, avatar) vai para a peça
+        this.syncPlayerToken(doc.id, sheet);
       });
       this.renderPlayerSheets();
     });
 
     this.listeners.push({ ref: sheetsRef, listener, type: 'firestore' });
+  },
+
+  // Contra "espertinhos": toda mudança na construção do personagem durante a
+  // mesa (atributo, vida máx., ataque, item novo) vai para o chat, à vista de todos.
+  // Só o mestre escreve o aviso, para não sair repetido.
+  sheetChanges: {},
+  _ownEdits: {},
+  _logSheetChanges(before, after) {
+    const name = after.name || 'Jogador';
+    let lines;
+    if (after.characterId && before.characterId !== after.characterId) {
+      lines = ['trocou de personagem'];
+      ChatSystem.sendMessage(`📜 **${name}** chegou à mesa com outro personagem. O mestre vai conferir a ficha.`, 'system');
+    } else {
+      lines = describeChanges(before, after);
+      // Vida máxima mudada pelo próprio mestre há pouco não é "edição do jogador"
+      if (Date.now() - (this._ownEdits[after.id] || 0) < 5000) lines = lines.filter(l => !l.startsWith('Vida máx.'));
+      if (!lines.length) return;
+      ChatSystem.sendMessage(`📝 **${name}** alterou a ficha: ${lines.join(', ')}.`, 'system');
+    }
+    const time = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    this.sheetChanges[after.id] = [...(this.sheetChanges[after.id] || []), ...lines.map(l => `${time} · ${l}`)].slice(-20);
+  },
+
+  // Ficha completa de um jogador para o mestre conferir
+  showSheetReview(playerId) {
+    const sheet = this.playerSheets[playerId];
+    if (!sheet) return;
+    const c = normalizeCharacter(sheet);
+    const changes = this.sheetChanges[playerId] || [];
+    const list = (title, rows) => rows.length ? `<h4>${title}</h4><ul>${rows.map(r => `<li>${r}</li>`).join('')}</ul>` : '';
+
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay-npc';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;';
+    modal.innerHTML = `
+      <div class="npc-modal-box review-box" role="dialog" aria-modal="true" aria-label="Ficha de ${escapeHtml(c.name)}">
+        <div class="review-head">
+          <img src="${safeImageUrl(c.avatarUrl) || heroPortraitForClass(c.class)}" alt="" class="pixel">
+          <div>
+            <b>${escapeHtml(c.name)}</b>
+            <small>${escapeHtml(c.class)}${c.race ? ' · ' + escapeHtml(c.race) : ''} · Nv. ${c.level}</small>
+          </div>
+          ${sheet.reviewed ? '<span class="badge badge-gold">conferida</span>' : '<span class="badge">a conferir</span>'}
+        </div>
+        <div class="review-stats">
+          <span>CA <b>${c.ac}</b></span><span>Vida <b>${c.hp}/${c.hpMax}</b></span><span>Mana <b>${c.resources.mana}/${c.resources.manaMax}</b></span>
+        </div>
+        <div class="review-attrs">
+          ${ATTRIBUTES.map(a => `<span><small>${a.label}</small><b>${c.attributes[a.key]}</b>${formatMod(modifier(c.attributes[a.key]))}</span>`).join('')}
+        </div>
+        ${list('Ataques', c.attacks.map(a => `${escapeHtml(a.name)} — ${rollNotation(a.dice, a.bonus)}`))}
+        ${list('Magias', c.spells.map(a => `${escapeHtml(a.name)} — ${a.dice || 'sem dado'}${a.manaCost ? ` · ${a.manaCost} mana` : ''}`))}
+        ${list('Itens', c.items.map(i => `${escapeHtml(i.name)} ×${i.quantity}${i.effect ? ` — ${escapeHtml(i.effect)}` : ''}`))}
+        ${c.bio ? `<h4>História</h4><p>${escapeHtml(c.bio)}</p>` : ''}
+        ${list('Alterações nesta sessão', changes.map(escapeHtml))}
+        <div class="review-actions">
+          <button class="btn btn-secondary btn-sm" onclick="MasterSystem.closeModal(this)">Fechar</button>
+          ${sheet.reviewed
+            ? `<button class="btn btn-warning btn-sm" onclick="MasterSystem.setReviewed('${playerId}', false, this)">Pedir nova conferência</button>`
+            : `<button class="btn btn-success btn-sm" onclick="MasterSystem.setReviewed('${playerId}', true, this)">Aprovar ficha</button>`}
+        </div>
+      </div>`;
+    modal.addEventListener('click', (e) => { if (e.target === modal) this.closeModal(modal.firstElementChild); });
+    document.body.appendChild(modal);
+    SoundManager.playModalOpen();
+  },
+
+  async setReviewed(playerId, reviewed, el) {
+    const code = RoomSystem.currentRoomCode;
+    if (!code) return;
+    await updateDoc(doc(db, 'sheets', code, 'players', playerId), { reviewed });
+    if (reviewed) this.sheetChanges[playerId] = [];
+    SoundManager.playConfirm();
+    this.closeModal(el);
   },
 
   renderPlayerSheets() {
@@ -78,51 +212,33 @@ export const MasterSystem = {
     container.innerHTML = sheets.map(sheet => {
       const hpPct = Math.max(0, Math.min(100, ((sheet.hp || 0) / (sheet.hpMax || 20)) * 100));
       const avatarContent = sheet.avatarUrl
-        ? `<img src="${sheet.avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
-        : `<span style="font-size:1.2rem;">${sheet.name?.[0]?.toUpperCase() || '?'}</span>`;
+        ? `<img src="${safeImageUrl(sheet.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
+        : `<img src="${heroPortraitForClass(sheet.class)}" class="pixel" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`;
 
       return `
-        <div class="master-sheet-card" data-player-id="${sheet.id}" draggable="true" ondragstart="MasterSystem.onPlayerCardDragStart(event, '${sheet.id}')">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-            <div style="width:40px;height:40px;border-radius:50%;border:2px solid #c9a84c;background:#1a1208;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-              ${avatarContent}
+        <div class="party-card master-sheet-card" data-player-id="${sheet.id}" draggable="true" ondragstart="MasterSystem.onPlayerCardDragStart(event, '${sheet.id}')" title="Arraste para o tabuleiro">
+          <div class="party-head">
+            <span class="party-portrait">${avatarContent}</span>
+            <div class="party-name">
+              <b>${escapeHtml(sheet.name || 'Sem nome')}</b>
+              <small>${escapeHtml(sheet.class || 'Aventureiro')} Nv.${sheet.level || 1} · CA ${normalizeCharacter(sheet).ac}</small>
             </div>
-            <div style="flex:1;min-width:0;">
-              <div style="font-family:'Cinzel',serif;font-size:0.75rem;color:#e8c97a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                ${sheet.name || 'Sem nome'}
-              </div>
-              <div style="font-size:0.65rem;color:#a08050;">
-                ${sheet.class || 'Aventureiro'} Nv.${sheet.level || 1}
-              </div>
-            </div>
+            ${sheet.reviewed ? '' : '<span class="party-flag" title="Ficha ainda não conferida">conferir</span>'}
           </div>
-          <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
-            <button class="btn btn-sm btn-danger" style="padding:2px 6px;font-size:0.7rem;" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -5)">-5</button>
-            <button class="btn btn-sm btn-danger" style="padding:2px 6px;font-size:0.7rem;" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -1)">-1</button>
-            <span style="font-family:'Cinzel',serif;font-size:0.8rem;color:#e8d8b0;margin:0 4px;">
-              ${sheet.hp || 0}/${sheet.hpMax || 20}
-            </span>
-            <button class="btn btn-sm btn-success" style="padding:2px 6px;font-size:0.7rem;" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 1)">+1</button>
-            <button class="btn btn-sm btn-success" style="padding:2px 6px;font-size:0.7rem;" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 5)">+5</button>
+          ${hpBarHtml(hpPct, { small: true })}
+          <div class="party-hp">
+            <button class="btn btn-xs btn-danger" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -5)" aria-label="Tirar 5 de vida">-5</button>
+            <button class="btn btn-xs btn-danger" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -1)" aria-label="Tirar 1 de vida">-1</button>
+            <span class="party-hp-num">${sheet.hp || 0}/<input type="number" value="${sheet.hpMax || 20}" min="1" title="Vida máxima"
+              aria-label="Vida máxima" onchange="MasterSystem.setPlayerHPMax('${sheet.id}', this.value)"></span>
+            <button class="btn btn-xs btn-success" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 1)" aria-label="Dar 1 de vida">+1</button>
+            <button class="btn btn-xs btn-success" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 5)" aria-label="Dar 5 de vida">+5</button>
           </div>
-          <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
-            <label style="font-size:0.6rem;color:#8a6a1a;">HP Max:</label>
-            <button class="btn btn-sm btn-secondary" style="padding:1px 5px;font-size:0.65rem;" onclick="MasterSystem.adjustPlayerHPMax('${sheet.id}', -5)">-5</button>
-            <input type="number" value="${sheet.hpMax || 20}" min="1"
-              style="width:40px;background:#0a0705;border:1px solid #8a6a1a;color:#e8d8b0;
-                border-radius:3px;padding:2px;text-align:center;font-size:0.65rem;"
-              onchange="MasterSystem.setPlayerHPMax('${sheet.id}', this.value)">
-            <button class="btn btn-sm btn-secondary" style="padding:1px 5px;font-size:0.65rem;" onclick="MasterSystem.adjustPlayerHPMax('${sheet.id}', 5)">+5</button>
-          </div>
-          <div style="height:6px;background:#333;border-radius:3px;overflow:hidden;margin-bottom:6px;">
-            <div style="height:100%;width:${hpPct}%;background:${hpPct > 50 ? '#16a34a' : hpPct > 25 ? '#ca8a04' : '#dc2626'};transition:width 0.3s;"></div>
-          </div>
-          ${(sheet.status || []).length > 0 ? `
-            <div style="font-size:0.6rem;color:#f1c40f;">⚠ ${sheet.status.join(', ')}</div>
-          ` : ''}
-          <div style="display:flex;gap:4px;margin-top:6px;">
-            <button class="btn btn-sm btn-secondary" style="flex:1;font-size:0.65rem;" onclick="MasterSystem.showStatusModal('${sheet.id}', '${sheet.name}')">Status</button>
-            <button class="btn btn-sm btn-secondary" style="flex:1;font-size:0.65rem;" onclick="MasterSystem.dragPlayerToMap('${sheet.id}')">🗺</button>
+          ${conditionsOf(sheet).length ? `<div class="party-status">${conditionBadgesHtml(sheet)}</div>` : ''}
+          <div class="party-actions">
+            <button class="btn btn-xs btn-secondary" onclick="MasterSystem.showSheetReview('${sheet.id}')">Ficha</button>
+            <button class="btn btn-xs btn-secondary" onclick="MasterSystem.showStatusModal('${sheet.id}')">Condições</button>
+            <button class="btn btn-xs btn-secondary" onclick="MasterSystem.dragPlayerToMap('${sheet.id}')" title="Colocar no tabuleiro">Mapa</button>
           </div>
         </div>
       `;
@@ -136,6 +252,7 @@ export const MasterSystem = {
       playerId,
       name: sheet.name,
       avatarUrl: sheet.avatarUrl || '',
+      className: sheet.class || '',
       hp: sheet.hp,
       hpMax: sheet.hpMax
     }));
@@ -151,36 +268,32 @@ export const MasterSystem = {
       hp: sheet.hp,
       hpMax: sheet.hpMax,
       avatarUrl: sheet.avatarUrl || '',
+      className: sheet.class || '',
       color: '#c9a84c',
       ownerId: playerId
     });
   },
 
-  async dragNpcToMap(npcId) {
+  async dragNpcToMap(npcId, at = {}) {
     const npc = this.npcCards?.[npcId];
-    if (!npc) return;
-    await MapSystem.addToken({
-      name: npc.name,
-      type: npc.type,
-      hp: npc.hp,
-      hpMax: npc.hpMax,
-      color: npc.color,
-      npcCardId: npc.id
-    });
-    SoundManager.playNotification();
+    if (npc) await this.placeNpc(npc, at);
   },
 
-  syncPlayerToken(playerId) {
+  syncPlayerToken(playerId, freshSheet = null) {
     try {
-      const sheet = this.playerSheets[playerId];
+      const sheet = freshSheet || this.playerSheets[playerId];
       if (!sheet) return;
       const token = Object.values(MapSystem.tokens || {}).find(t => t.ownerId === playerId);
       if (!token) return;
       const updates = {};
-      if (token.hp !== sheet.hp || token.hpMax !== sheet.hpMax) {
+      const conditions = conditionsOf(sheet);
+      if (token.hp !== sheet.hp || token.hpMax !== sheet.hpMax ||
+          JSON.stringify(token.status || []) !== JSON.stringify(sheet.status || []) ||
+          JSON.stringify(conditionsOf(token)) !== JSON.stringify(conditions)) {
         updates.hp = sheet.hp;
         updates.hpMax = sheet.hpMax;
         updates.status = sheet.status || [];
+        updates.conditions = conditions;
       }
       if (token.avatarUrl !== sheet.avatarUrl) {
         updates.avatarUrl = sheet.avatarUrl || '';
@@ -210,7 +323,7 @@ export const MasterSystem = {
     this.renderPlayerSheets();
     this.syncPlayerToken(playerId);
 
-    SoundManager.playDiceLand();
+    SoundManager.playHpChange(sheet.hp || 0, newHP, sheet.hpMax);
   },
 
   async adjustPlayerHPMax(playerId, delta) {
@@ -224,9 +337,12 @@ export const MasterSystem = {
 
     const newMax = Math.max(1, (sheet.hpMax || 20) + delta);
 
-    await updateDoc(sheetRef, { hpMax: newMax });
+    // A vida atual nunca fica acima da máxima (a regra do Firestore exige)
+    const hp = Math.min(sheet.hp ?? newMax, newMax);
+    this._ownEdits[playerId] = Date.now(); // foi o mestre: não entra no registro
+    await updateDoc(sheetRef, { hpMax: newMax, hp });
 
-    this.playerSheets[playerId] = { ...sheet, hpMax: newMax };
+    this.playerSheets[playerId] = { ...sheet, hpMax: newMax, hp };
     this.renderPlayerSheets();
     this.syncPlayerToken(playerId);
   },
@@ -242,69 +358,76 @@ export const MasterSystem = {
 
     const newMax = Math.max(1, parseInt(value) || 20);
 
-    await updateDoc(sheetRef, { hpMax: newMax });
+    // A vida atual nunca fica acima da máxima (a regra do Firestore exige)
+    const hp = Math.min(sheet.hp ?? newMax, newMax);
+    this._ownEdits[playerId] = Date.now(); // foi o mestre: não entra no registro
+    await updateDoc(sheetRef, { hpMax: newMax, hp });
 
-    this.playerSheets[playerId] = { ...sheet, hpMax: newMax };
+    this.playerSheets[playerId] = { ...sheet, hpMax: newMax, hp };
     this.renderPlayerSheets();
     this.syncPlayerToken(playerId);
   },
 
-  showStatusModal(playerId, playerName) {
+  showStatusModal(playerId) {
     const sheet = this.playerSheets[playerId];
     if (!sheet) return;
+    openConditionsModal({
+      title: sheet.name || 'Jogador',
+      entity: sheet,
+      inBattle: !!BattleSystem.battleState?.active,
+      onChange: (list) => this.setPlayerConditions(playerId, list)
+    });
+  },
 
-    const availableStatus = [
-      'Envenenado', 'Atordoado', 'Paralizado', 'Assustado',
-      'Protegido', 'Bendito', 'Abraçado', 'Enfeitiçado',
-      'Cego', 'Surdo', 'Mudo', 'Sangrando'
-    ];
+  closeModal(el) {
+    el?.closest('.modal-overlay-npc')?.remove();
+    SoundManager.playModalClose();
+  },
 
-    const modal = document.createElement('div');
-    modal.className = 'modal-overlay-npc';
-    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:9999;';
-    modal.innerHTML = `
-      <div style="background:#1a1208;border:1px solid #8a6a1a;border-radius:8px;padding:24px;min-width:300px;">
-        <h3 style="color:#e8c97a;margin-bottom:16px;">Status: ${playerName}</h3>
-        <div class="status-grid">
-          ${availableStatus.map(status => `
-            <label class="status-checkbox">
-              <input type="checkbox" value="${status}" 
-                ${sheet.status?.includes(status) ? 'checked' : ''}
-                onchange="MasterSystem.togglePlayerStatus('${playerId}', '${status}', this.checked)">
-              ${status}
-            </label>
-          `).join('')}
-        </div>
-        <div style="display:flex;justify-content:flex-end;margin-top:16px;">
-          <button class="btn btn-secondary" onclick="this.closest('.modal-overlay-npc').remove()">Fechar</button>
-        </div>
-      </div>
-    `;
-
-    document.body.appendChild(modal);
+  // Condições da ficha: lista com duração em `conditions` e os nomes em `status`
+  async setPlayerConditions(playerId, list) {
+    const code = RoomSystem.currentRoomCode;
+    const sheet = this.playerSheets[playerId];
+    if (!code || !sheet) return;
+    const fields = { conditions: list, status: statusNames(list) };
+    this.playerSheets[playerId] = { ...sheet, ...fields };
+    this.renderPlayerSheets();
+    this.syncPlayerToken(playerId);
+    await updateDoc(doc(db, 'sheets', code, 'players', playerId), fields);
   },
 
   async togglePlayerStatus(playerId, statusName, add) {
-    const code = RoomSystem.currentRoomCode;
-    if (!code) return;
-
-    const sheetRef = doc(db, 'sheets', code, 'players', playerId);
     const sheet = this.playerSheets[playerId];
-
     if (!sheet) return;
+    const list = conditionsOf(sheet).filter(c => c.name !== statusName);
+    await this.setPlayerConditions(playerId, add ? [...list, { name: statusName, rounds: null }] : list);
+  },
 
-    let status = [...(sheet.status || [])];
+  // Nova rodada: desconta a duração das condições de fichas e NPCs.
+  // O marcador conditionsRound evita descontar duas vezes a mesma rodada
+  // (por exemplo, com o mestre em duas abas ou depois de recarregar).
+  async tickConditionsForRound(round) {
+    const code = RoomSystem.currentRoomCode;
+    if (!code || !round) return;
+    const markRef = ref(rtdb, `rooms/${code}/conditionsRound`);
+    const done = await new Promise(res => onValue(markRef, s => res(s.val() || 0), { onlyOnce: true }));
+    if (done >= round) return;
+    await set(markRef, round);
 
-    if (add && !status.includes(statusName)) {
-      status.push(statusName);
-    } else if (!add) {
-      status = status.filter(s => s !== statusName);
+    const ended = [];
+    for (const [id, sheet] of Object.entries(this.playerSheets)) {
+      const r = tickConditions(conditionsOf(sheet));
+      if (!r.changed) continue;
+      r.expired.forEach(n => ended.push(`${n} em ${sheet.name || 'jogador'}`));
+      await this.setPlayerConditions(id, r.list);
     }
-
-    await updateDoc(sheetRef, { status });
-    this.playerSheets[playerId] = { ...sheet, status };
-    this.renderPlayerSheets();
-    this.syncPlayerToken(playerId);
+    for (const npc of Object.values(this.npcCards || {})) {
+      const r = tickConditions(conditionsOf(npc));
+      if (!r.changed) continue;
+      r.expired.forEach(n => ended.push(`${n} em ${npc.name}`));
+      await this._setNpcConditions(npc.id, r.list);
+    }
+    if (ended.length) ChatSystem.sendMessage(`⏳ Rodada ${round}: acabou ${ended.join(', ')}.`, 'system').catch(() => {});
   },
 
   // ── NPC SYSTEM (reescrito do zero) ────────────────────
@@ -314,10 +437,11 @@ export const MasterSystem = {
   openNpcModal(type) {
     // Remove qualquer modal aberto
     document.querySelectorAll('.modal-overlay-npc').forEach(el => el.remove());
+    SoundManager.playModalOpen();
 
-    const COLORS = { hostile: '#dc2626', neutral: '#ca8a04', friendly: '#16a34a' };
+    const COLORS = { hostile: '#c0394f', neutral: '#d08a2c', friendly: '#4f9f5f' };
     const LABELS = { hostile: 'Hostil',  neutral: 'Neutro',  friendly: 'Amigável' };
-    const color  = COLORS[type] || '#888';
+    const color  = COLORS[type] || '#8a7f9a';
     const label  = LABELS[type] || 'NPC';
 
     const modal = document.createElement('div');
@@ -328,40 +452,45 @@ export const MasterSystem = {
     ].join(';');
 
     modal.innerHTML = `
-      <div style="background:#1a1208;border:2px solid ${color};border-radius:8px;
-                  padding:24px;min-width:300px;max-width:360px;width:90%;">
-        <h3 style="color:${color};margin:0 0 16px;font-family:'Cinzel',serif;
+      <div class="npc-modal-box" style="padding:12px;min-width:min(300px, 92vw);max-width:380px;width:90%;">
+        <h3 style="color:${color};margin:0 0 16px;font-family:var(--font-ui);
                    font-size:1rem;letter-spacing:2px;">+ NPC ${label}</h3>
 
-        <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#a08050;">Nome</label>
+        <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#b8a888;">Nome</label>
         <input id="_npcName" type="text" placeholder="Nome do NPC" autofocus
-          style="width:100%;background:#0a0705;border:1px solid #8a6a1a;color:#e8d8b0;
-                 padding:8px;border-radius:4px;margin-bottom:12px;box-sizing:border-box;">
+          style="width:100%;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;
+                 padding:8px;border-radius:2px;margin-bottom:12px;box-sizing:border-box;">
 
         <div style="display:flex;gap:8px;margin-bottom:16px;">
           <div style="flex:1;">
-            <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#a08050;">HP</label>
+            <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#b8a888;">HP</label>
             <input id="_npcHp" type="number" value="20" min="1"
-              style="width:100%;background:#0a0705;border:1px solid #8a6a1a;color:#e8d8b0;
-                     padding:8px;border-radius:4px;box-sizing:border-box;">
+              style="width:100%;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;
+                     padding:8px;border-radius:2px;box-sizing:border-box;">
           </div>
           <div style="flex:1;">
-            <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#a08050;">HP Máx</label>
+            <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#b8a888;">HP Máx</label>
             <input id="_npcHpMax" type="number" value="20" min="1"
-              style="width:100%;background:#0a0705;border:1px solid #8a6a1a;color:#e8d8b0;
-                     padding:8px;border-radius:4px;box-sizing:border-box;">
+              style="width:100%;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;
+                     padding:8px;border-radius:2px;box-sizing:border-box;">
           </div>
         </div>
 
+        <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#b8a888;">Retrato</label>
+        <div class="portrait-picker" id="_npcPortraits">
+          <button type="button" class="portrait-option selected" data-src="" data-label="" title="Sem retrato"
+            style="color:#b8a888;font-size:0.65rem;">—</button>
+          ${(PortraitGroupsByAlignment[type] || ['npcs', 'enemies', 'objects'])
+            .flatMap(group => Portraits[group])
+            .map(p => `<button type="button" class="portrait-option" data-src="${p.src}" data-label="${escapeHtml(p.label)}" title="${escapeHtml(p.label)}"><img src="${p.src}" alt="${escapeHtml(p.label)}"></button>`)
+            .join('')}
+        </div>
+
         <div style="display:flex;gap:8px;justify-content:flex-end;">
-          <button id="_npcCancel"
-            style="background:transparent;border:1px solid #8a6a1a;color:#c9a84c;
-                   padding:8px 16px;border-radius:4px;cursor:pointer;font-size:0.85rem;">
+          <button id="_npcCancel" class="btn btn-sm btn-secondary">
             Cancelar
           </button>
-          <button id="_npcConfirm"
-            style="background:${color};border:none;color:white;padding:8px 16px;
-                   border-radius:4px;cursor:pointer;font-weight:bold;font-size:0.85rem;">
+          <button id="_npcConfirm" class="btn btn-sm ${({ hostile: 'btn-danger', neutral: 'btn-warning', friendly: 'btn-success' })[type] || 'btn-primary'}">
             Criar NPC
           </button>
         </div>
@@ -376,17 +505,26 @@ export const MasterSystem = {
       if (e.target === modal) modal.remove();
     });
 
-    modal.querySelector('#_npcCancel').addEventListener('click', () => modal.remove());
+    modal.querySelector('#_npcCancel').addEventListener('click', () => { modal.remove(); SoundManager.playModalClose(); });
 
     modal.querySelector('#_npcConfirm').addEventListener('click', () => {
       if (this._npcCreating) return;  // guard contra duplo clique
 
-      const name  = modal.querySelector('#_npcName').value.trim() || 'NPC';
+      const picked = modal.querySelector('.portrait-option.selected');
+      const imageUrl = picked?.dataset.src || null;
+      const name  = modal.querySelector('#_npcName').value.trim() || picked?.dataset.label || 'NPC';
       const hp    = Math.max(1, parseInt(modal.querySelector('#_npcHp').value)    || 20);
       const hpMax = Math.max(1, parseInt(modal.querySelector('#_npcHpMax').value) || 20);
 
       modal.remove();
-      this._createNpc(type, name, hp, hpMax);
+      this._createNpc(type, name, hp, hpMax, imageUrl);
+    });
+
+    modal.querySelectorAll('.portrait-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        modal.querySelectorAll('.portrait-option').forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+      });
     });
 
     // Enter no campo nome confirma
@@ -395,20 +533,19 @@ export const MasterSystem = {
     });
   },
 
-  _createNpc(type, name, hp, hpMax) {
-    if (this._npcCreating) return;
+  // extra: campos vindos do bestiário (ac, initMod, notes, modelId)
+  async _createNpc(type, name, hp, hpMax, imageUrl = null, extra = {}) {
+    // Evita criar duas vezes com clique duplo
+    if (this._npcCreating) return null;
     this._npcCreating = true;
 
-    // delay de 5s para evitar conflitos de comunicação
-    setTimeout(() => { this._npcCreating = false; }, 5000);
-
-    const COLORS  = { hostile: '#dc2626', neutral: '#ca8a04', friendly: '#16a34a' };
+    const COLORS  = { hostile: '#c0394f', neutral: '#d08a2c', friendly: '#4f9f5f' };
     const TYPEKEY = { hostile: 'enemy',   neutral: 'npc',     friendly: 'friendly' };
 
     if (!this.npcCards) this.npcCards = {};
 
     const npc = {
-      id:        `npc_${Date.now()}`,
+      id:        `npc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name,
       hp,
       hpMax,
@@ -416,123 +553,143 @@ export const MasterSystem = {
       status:    '—',
       alignment: type,
       type:      TYPEKEY[type] || 'npc',
-      color:     COLORS[type]  || '#888'
+      color:     COLORS[type]  || '#8a7f9a',
+      imageUrl,
+      ...extra
     };
 
-    this.npcCards[npc.id] = npc;
-    this._renderNpcCard(npc);
-    try { SoundManager.playNotification(); } catch(e) {}
+    try {
+      await set(ref(rtdb, `rooms/${RoomSystem.currentRoomCode}/npcs/${npc.id}`), npc);
+      SoundManager.playNotification();
+      return npc;
+    } finally {
+      this._npcCreating = false;
+    }
+  },
+
+  // Peça da caixa do kit: objeto vira só peça; inimigo e NPC ganham card em cena
+  // (a vida fica no card, como os outros NPCs) e já caem no tabuleiro.
+  async placeKitPiece(piece, at = {}) {
+    if (piece.group === 'objects') {
+      await MapSystem.addToken({
+        name: piece.label, type: TokenTypes.OBJECT, hp: 0, hpMax: 0,
+        imageUrl: piece.src, color: '#8a7f9a', ...at
+      });
+      SoundManager.playTokenPlace();
+      return;
+    }
+    const alignment = piece.group === 'enemies' ? 'hostile' : 'neutral';
+    const base = piece.label.toLowerCase();
+    const hp = this.npcTemplates.find(t => base.startsWith(t.name.toLowerCase()))?.hp || 10;
+    const npc = await this._createNpc(alignment, piece.label, hp, hp, piece.src);
+    if (npc) await this.placeNpc(npc, at);
+  },
+
+  // Uma peça a mais do NPC no tabuleiro (pode haver várias do mesmo card)
+  async placeNpc(npc, at = {}) {
+    await MapSystem.addToken({
+      name: npc.name,
+      type: npc.type,
+      hp: npc.hp,
+      hpMax: npc.hpMax,
+      color: npc.color,
+      imageUrl: npc.imageUrl || null,
+      npcCardId: npc.id,
+      status: npc.status || '—',
+      conditions: conditionsOf(npc),
+      ...at
+    });
+    SoundManager.playTokenPlace();
   },
 
   _renderNpcCard(npc) {
     const container = document.getElementById('npcCardsContainer');
     if (!container) return;
 
-    const COLORS  = { hostile: '#dc2626', neutral: '#ca8a04', friendly: '#16a34a' };
+    const COLORS  = { hostile: '#c0394f', neutral: '#d08a2c', friendly: '#4f9f5f' };
     const LABELS  = { hostile: 'Hostil',  neutral: 'Neutro',  friendly: 'Amigável' };
-    const STATUSES = ['—','Caído','Sangrando','Paralizado','Atordoado','Envenenado','Assustado','Cego'];
 
-    const color  = COLORS[npc.alignment]  || npc.color || '#888';
+    const color  = COLORS[npc.alignment]  || npc.color || '#8a7f9a';
     const label  = LABELS[npc.alignment]  || 'NPC';
     const hpPct  = Math.max(0, Math.min(100, (npc.hp / npc.hpMax) * 100));
-    const barBg  = hpPct > 50 ? '#16a34a' : hpPct > 25 ? '#ca8a04' : '#dc2626';
 
-    // Remove card anterior se existir (re-render)
-    document.getElementById(`npc-card-${npc.id}`)?.remove();
+    // Re-render no mesmo lugar (a ordem dos cards não muda)
+    const previousCard = document.getElementById(`npc-card-${npc.id}`);
 
     const card = document.createElement('div');
     card.id        = `npc-card-${npc.id}`;
     card.draggable = true;
     card.style.cssText = `
-      width:150px;background:#1a1208;border:2px solid ${color};border-radius:6px;
+      width:150px;background:#25243f;border:2px solid ${color};border-radius:2px;
       padding:10px;position:relative;flex-shrink:0;cursor:grab;user-select:none;
     `;
 
     card.innerHTML = `
       <!-- botão remover -->
-      <button data-action="remove"
-        style="position:absolute;top:4px;right:4px;background:none;border:none;
-               color:#666;cursor:pointer;font-size:0.8rem;line-height:1;">✕</button>
+      <button data-action="remove" class="icon-btn" title="Remover" style="position:absolute;top:2px;right:2px;">✕</button>
+      <button data-action="save-model" class="icon-btn npc-save-model" title="Guardar no bestiário" aria-label="Guardar ${escapeHtml(npc.name)} no bestiário" style="position:absolute;top:2px;right:22px;">★</button>
+
+      ${npc.imageUrl ? `<img class="npc-card-portrait" src="${safeImageUrl(npc.imageUrl)}" alt="" style="color:${color};">` : ''}
 
       <!-- nome -->
-      <div style="font-family:'Cinzel',serif;font-size:0.72rem;color:${color};
-                  margin-bottom:5px;padding-right:18px;white-space:nowrap;
-                  overflow:hidden;text-overflow:ellipsis;" title="${npc.name}">
-        ${npc.name}
+      <div style="font-family:var(--font-ui);font-size:0.72rem;color:${color};
+                  margin-bottom:5px;padding-right:38px;white-space:nowrap;
+                  overflow:hidden;text-overflow:ellipsis;" title="${escapeHtml(npc.name)}">
+        ${escapeHtml(npc.name)}
       </div>
 
       <!-- badge tipo -->
-      <span style="font-size:0.5rem;background:${color}22;border:1px solid ${color};
+      <span style="font-size:0.7rem;background:${color}22;border:1px solid ${color};
                    color:${color};padding:1px 5px;border-radius:2px;
-                   font-family:'Cinzel',serif;letter-spacing:1px;">${label}</span>
+                   font-family:var(--font-ui);letter-spacing:1px;">${label}</span>
+      ${npc.ac != null ? `<span class="npc-card-ac" title="Classe de armadura">CA ${escapeHtml(String(npc.ac))}</span>` : ''}
+      ${npc.notes ? `<details class="npc-card-notes"><summary>Notas</summary><p>${escapeHtml(npc.notes)}</p></details>` : ''}
 
       <!-- controles HP -->
       <div style="margin-top:8px;">
         <div style="display:flex;align-items:center;gap:3px;margin-bottom:4px;">
-          <button data-action="hp-minus"
-            style="background:#dc2626;border:none;color:white;width:20px;height:20px;
-                   border-radius:3px;cursor:pointer;font-size:0.9rem;flex-shrink:0;">−</button>
+          <button data-action="hp-minus" class="btn btn-xs btn-danger">−</button>
           <input data-action="hp-input" type="number"
             value="${npc.hp}" min="0" max="${npc.hpMax}"
-            style="width:36px;text-align:center;background:#0a0705;border:1px solid #8a6a1a;
-                   color:#e8d8b0;border-radius:3px;padding:2px;font-size:0.75rem;">
-          <span data-action="hpmax-display" style="color:#666;font-size:0.7rem;flex-shrink:0;">/${npc.hpMax}</span>
-          <button data-action="hp-plus"
-            style="background:#16a34a;border:none;color:white;width:20px;height:20px;
-                   border-radius:3px;cursor:pointer;font-size:0.9rem;flex-shrink:0;">+</button>
+            style="width:36px;text-align:center;background:#141226;border:1px solid #8f7a3f;
+                   color:#e8d8b0;border-radius:2px;padding:2px;font-size:0.75rem;">
+          <span data-action="hpmax-display" style="color:#8a7f9a;font-size:0.7rem;flex-shrink:0;">/${npc.hpMax}</span>
+          <button data-action="hp-plus" class="btn btn-xs btn-success">+</button>
         </div>
         <!-- barra HP -->
-        <div style="height:5px;background:#333;border-radius:3px;overflow:hidden;">
-          <div data-action="hp-bar"
-            style="height:100%;width:${hpPct}%;background:${barBg};transition:width 0.3s;"></div>
+        <div class="pixel-bar pixel-bar-sm">
+          <div data-action="hp-bar" class="pixel-bar-fill${hpPct <= 25 ? ' warn' : ''}" style="--pct:${hpPct}"></div>
         </div>
       </div>
 
       <!-- HP Max -->
       <div style="display:flex;align-items:center;gap:3px;margin-top:6px;">
-        <label style="font-size:0.55rem;color:#8a6a1a;">HP Max:</label>
-        <button data-action="hpmax-minus"
-          style="background:#555;border:none;color:white;width:18px;height:18px;
-                 border-radius:2px;cursor:pointer;font-size:0.75rem;flex-shrink:0;">−</button>
+        <label style="font-size:0.7rem;color:#8f7a3f;">HP Max:</label>
+        <button data-action="hpmax-minus" class="btn btn-xs btn-secondary">−</button>
         <input data-action="hpmax-input" type="number"
           value="${npc.hpMax}" min="1"
-          style="width:36px;text-align:center;background:#0a0705;border:1px solid #8a6a1a;
-                 color:#e8d8b0;border-radius:3px;padding:2px;font-size:0.65rem;">
-        <button data-action="hpmax-plus"
-          style="background:#555;border:none;color:white;width:18px;height:18px;
-                 border-radius:2px;cursor:pointer;font-size:0.75rem;flex-shrink:0;">+</button>
+          style="width:36px;text-align:center;background:#141226;border:1px solid #8f7a3f;
+                 color:#e8d8b0;border-radius:2px;padding:2px;font-size:0.65rem;">
+        <button data-action="hpmax-plus" class="btn btn-xs btn-secondary">+</button>
       </div>
 
       <!-- Init Mod -->
       <div style="display:flex;align-items:center;gap:3px;margin-top:4px;">
-        <label style="font-size:0.55rem;color:#c9a84c;">Init:</label>
-        <button data-action="initmod-minus"
-          style="background:#555;border:none;color:white;width:18px;height:18px;
-                 border-radius:2px;cursor:pointer;font-size:0.75rem;flex-shrink:0;">−</button>
+        <label style="font-size:0.7rem;color:#c9a84c;">Init:</label>
+        <button data-action="initmod-minus" class="btn btn-xs btn-secondary">−</button>
         <input data-action="initmod-input" type="number"
           value="${npc.initMod || 0}"
-          style="width:36px;text-align:center;background:#0a0705;border:1px solid #8a6a1a;
-                 color:#c9a84c;border-radius:3px;padding:2px;font-size:0.65rem;">
-        <button data-action="initmod-plus"
-          style="background:#555;border:none;color:white;width:18px;height:18px;
-                 border-radius:2px;cursor:pointer;font-size:0.75rem;flex-shrink:0;">+</button>
+          style="width:36px;text-align:center;background:#141226;border:1px solid #8f7a3f;
+                 color:#c9a84c;border-radius:2px;padding:2px;font-size:0.65rem;">
+        <button data-action="initmod-plus" class="btn btn-xs btn-secondary">+</button>
       </div>
 
-      <!-- status -->
-      <select data-action="status"
-        style="width:100%;margin-top:8px;background:#0a0705;border:1px solid #8a6a1a;
-               color:#a08050;border-radius:3px;padding:3px;font-size:0.62rem;">
-        ${STATUSES.map(s => `<option value="${s}"${npc.status===s?' selected':''}>${s}</option>`).join('')}
-      </select>
-      ${npc.status && npc.status !== '—'
-        ? `<div style="margin-top:3px;font-size:0.58rem;color:#f1c40f;text-align:center;">⚠ ${npc.status}</div>`
-        : ''}
+      <!-- condições -->
+      <div class="npc-card-conds">${conditionBadgesHtml(npc)}</div>
+      <button data-action="conditions" class="btn btn-xs btn-secondary" style="width:100%;margin-top:6px;">Condições</button>
 
       <!-- add to map -->
-      <button data-action="map"
-        style="width:100%;margin-top:6px;background:#c9a84c;border:none;color:white;
-               padding:4px 8px;border-radius:3px;cursor:pointer;font-size:0.7rem;">
-        &#x1F5FA;&#xFE0F; Adicionar ao Mapa
+      <button data-action="map" class="btn btn-sm btn-primary" style="width:100%;margin-top:6px;">Adicionar ao Mapa
       </button>
     `;
 
@@ -548,6 +705,8 @@ export const MasterSystem = {
       if (action === 'initmod-minus') this._adjustNpcInitMod(npc.id, -1);
       if (action === 'initmod-plus')  this._adjustNpcInitMod(npc.id, +1);
       if (action === 'map')           this.dragNpcToMap(npc.id);
+      if (action === 'conditions')    this.showNpcConditions(npc.id);
+      if (action === 'save-model')    document.dispatchEvent(new CustomEvent('mesa:bestiary-save', { detail: this.npcCards?.[npc.id] || npc }));
     });
 
     card.querySelector('[data-action="hp-input"]').addEventListener('change', (e) => {
@@ -562,9 +721,6 @@ export const MasterSystem = {
       this._setNpcInitMod(npc.id, e.target.value);
     });
 
-    card.querySelector('[data-action="status"]').addEventListener('change', (e) => {
-      this._setNpcStatus(npc.id, e.target.value);
-    });
 
     // drag para o mapa
     card.addEventListener('dragstart', (e) => {
@@ -572,107 +728,100 @@ export const MasterSystem = {
       e.dataTransfer.effectAllowed = 'copy';
     });
 
-    container.appendChild(card);
+    if (previousCard) previousCard.replaceWith(card);
+    else container.appendChild(card);
   },
 
+  // Dano, cura e derrota de NPC
+  _npcHpSound(npc, oldHp) {
+    if (npc.hp === oldHp) return;
+    if (npc.hp <= 0 && oldHp > 0) SoundManager.playDeath(npc.type === 'enemy' ? 'enemy' : 'monster');
+    else if (npc.hp > oldHp) SoundManager.play('magia/cura', { volume: 0.7 });
+    else SoundManager.play('combate/impacto');
+  },
+
+  // Todas as alterações gravam o NPC salvo; a escuta (subscribeToNpcs)
+  // redesenha o card, toca o som e espelha nas peças.
   _adjustNpcHP(npcId, delta) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
-    npc.hp = Math.max(0, Math.min(npc.hpMax, npc.hp + delta));
-    this._updateNpcCardHP(npcId, npc.hp, npc.hpMax);
-    this._syncNpcToken(npcId, npc.hp);
+    this._saveNpc(npcId, { hp: Math.max(0, Math.min(npc.hpMax, npc.hp + delta)) });
   },
 
   _adjustNpcHPMax(npcId, delta) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
-    npc.hpMax = Math.max(1, npc.hpMax + delta);
-    if (npc.hp > npc.hpMax) npc.hp = npc.hpMax;
-    const pct = (npc.hp / npc.hpMax) * 100;
-    this._updateNpcCardFull(npcId, npc.hp, npc.hpMax);
-    this._syncNpcToken(npcId, npc.hp);
+    const hpMax = Math.max(1, npc.hpMax + delta);
+    this._saveNpc(npcId, { hpMax, hp: Math.min(npc.hp, hpMax) });
   },
 
   _setNpcHPMax(npcId, value) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
-    npc.hpMax = Math.max(1, parseInt(value) || 1);
-    if (npc.hp > npc.hpMax) npc.hp = npc.hpMax;
-    this._updateNpcCardFull(npcId, npc.hp, npc.hpMax);
-    this._syncNpcToken(npcId, npc.hp);
+    const hpMax = Math.max(1, parseInt(value) || 1);
+    this._saveNpc(npcId, { hpMax, hp: Math.min(npc.hp, hpMax) });
   },
 
   _setNpcHP(npcId, value) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
-    npc.hp = Math.max(0, Math.min(npc.hpMax, parseInt(value) || 0));
-    this._updateNpcCardHP(npcId, npc.hp, npc.hpMax);
-    this._syncNpcToken(npcId, npc.hp);
-  },
-
-  _updateNpcCardHP(npcId, hp, hpMax) {
-    const pct = Math.max(0, Math.min(100, (hp / hpMax) * 100));
-    const bar = document.querySelector(`#npc-card-${npcId} [data-action="hp-bar"]`);
-    const inp = document.querySelector(`#npc-card-${npcId} [data-action="hp-input"]`);
-    if (bar) { bar.style.width = pct + '%'; bar.style.background = pct>50?'#16a34a':pct>25?'#ca8a04':'#dc2626'; }
-    if (inp) inp.value = hp;
-  },
-
-  _updateNpcCardFull(npcId, hp, hpMax) {
-    const card = document.getElementById(`npc-card-${npcId}`);
-    if (!card) return;
-    const pct = Math.max(0, Math.min(100, (hp / hpMax) * 100));
-    const bar = card.querySelector('[data-action="hp-bar"]');
-    const hpInput = card.querySelector('[data-action="hp-input"]');
-    const hpMaxInput = card.querySelector('[data-action="hpmax-input"]');
-    const hpMaxLabel = card.querySelector('[data-action="hpmax-display"]');
-    if (bar) { bar.style.width = pct + '%'; bar.style.background = pct>50?'#16a34a':pct>25?'#ca8a04':'#dc2626'; }
-    if (hpInput) hpInput.value = hp;
-    if (hpMaxInput) hpMaxInput.value = hpMax;
-    // Update the "/MAX" span
-    const maxSpan = card.querySelector('[data-action="hpmax-display"]');
-    if (maxSpan) maxSpan.textContent = `/${hpMax}`;
+    this._saveNpc(npcId, { hp: Math.max(0, Math.min(npc.hpMax, parseInt(value) || 0)) });
   },
 
   _setNpcStatus(npcId, status) {
+    return this._setNpcConditions(npcId, status && status !== '—' ? [{ name: status, rounds: null }] : []);
+  },
+
+  _setNpcConditions(npcId, list) {
+    const names = statusNames(list);
+    return this._saveNpc(npcId, { conditions: list, status: names.join(', ') || '—' });
+  },
+
+  showNpcConditions(npcId) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
-    npc.status = status;
-    this._renderNpcCard(npc);  // re-render para atualizar badge
+    openConditionsModal({
+      title: npc.name,
+      entity: npc,
+      inBattle: !!BattleSystem.battleState?.active,
+      onChange: (list) => this._setNpcConditions(npcId, list)
+    });
   },
 
   _adjustNpcInitMod(npcId, delta) {
     const npc = this.npcCards?.[npcId];
     if (!npc) return;
-    npc.initMod = (npc.initMod || 0) + delta;
-    this._updateNpcInitMod(npcId, npc.initMod);
+    this._saveNpc(npcId, { initMod: (npc.initMod || 0) + delta });
   },
 
   _setNpcInitMod(npcId, value) {
-    const npc = this.npcCards?.[npcId];
-    if (!npc) return;
-    npc.initMod = parseInt(value) || 0;
-    this._updateNpcInitMod(npcId, npc.initMod);
+    if (!this.npcCards?.[npcId]) return;
+    this._saveNpc(npcId, { initMod: parseInt(value) || 0 });
   },
 
-  _updateNpcInitMod(npcId, value) {
-    const inp = document.querySelector(`#npc-card-${npcId} [data-action="initmod-input"]`);
-    if (inp) inp.value = value;
-  },
-
-  _removeNpc(npcId) {
-    if (this.npcCards) delete this.npcCards[npcId];
-    document.getElementById(`npc-card-${npcId}`)?.remove();
+  async _removeNpc(npcId) {
+    const code = RoomSystem.currentRoomCode;
+    if (!code) return;
+    SoundManager.playTokenRemove();
     this._syncNpcToken(npcId, null, true);
+    await remove(ref(rtdb, `rooms/${code}/npcs/${npcId}`));
   },
 
-  _syncNpcToken(npcId, hp, remove = false) {
+  // Espelha o NPC em todas as suas peças (pode haver mais de uma)
+  _syncNpcToken(npcId, fields, removeTokens = false) {
     try {
-      const token = Object.values(MapSystem.tokens || {}).find(t => t.npcCardId === npcId);
-      if (!token) return;
-      if (remove) MapSystem.removeToken(token.id);
-      else        MapSystem.updateToken(token.id, { hp });
-    } catch(e) {}
+      Object.values(MapSystem.tokens || {})
+        .filter(t => t && t.npcCardId === npcId)
+        .forEach(token => {
+          if (removeTokens) return MapSystem.removeToken(token.id);
+          const changes = Object.fromEntries(
+            Object.entries(fields || {}).filter(([k, v]) => v !== undefined && JSON.stringify(token[k]) !== JSON.stringify(v))
+          );
+          if (Object.keys(changes).length) MapSystem.updateToken(token.id, changes);
+        });
+    } catch (e) {
+      console.warn('MasterSystem: falha ao espelhar NPC na peça', e);
+    }
   },
 
   // aliases públicos para onclick inline legado (caso existam)
@@ -683,19 +832,18 @@ export const MasterSystem = {
 
   async handleMapDrop(e) {
     e.preventDefault();
+    const at = MapSystem.pointFromEvent(e);
 
     const npcCardData = e.dataTransfer.getData('npcCard');
     if (npcCardData) {
-      const npc = JSON.parse(npcCardData);
-      await MapSystem.addToken({
-        name: npc.name,
-        type: npc.type,
-        hp: npc.hp,
-        hpMax: npc.hpMax,
-        color: npc.color,
-        npcCardId: npc.id
-      });
-      SoundManager.playNotification();
+      const dragged = JSON.parse(npcCardData);
+      await this.placeNpc(this.npcCards?.[dragged.id] || dragged, at); // vida mais recente
+      return;
+    }
+
+    const kitData = e.dataTransfer.getData('kitPiece');
+    if (kitData) {
+      await this.placeKitPiece(JSON.parse(kitData), at);
       return;
     }
 
@@ -708,10 +856,12 @@ export const MasterSystem = {
         hp: p.hp,
         hpMax: p.hpMax,
         avatarUrl: p.avatarUrl,
+        className: p.className || '',
         color: '#c9a84c',
-        ownerId: p.playerId
+        ownerId: p.playerId,
+        ...at
       });
-      SoundManager.playNotification();
+      SoundManager.playTokenPlace();
       return;
     }
   },
@@ -726,7 +876,6 @@ export const MasterSystem = {
 
     if (newBattleMode) {
       await BattleSystem.startBattle();
-      SoundManager.playBattleStart();
     } else {
       await BattleSystem.endBattle();
     }

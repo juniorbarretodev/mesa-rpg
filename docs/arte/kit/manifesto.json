@@ -1,0 +1,1013 @@
+{
+  "brand/emblema": {
+    "path": "public/img/brand/emblema.png",
+    "width": 256,
+    "height": 256
+  },
+  "brand/logo-mesa-rpg": {
+    "path": "public/img/brand/logo-mesa-rpg.png",
+    "width": 256,
+    "height": 256
+  },
+  "backgrounds/login": {
+    "path": "public/img/backgrounds/login.png",
+    "width": 480,
+    "height": 270
+  },
+  "backgrounds/lobby": {
+    "path": "public/img/backgrounds/lobby.png",
+    "width": 480,
+    "height": 270
+  },
+  "maps/taverna": {
+    "path": "public/img/maps/taverna.png",
+    "width": 640,
+    "height": 640,
+    "grid": [
+      20,
+      20
+    ],
+    "cell": [
+      32,
+      32
+    ]
+  },
+  "maps/masmorra": {
+    "path": "public/img/maps/masmorra.png",
+    "width": 640,
+    "height": 640,
+    "grid": [
+      20,
+      20
+    ],
+    "cell": [
+      32,
+      32
+    ]
+  },
+  "maps/floresta": {
+    "path": "public/img/maps/floresta.png",
+    "width": 640,
+    "height": 640,
+    "grid": [
+      20,
+      20
+    ],
+    "cell": [
+      32,
+      32
+    ]
+  },
+  "maps/caverna": {
+    "path": "public/img/maps/caverna.png",
+    "width": 640,
+    "height": 640,
+    "grid": [
+      20,
+      20
+    ],
+    "cell": [
+      32,
+      32
+    ]
+  },
+  "maps/praca": {
+    "path": "public/img/maps/praca.png",
+    "width": 640,
+    "height": 640,
+    "grid": [
+      20,
+      20
+    ],
+    "cell": [
+      32,
+      32
+    ]
+  },
+  "tokens/heroes/guerreiro": {
+    "path": "public/img/tokens/heroes/guerreiro.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/heroes/mago": {
+    "path": "public/img/tokens/heroes/mago.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/heroes/ladino": {
+    "path": "public/img/tokens/heroes/ladino.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/heroes/clerigo": {
+    "path": "public/img/tokens/heroes/clerigo.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/heroes/patrulheiro": {
+    "path": "public/img/tokens/heroes/patrulheiro.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/heroes/aventureiro": {
+    "path": "public/img/tokens/heroes/aventureiro.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/enemies/orc": {
+    "path": "public/img/tokens/enemies/orc.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/enemies/goblin": {
+    "path": "public/img/tokens/enemies/goblin.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/enemies/esqueleto": {
+    "path": "public/img/tokens/enemies/esqueleto.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/enemies/lobo": {
+    "path": "public/img/tokens/enemies/lobo.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/npcs/mago-anciao": {
+    "path": "public/img/tokens/npcs/mago-anciao.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/npcs/aldeao": {
+    "path": "public/img/tokens/npcs/aldeao.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/npcs/guarda": {
+    "path": "public/img/tokens/npcs/guarda.png",
+    "width": 64,
+    "height": 64
+  },
+  "sheets/heroes": {
+    "path": "public/img/sheets/heroes.png",
+    "width": 192,
+    "height": 128,
+    "cell": [
+      64,
+      64
+    ],
+    "columns": 3,
+    "count": 6
+  },
+  "sheets/enemies": {
+    "path": "public/img/sheets/enemies.png",
+    "width": 256,
+    "height": 64,
+    "cell": [
+      64,
+      64
+    ],
+    "columns": 4,
+    "count": 4
+  },
+  "sheets/npcs": {
+    "path": "public/img/sheets/npcs.png",
+    "width": 192,
+    "height": 64,
+    "cell": [
+      64,
+      64
+    ],
+    "columns": 3,
+    "count": 3
+  },
+  "tokens/objects/bau-fechado": {
+    "path": "public/img/tokens/objects/bau-fechado.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/objects/bau-aberto": {
+    "path": "public/img/tokens/objects/bau-aberto.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/objects/barril": {
+    "path": "public/img/tokens/objects/barril.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/objects/caixote": {
+    "path": "public/img/tokens/objects/caixote.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/objects/fogueira": {
+    "path": "public/img/tokens/objects/fogueira.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/objects/porta": {
+    "path": "public/img/tokens/objects/porta.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/objects/pilar": {
+    "path": "public/img/tokens/objects/pilar.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/objects/estante": {
+    "path": "public/img/tokens/objects/estante.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/objects/mesa": {
+    "path": "public/img/tokens/objects/mesa.png",
+    "width": 64,
+    "height": 64
+  },
+  "sheets/objects": {
+    "path": "public/img/sheets/objects.png",
+    "width": 192,
+    "height": 192,
+    "cell": [
+      64,
+      64
+    ],
+    "columns": 3,
+    "count": 9
+  },
+  "states/sem-jogadores": {
+    "path": "public/img/states/sem-jogadores.png",
+    "width": 128,
+    "height": 128
+  },
+  "states/sem-mapa": {
+    "path": "public/img/states/sem-mapa.png",
+    "width": 128,
+    "height": 128
+  },
+  "states/sem-rolagens": {
+    "path": "public/img/states/sem-rolagens.png",
+    "width": 128,
+    "height": 128
+  },
+  "banners/inicio": {
+    "path": "public/img/banners/inicio.png",
+    "width": 320,
+    "height": 64
+  },
+  "banners/fim": {
+    "path": "public/img/banners/fim.png",
+    "width": 320,
+    "height": 64
+  },
+  "ui/dice/d4": {
+    "path": "public/img/ui/dice/d4.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/dice/d6": {
+    "path": "public/img/ui/dice/d6.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/dice/d8": {
+    "path": "public/img/ui/dice/d8.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/dice/d10": {
+    "path": "public/img/ui/dice/d10.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/dice/d12": {
+    "path": "public/img/ui/dice/d12.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/dice/d20": {
+    "path": "public/img/ui/dice/d20.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/dice/d100": {
+    "path": "public/img/ui/dice/d100.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/dice/2d6": {
+    "path": "public/img/ui/dice/2d6.png",
+    "width": 32,
+    "height": 32
+  },
+  "sheets/dice": {
+    "path": "public/img/sheets/dice.png",
+    "width": 256,
+    "height": 32,
+    "cell": [
+      32,
+      32
+    ],
+    "columns": 8,
+    "count": 8
+  },
+  "brand/favicon": {
+    "path": "public/img/brand/favicon.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/tabs/geral": {
+    "path": "public/img/ui/tabs/geral.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/tabs/habilidades": {
+    "path": "public/img/ui/tabs/habilidades.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/tabs/grimorio": {
+    "path": "public/img/ui/tabs/grimorio.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/tabs/itens": {
+    "path": "public/img/ui/tabs/itens.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/status/veneno": {
+    "path": "public/img/ui/status/veneno.png",
+    "width": 16,
+    "height": 16
+  },
+  "ui/status/queimando": {
+    "path": "public/img/ui/status/queimando.png",
+    "width": 16,
+    "height": 16
+  },
+  "ui/status/congelado": {
+    "path": "public/img/ui/status/congelado.png",
+    "width": 16,
+    "height": 16
+  },
+  "ui/status/atordoado": {
+    "path": "public/img/ui/status/atordoado.png",
+    "width": 16,
+    "height": 16
+  },
+  "ui/status/abencoado": {
+    "path": "public/img/ui/status/abencoado.png",
+    "width": 16,
+    "height": 16
+  },
+  "ui/status/sangramento": {
+    "path": "public/img/ui/status/sangramento.png",
+    "width": 16,
+    "height": 16
+  },
+  "ui/status/escudo": {
+    "path": "public/img/ui/status/escudo.png",
+    "width": 16,
+    "height": 16
+  },
+  "ui/status/invisivel": {
+    "path": "public/img/ui/status/invisivel.png",
+    "width": 16,
+    "height": 16
+  },
+  "ui/markers/mestre": {
+    "path": "public/img/ui/markers/mestre.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/markers/turno": {
+    "path": "public/img/ui/markers/turno.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/markers/aguardando": {
+    "path": "public/img/ui/markers/aguardando.png",
+    "width": 32,
+    "height": 32
+  },
+  "ui/markers/batalha": {
+    "path": "public/img/ui/markers/batalha.png",
+    "width": 32,
+    "height": 32
+  },
+  "sheets/tabs": {
+    "path": "public/img/sheets/tabs.png",
+    "width": 128,
+    "height": 32,
+    "cell": [
+      32,
+      32
+    ],
+    "columns": 4,
+    "count": 4
+  },
+  "sheets/status": {
+    "path": "public/img/sheets/status.png",
+    "width": 128,
+    "height": 16,
+    "cell": [
+      16,
+      16
+    ],
+    "columns": 8,
+    "count": 8
+  },
+  "sheets/markers": {
+    "path": "public/img/sheets/markers.png",
+    "width": 128,
+    "height": 32,
+    "cell": [
+      32,
+      32
+    ],
+    "columns": 4,
+    "count": 4
+  },
+  "tokens/frames/player": {
+    "path": "public/img/tokens/frames/player.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/frames/enemy": {
+    "path": "public/img/tokens/frames/enemy.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/frames/npc": {
+    "path": "public/img/tokens/frames/npc.png",
+    "width": 64,
+    "height": 64
+  },
+  "tokens/frames/object": {
+    "path": "public/img/tokens/frames/object.png",
+    "width": 64,
+    "height": 64
+  },
+  "sheets/frames": {
+    "path": "public/img/sheets/frames.png",
+    "width": 256,
+    "height": 64,
+    "cell": [
+      64,
+      64
+    ],
+    "columns": 4,
+    "count": 4
+  },
+  "ui/buttons/primary-normal": {
+    "path": "public/img/ui/buttons/primary-normal.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/primary-hover": {
+    "path": "public/img/ui/buttons/primary-hover.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/primary-pressed": {
+    "path": "public/img/ui/buttons/primary-pressed.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/primary-disabled": {
+    "path": "public/img/ui/buttons/primary-disabled.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/secondary-normal": {
+    "path": "public/img/ui/buttons/secondary-normal.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/secondary-hover": {
+    "path": "public/img/ui/buttons/secondary-hover.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/secondary-pressed": {
+    "path": "public/img/ui/buttons/secondary-pressed.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/secondary-disabled": {
+    "path": "public/img/ui/buttons/secondary-disabled.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/danger-normal": {
+    "path": "public/img/ui/buttons/danger-normal.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/danger-hover": {
+    "path": "public/img/ui/buttons/danger-hover.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/danger-pressed": {
+    "path": "public/img/ui/buttons/danger-pressed.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/danger-disabled": {
+    "path": "public/img/ui/buttons/danger-disabled.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/success-normal": {
+    "path": "public/img/ui/buttons/success-normal.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/success-hover": {
+    "path": "public/img/ui/buttons/success-hover.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/success-pressed": {
+    "path": "public/img/ui/buttons/success-pressed.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/success-disabled": {
+    "path": "public/img/ui/buttons/success-disabled.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/warning-normal": {
+    "path": "public/img/ui/buttons/warning-normal.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/warning-hover": {
+    "path": "public/img/ui/buttons/warning-hover.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/warning-pressed": {
+    "path": "public/img/ui/buttons/warning-pressed.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "ui/buttons/warning-disabled": {
+    "path": "public/img/ui/buttons/warning-disabled.png",
+    "width": 96,
+    "height": 32,
+    "slice": [
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "sheets/buttons": {
+    "path": "public/img/sheets/buttons.png",
+    "width": 384,
+    "height": 160,
+    "cell": [
+      96,
+      32
+    ],
+    "columns": 4,
+    "count": 20
+  },
+  "ui/panels/painel": {
+    "path": "public/img/ui/panels/painel.png",
+    "width": 96,
+    "height": 96,
+    "slice": [
+      16,
+      16,
+      16,
+      16
+    ]
+  },
+  "ui/panels/tooltip": {
+    "path": "public/img/ui/panels/tooltip.png",
+    "width": 48,
+    "height": 48,
+    "slice": [
+      5,
+      5,
+      5,
+      5
+    ]
+  },
+  "ui/resources/barra": {
+    "path": "public/img/ui/resources/barra.png",
+    "width": 128,
+    "height": 16
+  },
+  "ui/resources/hp": {
+    "path": "public/img/ui/resources/hp.png",
+    "width": 128,
+    "height": 16
+  },
+  "ui/resources/mana": {
+    "path": "public/img/ui/resources/mana.png",
+    "width": 128,
+    "height": 16
+  },
+  "ui/resources/coracao": {
+    "path": "public/img/ui/resources/coracao.png",
+    "width": 16,
+    "height": 16
+  },
+  "ui/resources/cristal": {
+    "path": "public/img/ui/resources/cristal.png",
+    "width": 16,
+    "height": 16
+  },
+  "textures/pedra": {
+    "path": "public/img/textures/pedra.png",
+    "width": 32,
+    "height": 32,
+    "repeat": true
+  },
+  "textures/madeira": {
+    "path": "public/img/textures/madeira.png",
+    "width": 32,
+    "height": 32,
+    "repeat": true
+  },
+  "textures/grama": {
+    "path": "public/img/textures/grama.png",
+    "width": 32,
+    "height": 32,
+    "repeat": true
+  },
+  "textures/terra": {
+    "path": "public/img/textures/terra.png",
+    "width": 32,
+    "height": 32,
+    "repeat": true
+  },
+  "textures/agua": {
+    "path": "public/img/textures/agua.png",
+    "width": 32,
+    "height": 32,
+    "repeat": true
+  },
+  "textures/tijolo": {
+    "path": "public/img/textures/tijolo.png",
+    "width": 32,
+    "height": 32,
+    "repeat": true
+  },
+  "textures/pergaminho": {
+    "path": "public/img/textures/pergaminho.png",
+    "width": 32,
+    "height": 32,
+    "repeat": true
+  },
+  "textures/couro": {
+    "path": "public/img/textures/couro.png",
+    "width": 32,
+    "height": 32,
+    "repeat": true
+  },
+  "vfx/corte": {
+    "path": "public/img/vfx/corte.png",
+    "width": 384,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 6,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  },
+  "vfx/flecha": {
+    "path": "public/img/vfx/flecha.png",
+    "width": 384,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 6,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  },
+  "vfx/impacto": {
+    "path": "public/img/vfx/impacto.png",
+    "width": 384,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 6,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  },
+  "vfx/fogo": {
+    "path": "public/img/vfx/fogo.png",
+    "width": 512,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 8,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  },
+  "vfx/gelo": {
+    "path": "public/img/vfx/gelo.png",
+    "width": 512,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 8,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  },
+  "vfx/cura": {
+    "path": "public/img/vfx/cura.png",
+    "width": 512,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 8,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  },
+  "vfx/trovao": {
+    "path": "public/img/vfx/trovao.png",
+    "width": 512,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 8,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  },
+  "vfx/explosao": {
+    "path": "public/img/vfx/explosao.png",
+    "width": 1024,
+    "height": 128,
+    "frame": [
+      128,
+      128
+    ],
+    "frames": 8,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  },
+  "vfx/morte-inimigo": {
+    "path": "public/img/vfx/morte-inimigo.png",
+    "width": 384,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 6,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  },
+  "vfx/morte-heroi": {
+    "path": "public/img/vfx/morte-heroi.png",
+    "width": 384,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 6,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  },
+  "vfx/morte-monstro": {
+    "path": "public/img/vfx/morte-monstro.png",
+    "width": 384,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 6,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  },
+  "vfx/aura-veneno": {
+    "path": "public/img/vfx/aura-veneno.png",
+    "width": 256,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 4,
+    "fps": 8,
+    "loop": true,
+    "blend": "screen"
+  },
+  "vfx/aura-fogo": {
+    "path": "public/img/vfx/aura-fogo.png",
+    "width": 256,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 4,
+    "fps": 8,
+    "loop": true,
+    "blend": "screen"
+  },
+  "vfx/aura-gelo": {
+    "path": "public/img/vfx/aura-gelo.png",
+    "width": 256,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 4,
+    "fps": 8,
+    "loop": true,
+    "blend": "screen"
+  },
+  "vfx/aura-bencao": {
+    "path": "public/img/vfx/aura-bencao.png",
+    "width": 256,
+    "height": 64,
+    "frame": [
+      64,
+      64
+    ],
+    "frames": 4,
+    "fps": 8,
+    "loop": true,
+    "blend": "screen"
+  },
+  "vfx/critico-sucesso": {
+    "path": "public/img/vfx/critico-sucesso.png",
+    "width": 768,
+    "height": 96,
+    "frame": [
+      96,
+      96
+    ],
+    "frames": 8,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  },
+  "vfx/critico-falha": {
+    "path": "public/img/vfx/critico-falha.png",
+    "width": 768,
+    "height": 96,
+    "frame": [
+      96,
+      96
+    ],
+    "frames": 8,
+    "fps": 12,
+    "loop": false,
+    "blend": "screen"
+  }
+}

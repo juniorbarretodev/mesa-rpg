@@ -1,0 +1,118 @@
+/* ==========================================================
+   Ajustes responsivos — carregado por último em todas as páginas,
+   depois dos <style> internos de cada uma.
+   ========================================================== */
+
+/* Utilitário usado no HTML, mas que não existia */
+.flex-wrap {
+  flex-wrap: wrap;
+}
+
+/* 1fr não deixa a coluna ficar mais estreita que o conteúdo (o mapa tem
+   800px lógicos). minmax(0, 1fr) permite encolher; o mapa é reduzido por
+   js/map-fit.js. */
+.master-layout {
+  grid-template-columns: 280px minmax(0, 1fr) 320px;
+}
+
+.player-layout {
+  grid-template-columns: 350px minmax(0, 1fr);
+}
+
+.lobby-layout {
+  grid-template-columns: minmax(0, 1fr) 350px;
+}
+
+.master-layout > *,
+.player-layout > *,
+.lobby-layout > * {
+  min-width: 0;
+}
+
+/* Caixa externa criada por js/map-fit.js */
+.map-fit {
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.dice-quick-panel {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1200px) {
+  .master-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* No celular/tablet o mapa vem primeiro no painel do mestre */
+  .master-layout .main-area {
+    order: -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .player-layout,
+  .lobby-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  /* Cabeçalhos: título em uma linha, ações quebram para a linha de baixo */
+  header .flex-between,
+  header > .container > .flex {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  header h1 {
+    font-size: 1.1rem !important;
+  }
+
+  header .flex.gap-md,
+  header .flex.gap-sm {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .panel {
+    padding: 1rem;
+  }
+
+  /* Cards de jogadores no painel do jogador: rolagem horizontal em vez de cortar */
+  #allPlayerCards {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .chat-container {
+    height: 300px;
+  }
+
+  .login-card {
+    padding: 1.75rem 1.25rem;
+  }
+}
+
+/* Campo do chat: permite encolher para o botão "Enviar" caber */
+#chatForm {
+  display: flex;
+  gap: 0.5rem;
+}
+
+#chatForm input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#chatForm button {
+  flex-shrink: 0;
+}

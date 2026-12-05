@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meus Personagens - Mesa RPG</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/art.css">
+  <link rel="icon" type="image/png" href="/img/brand/favicon.png">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/character.css">
+</head>
+<body class="page">
+  <header class="main-header">
+    <div class="container">
+      <div class="flex flex-between flex-center">
+        <a href="index.html" class="btn btn-secondary btn-sm">Voltar</a>
+        <h1 style="font-size: 1.5rem; margin: 0;">Meus Personagens</h1>
+        <a href="profile.html" class="btn btn-secondary btn-sm">Conta</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container chars-layout">
+      <aside class="panel chars-list" aria-label="Lista de personagens">
+        <h2 class="panel-title">Personagens</h2>
+        <div id="charList" class="chars-cards"></div>
+        <button class="btn btn-primary btn-block" id="newBtn">+ Novo personagem</button>
+        <label class="btn btn-secondary btn-block">Importar arquivo
+          <input type="file" id="importInput" accept=".json,application/json" hidden>
+        </label>
+        <p class="text-muted chars-help">
+          Seus personagens ficam salvos na sua conta e aparecem em qualquer aparelho.
+          "Baixar arquivo" guarda uma cópia no seu aparelho, para backup ou para levar a outra mesa.
+        </p>
+      </aside>
+
+      <section class="chars-main" aria-label="Ficha">
+        <div class="panel chars-bar">
+          <span id="saveState" class="chars-state" aria-live="polite"></span>
+          <div class="chars-actions">
+            <button class="btn btn-primary btn-sm" id="saveBtn">Salvar</button>
+            <button class="btn btn-secondary btn-sm" id="exportBtn">Baixar arquivo</button>
+            <button class="btn btn-secondary btn-sm" id="duplicateBtn">Duplicar</button>
+            <button class="btn btn-danger btn-sm" id="deleteBtn">Excluir</button>
+          </div>
+        </div>
+        <div class="panel" id="editor"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { AuthSystem } from './js/auth.js';
+    import { SoundManager } from './js/sounds.js';
+    import { CharacterStore } from './js/characters-store.js';
+    import { mountCharacterEditor } from './js/character-editor.js';
+    import { blankCharacter, normalizeCharacter, toFile, fromFile, fileName } from './js/character.js';
+    import { escapeHtml, safeImageUrl } from './js/utils.js';
+    import { heroPortraitForClass } from './js/assets.js';
+
+    let characters = [];
+    let currentId = null;
+    let dirty = false;
+    let editor = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function setState(text, kind = '') {
+      $('saveState').textContent = text;
+      $('saveState').dataset.kind = kind;
+    }
+
+    function renderList() {
+      $('charList').innerHTML = characters.length ? characters.map(c => `
+        <button class="char-card ${c.id === currentId ? 'active' : ''}" data-id="${escapeHtml(c.id)}">
+          <img src="${safeImageUrl(c.avatarUrl) || heroPortraitForClass(c.class)}" alt="" class="pixel">
+          <span><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.class)} Nv. ${c.level}</small></span>
+        </button>`).join('')
+        : '<p class="text-muted">Nenhum personagem ainda. Crie o primeiro!</p>';
+    }
+
+    function open(character) {
+      currentId = character.id;
+      editor.set(character);
+      dirty = false;
+      setState('Tudo salvo', 'ok');
+      renderList();
+    }
+
+    function confirmDiscard() {
+      return !dirty || confirm('Há alterações não salvas neste personagem. Descartar?');
+    }
+
+    async function save() {
+      const c = editor.value();
+      setState('Salvando...');
+      try {
+        const saved = await CharacterStore.save(c);
+        const i = characters.findIndex(x => x.id === saved.id);
+        if (i >= 0) characters[i] = saved; else characters.push(saved);
+        characters.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+        dirty = false;
+        setState('Tudo salvo', 'ok');
+        renderList();
+        SoundManager.playConfirm();
+      } catch (err) {
+        console.error(err);
+        setState('Não foi possível salvar. Tente de novo.', 'error');
+        SoundManager.playError();
+      }
+    }
+
+    async function init() {
+      await AuthSystem.waitForInitialization();
+      if (!AuthSystem.isAuthenticated()) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      editor = mountCharacterEditor($('editor'), blankCharacter(), {
+        onChange: () => { dirty = true; setState('Alterações não salvas', 'dirty'); }
+      });
+
+      characters = await CharacterStore.list();
+      const wanted = new URLSearchParams(location.search).get('id');
+      const first = characters.find(c => c.id === wanted) || characters[0];
+      if (first) open(first);
+      else { open(blankCharacter()); dirty = true; setState('Novo personagem: salve para guardar', 'dirty'); }
+    }
+
+    $('charList').addEventListener('click', (e) => {
+      const card = e.target.closest('[data-id]');
+      if (!card || card.dataset.id === currentId || !confirmDiscard()) return;
+      open(characters.find(c => c.id === card.dataset.id));
+    });
+
+    $('newBtn').addEventListener('click', () => {
+      if (!confirmDiscard()) return;
+      open(blankCharacter());
+      dirty = true;
+      setState('Novo personagem: salve para guardar', 'dirty');
+    });
+
+    $('saveBtn').addEventListener('click', save);
+
+    $('exportBtn').addEventListener('click', () => {
+      const c = editor.value();
+      const blob = new Blob([toFile(c)], { type: 'application/json' });
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: fileName(c) });
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    $('importInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file || !confirmDiscard()) return;
+      try {
+        const c = fromFile(await file.text());
+        open(c);
+        dirty = true;
+        setState(`"${c.name}" importado: salve para guardar na conta`, 'dirty');
+      } catch (err) {
+        setState(err.message, 'error');
+        SoundManager.playError();
+      }
+    });
+
+    $('duplicateBtn').addEventListener('click', () => {
+      if (!confirmDiscard()) return;
+      const { id, ...data } = editor.value();
+      open(normalizeCharacter({ ...data, name: `${data.name} (cópia)`.slice(0, 40) }));
+      dirty = true;
+      setState('Cópia criada: salve para guardar', 'dirty');
+    });
+
+    $('deleteBtn').addEventListener('click', async () => {
+      const c = editor.value();
+      const saved = characters.some(x => x.id === c.id);
+      if (!confirm(`Excluir "${c.name}"? Isso não tem volta (a não ser que você tenha baixado o arquivo).`)) return;
+      if (saved) await CharacterStore.remove(c.id);
+      characters = characters.filter(x => x.id !== c.id);
+      dirty = false;
+      if (characters[0]) open(characters[0]);
+      else { open(blankCharacter()); dirty = true; setState('Novo personagem: salve para guardar', 'dirty'); }
+    });
+
+    // Ctrl+S salva
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+    });
+
+    window.addEventListener('beforeunload', (e) => {
+      if (dirty) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    init();
+  </script>
+</body>
+</html>

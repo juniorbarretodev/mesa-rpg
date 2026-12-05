@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel do Mestre - RPG Platform</title>
+  <title>Painel do Mestre - Mesa RPG</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/art.css">
+  <link rel="icon" type="image/png" href="/img/brand/favicon.png">
   <link rel="stylesheet" href="css/map.css">
   <style>
     .master-layout {
@@ -42,8 +44,8 @@
     }
 
     @keyframes pulse-red {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
-      50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(192, 57, 79, 0.5); }
+      50% { box-shadow: 0 0 0 10px rgba(192, 57, 79, 0); }
     }
 
     .dice-container {
@@ -180,23 +182,23 @@
     }
 
     .map-token.enemy {
-      border-color: #dc2626 !important;
-      background-color: rgba(220, 38, 38, 0.3) !important;
+      border-color: #c0394f !important;
+      background-color: rgba(192, 57, 79, 0.3) !important;
     }
 
     .map-token.npc {
-      border-color: #3b82f6 !important;
-      background-color: rgba(59, 130, 246, 0.3) !important;
+      border-color: #5ec8e5 !important;
+      background-color: rgba(94, 200, 229, 0.3) !important;
     }
 
     .map-token.object {
-      border-color: #6b7280 !important;
-      background-color: rgba(107, 114, 128, 0.3) !important;
+      border-color: #8a7f9a !important;
+      background-color: rgba(138, 127, 154, 0.3) !important;
     }
 
     .map-token.player {
-      border-color: #d4af37 !important;
-      background-color: rgba(212, 175, 55, 0.3) !important;
+      border-color: #c9a84c !important;
+      background-color: rgba(201, 168, 76, 0.3) !important;
     }
 
     .token-name {
@@ -208,7 +210,7 @@
       white-space: nowrap;
       background: rgba(0,0,0,0.7);
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius:2px;
       color: white;
     }
 
@@ -223,7 +225,7 @@
       align-items: center;
       justify-content: center;
       background: var(--color-bg-secondary);
-      border: 2px dashed rgba(212, 175, 55, 0.3);
+      border: 2px dashed rgba(201, 168, 76, 0.3);
       border-radius: var(--radius-lg);
       cursor: pointer;
       transition: all var(--transition-fast);
@@ -231,11 +233,11 @@
 
     .map-drop-zone:hover, .map-drop-zone.drag-over {
       border-color: var(--color-accent-gold);
-      background: rgba(212, 175, 55, 0.1);
+      background: rgba(201, 168, 76, 0.1);
     }
 
     .drag-over {
-      background: rgba(212, 175, 55, 0.2) !important;
+      background: rgba(201, 168, 76, 0.2) !important;
     }
 
     #mapDropZone { cursor: default; pointer-events: none; }
@@ -293,13 +295,13 @@
     .hp-bar {
       height: 6px;
       background: var(--color-bg-tertiary);
-      border-radius: 3px;
+      border-radius:2px;
       overflow: hidden;
     }
 
     .hp-bar-fill {
       height: 100%;
-      background: linear-gradient(90deg, #dc2626, #ef4444);
+      background: linear-gradient(90deg, #c0394f, #d65a6e);
       transition: width 0.3s;
     }
 
@@ -346,7 +348,7 @@
 
     .modal-content {
       background: var(--color-bg-card);
-      border: 1px solid rgba(212, 175, 55, 0.3);
+      border: 1px solid rgba(201, 168, 76, 0.3);
       border-radius: var(--radius-lg);
       padding: 1.5rem;
       max-width: 400px;
@@ -416,139 +418,191 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/table.css">
 </head>
 <body class="page battle-mode">
   <div class="turn-indicator" id="turnIndicator"></div>
-  <div class="battle-indicator" id="battleIndicator">⚔️ MODO BATALHA</div>
+  <div class="battle-indicator" id="battleIndicator"><img class="ui-icon" src="/img/ui/markers/batalha.png" alt="">MODO BATALHA</div>
 
-  <header style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(212, 175, 55, 0.2);">
+  <header style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(201, 168, 76, 0.2);">
     <div class="container">
       <div class="flex flex-between flex-center">
         <div class="flex gap-md flex-center">
-          <h1 style="font-size: 1.25rem; margin: 0;">🎭 <span id="masterNick">Mestre</span></h1>
+          <h1 style="font-size: 1.25rem; margin: 0; display:flex; align-items:center;"><img class="ui-icon" src="/img/ui/markers/mestre.png" alt=""><span id="masterNick">Mestre</span></h1>
           <span class="badge badge-gold" id="roomName">Mesa</span>
         </div>
         <div class="flex gap-md">
-          <button class="btn btn-success btn-sm" id="toggleBattleBtn">⚔️ Ativar Batalha</button>
-          <button class="btn btn-warning btn-sm" id="finalizeInitBtn" style="display:none;background:#ca8a04;color:white;border:none;">⏱️ Finalizar Iniciativa</button>
-          <button class="btn btn-warning btn-sm" id="masterEndTurnBtn" style="display:none;background:#f59e0b;color:#1a1208;border:none;">⏭️ Fim de Turno</button>
+          <button class="btn btn-success btn-sm" id="toggleBattleBtn">Ativar Batalha</button>
+          <button class="btn btn-warning btn-sm" id="finalizeInitBtn" style="display:none;"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/aguardando.png" alt="">Finalizar Iniciativa</button>
+          <button class="btn btn-warning btn-sm" id="masterEndTurnBtn" style="display:none;"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/turno.png" alt="">Fim de Turno</button>
+          <button class="btn btn-secondary btn-sm" id="soundToggle" title="Ligar/desligar som">Som: ligado</button>
+          <span class="music-ctl"><button class="btn btn-secondary btn-sm" id="musicToggle" aria-pressed="true">♪ Música: ligada</button><input type="range" id="musicVolume" min="0" max="100" aria-label="Volume da música"></span>
           <button class="btn btn-danger btn-sm" id="endSessionBtn">Encerrar</button>
         </div>
       </div>
     </div>
   </header>
 
-  <main class="main-content">
-    <div class="container">
-      <div class="master-layout">
-        <aside class="sidebar-left">
-          <div class="panel">
-            <h3 class="panel-title">🎲 Dados Rápidos</h3>
-            <div class="dice-container mb-md">
-              <div class="dice-display" id="diceDisplay">-</div>
-            </div>
-            <div class="dice-buttons mb-md">
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d4">d4</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d6">d6</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d8">d8</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d10">d10</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d12">d12</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d20">d20</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="2d6">2d6</button>
-              <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d100">d100</button>
-            </div>
-            <input type="text" class="input mb-sm" id="customDiceInput" placeholder="Ex: 2d6+3">
-            <button class="btn btn-primary btn-block" id="rollCustomBtn">Rolar</button>
-          </div>
+  <main class="mesa-main">
+    <div class="mesa mesa-master">
+      <!-- EM CIMA: o grupo (o mestre tira e dá vida ali mesmo) -->
+      <section class="mesa-region mesa-top" aria-label="Grupo">
+        <h2 class="mesa-tag">Grupo</h2>
+        <div id="masterPlayerSheets" class="mesa-strip"></div>
+      </section>
 
-          <div class="panel">
-            <h3 class="panel-title">📜 Histórico</h3>
-            <div id="rollHistory" style="max-height: 150px; overflow-y: auto;"></div>
-          </div>
+      <!-- ESQUERDA: livro do mestre (js/master-book.js) -->
+      <aside class="mesa-region mesa-left" aria-label="Livro do mestre">
+        <h2 class="mesa-tag">Livro do mestre</h2>
+        <div class="tabs book-tabs" role="tablist" aria-label="Seções do livro">
+          <button class="tab active" role="tab" data-book="mapa" aria-selected="true">Mapa</button>
+          <button class="tab" role="tab" data-book="pecas" aria-selected="false">Peças</button>
+          <button class="tab" role="tab" data-book="bestiario" aria-selected="false">Bestiário</button>
+          <button class="tab" role="tab" data-book="cena" aria-selected="false">Cena</button>
+          <button class="tab" role="tab" data-book="notas" aria-selected="false">Notas</button>
+          <button class="tab" role="tab" data-book="regras" aria-selected="false">Regras</button>
+        </div>
 
+        <!-- Mapa -->
+        <div class="book-pane" data-pane="mapa" role="tabpanel">
           <div class="panel">
-            <h3 class="panel-title">🗺️ Mapa</h3>
+            <h3 class="panel-title">Mapa</h3>
             <div class="flex gap-sm mb-sm">
-              <button class="btn btn-secondary btn-sm" id="loadMapBtn">🗺 Carregar Mapa</button>
-              <button class="btn btn-secondary btn-sm" id="toggleGridBtn">🔲 Grid</button>
+              <button class="btn btn-secondary btn-sm" id="loadMapBtn">Enviar imagem</button>
+              <button class="btn btn-secondary btn-sm" id="toggleGridBtn">Grade</button>
             </div>
+            <h4 class="book-sub">Mapas prontos</h4>
+            <div class="book-maps" id="presetMaps"></div>
+            <h4 class="book-sub">Meus mapas</h4>
+            <div class="book-maps" id="myMaps"></div>
+            <p class="book-hint text-muted">Toda imagem enviada fica aqui para as próximas mesas.</p>
+          </div>
+
+          <div class="panel book-form" id="musicPanel">
+            <h3 class="panel-title">Música</h3>
+            <label>Tocar
+              <select class="input" id="musicMode"></select>
+            </label>
+            <label class="book-check"><input type="checkbox" id="musicBattle" checked> Música de batalha durante a batalha</label>
+            <p class="book-hint text-muted" id="musicNow" aria-live="polite">Sem música agora.</p>
           </div>
 
           <div class="panel">
-            <h3 class="panel-title">⚔️ NPCs</h3>
-            <div style="margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap;">
-              <button onclick="MasterSystem.openNpcModal('hostile')" class="btn btn-sm" style="background:#dc2626;color:white;border:none;">+ Hostil</button>
-              <button onclick="MasterSystem.openNpcModal('neutral')" class="btn btn-sm" style="background:#ca8a04;color:white;border:none;">+ Neutro</button>
-              <button onclick="MasterSystem.openNpcModal('friendly')" class="btn btn-sm" style="background:#16a34a;color:white;border:none;">+ Amigável</button>
-            </div>
-            <div id="npcCardsContainer" style="display:flex;gap:8px;flex-wrap:wrap;padding:4px 0;min-height:40px;"></div>
-          </div>
-        </aside>
-
-        <section class="main-area">
-          <div id="mapContainer" style="width:800px; height:600px; max-width:100%; border-radius: var(--radius-lg); overflow: hidden; margin: 0 auto;">
-            <!-- O MapSystem irá preencher o HTML aqui automaticamente -->
-          </div>
-
-          <div class="panel mt-md chat-container">
-            <h3 class="panel-title">💬 Chat</h3>
-            <div class="chat-messages" id="chatMessages" style="height: 200px; overflow-y: auto; padding: 0.5rem; background: var(--color-bg-secondary); border-radius: var(--radius-md);"></div>
-            <form id="chatForm" class="flex gap-sm mt-md">
-               <input type="text" id="chatInput" class="input" placeholder="Conectando..." autocomplete="off" disabled>
-               <button type="submit" class="btn btn-primary" id="chatSendBtn" disabled>Enviar</button>
-             </form>
-          </div>
-        </section>
-
-        <aside class="sidebar-right">
-          <div class="panel">
-            <h3 class="panel-title">👥 Jogadores</h3>
-            <div id="playersList" class="players-list"></div>
-          </div>
-
-          <div class="panel">
-            <h3 class="panel-title">🪙 Fichas dos Jogadores</h3>
-            <div id="masterPlayerSheets"></div>
-          </div>
-
-          <div class="panel">
-            <h3 class="panel-title">🎭 Tokens</h3>
-            <div id="tokensList" class="tokens-panel"></div>
-          </div>
-
-          <div class="panel">
-            <h3 class="panel-title">🖌️ Ferramentas</h3>
-            <div id="drawToolbar" style="display:flex;align-items:center;gap:6px;padding:6px;
-              background:#1a1208;border:1px solid #8a6a1a;border-radius:4px;flex-wrap:wrap;">
-              <span style="font-family:'Cinzel',serif;font-size:0.5rem;color:#8a6a1a;letter-spacing:1px;">DESENHO</span>
-
-              <button id="btnPen" onclick="DrawSystem.setTool('pen')"
-                title="Caneta"
-                style="width:30px;height:30px;background:#1a1208;border:1px solid #8a6a1a;
-                  color:#c9a84c;border-radius:4px;cursor:pointer;font-size:1rem;">✏️</button>
-
-              <button id="btnEraser" onclick="DrawSystem.setTool('eraser')"
-                title="Borracha"
-                style="width:30px;height:30px;background:#1a1208;border:1px solid #8a6a1a;
-                  color:#c9a84c;border-radius:4px;cursor:pointer;font-size:1rem;">🧹</button>
-
-              <input type="color" id="drawColor" value="#e74c3c"
-                title="Cor"
-                style="width:30px;height:30px;padding:0;border:1px solid #8a6a1a;
-                  border-radius:4px;cursor:pointer;background:none;">
-
-              <input type="range" id="drawSize" min="2" max="30" value="4"
-                title="Espessura"
+            <h3 class="panel-title">Desenho</h3>
+            <div id="drawToolbar" class="inner-box" style="display:flex;align-items:center;gap:6px;padding:6px;flex-wrap:wrap;">
+              <button id="btnPen" class="btn btn-xs btn-secondary" onclick="DrawSystem.setTool('pen')" title="Caneta">Caneta</button>
+              <button id="btnEraser" class="btn btn-xs btn-secondary" onclick="DrawSystem.setTool('eraser')" title="Borracha">Borracha</button>
+              <input type="color" id="drawColor" value="#c0394f" title="Cor"
+                style="width:28px;height:24px;padding:0;cursor:pointer;">
+              <input type="range" id="drawSize" min="2" max="30" value="4" title="Espessura"
                 style="width:60px;accent-color:#c9a84c;">
-
-              <button id="btnClearDraw" onclick="DrawSystem.clear()"
-                title="Limpar desenho"
-                style="width:30px;height:30px;background:#1a1208;border:1px solid #8b1a1a;
-                  color:#e74c3c;border-radius:4px;cursor:pointer;font-size:0.9rem;">🗑</button>
+              <button id="btnClearDraw" class="btn btn-xs btn-danger" onclick="DrawSystem.clear()" title="Limpar desenho">Limpar</button>
             </div>
           </div>
-        </aside>
-      </div>
+        </div>
+
+        <!-- Peças: caixa do kit de arte + o que já está no tabuleiro -->
+        <div class="book-pane hidden" data-pane="pecas" role="tabpanel">
+          <div class="panel">
+            <h3 class="panel-title">Caixa de peças</h3>
+            <p class="book-hint text-muted">Arraste para o tabuleiro ou toque para pôr no centro. Inimigos e NPCs ganham card em cena.</p>
+            <div id="kitBox"></div>
+          </div>
+          <div class="panel">
+            <h3 class="panel-title">No tabuleiro</h3>
+            <ul id="tokensList" class="book-list"></ul>
+          </div>
+        </div>
+
+        <!-- Bestiário: modelos salvos na conta do mestre -->
+        <div class="book-pane hidden" data-pane="bestiario" role="tabpanel">
+          <div class="panel">
+            <h3 class="panel-title">Bestiário</h3>
+            <p class="book-hint text-muted">Modelos guardados na sua conta. Use ★ num card em cena para guardar.</p>
+            <input type="search" class="input" id="bestiarySearch" placeholder="Procurar" aria-label="Procurar no bestiário">
+            <ul id="bestiaryList" class="book-list"></ul>
+          </div>
+        </div>
+
+        <!-- Cena: o que os jogadores veem acima do tabuleiro -->
+        <div class="book-pane hidden" data-pane="cena" role="tabpanel">
+          <form class="panel book-form" id="sceneForm" autocomplete="off">
+            <h3 class="panel-title">Cena para os jogadores</h3>
+            <label>Título <input class="input" name="title" maxlength="80" required placeholder="A taverna do Javali"></label>
+            <label>Narração <textarea class="input" name="text" maxlength="1500" rows="5" placeholder="O cheiro de cerveja e lenha queimada..."></textarea></label>
+            <label>Imagem
+              <select class="input" name="image"><option value="">Sem imagem</option></select>
+            </label>
+            <div class="flex gap-sm">
+              <button type="submit" class="btn btn-primary btn-sm">Mostrar aos jogadores</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="sceneHide">Esconder</button>
+            </div>
+            <p class="book-hint text-muted" id="sceneStatus" aria-live="polite">Nenhuma cena à mostra.</p>
+          </form>
+        </div>
+
+        <!-- Notas privadas do mestre, uma por mesa -->
+        <div class="book-pane hidden" data-pane="notas" role="tabpanel">
+          <div class="panel">
+            <h3 class="panel-title">Notas desta mesa</h3>
+            <textarea class="input book-notes" id="masterNotes" maxlength="20000" rows="12"
+              placeholder="Ganchos, nomes, segredos... Só você vê." aria-label="Notas privadas"></textarea>
+            <p class="book-hint text-muted" id="notesStatus" aria-live="polite">Salvas na sua conta, só você lê.</p>
+          </div>
+        </div>
+
+        <!-- Regras: condições do SRD 5.2.1 -->
+        <div class="book-pane hidden" data-pane="regras" role="tabpanel">
+          <div class="panel">
+            <h3 class="panel-title">Condições</h3>
+            <input type="search" class="input" id="rulesSearch" placeholder="Procurar: caído, vantagem..." aria-label="Procurar condição">
+            <div id="rulesList" class="book-rules"></div>
+            <p class="book-credit text-muted" id="rulesCredit"></p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title"><img class="ui-icon" src="/img/ui/tabs/geral.png" alt="">Na sala</h3>
+          <div id="playersList" class="players-list"></div>
+        </div>
+      </aside>
+
+      <!-- CENTRO: o tabuleiro -->
+      <section class="mesa-region mesa-board" aria-label="Tabuleiro">
+        <article id="sceneCard" class="scene-banner" aria-live="polite" hidden></article>
+        <div id="mapContainer" style="width:800px; height:600px; border-radius: var(--radius-lg); overflow: hidden;">
+          <!-- O MapSystem preenche o HTML aqui -->
+        </div>
+      </section>
+
+      <!-- DIREITA: bandeja de dados e conversa -->
+      <aside class="mesa-region mesa-right" aria-label="Dados e conversa">
+        <h2 class="mesa-tag">Dados</h2>
+        <div class="panel" id="diceTray"></div>
+
+        <div class="panel chat-container">
+          <h3 class="panel-title">Conversa</h3>
+          <div class="chat-messages" id="chatMessages"></div>
+          <form id="chatForm" class="flex gap-sm mt-sm">
+            <input type="text" id="chatInput" class="input" placeholder="Conectando..." autocomplete="off" disabled>
+            <button type="submit" class="btn btn-primary" id="chatSendBtn" disabled>Enviar</button>
+          </form>
+        </div>
+      </aside>
+
+      <!-- EMBAIXO: o que o mestre pôs em cena -->
+      <section class="mesa-region mesa-bottom" aria-label="Em cena">
+        <h2 class="mesa-tag">Em cena: inimigos e NPCs</h2>
+        <div class="mesa-scene-actions">
+          <button onclick="MasterSystem.openNpcModal('hostile')" class="btn btn-sm btn-danger">+ Hostil</button>
+          <button onclick="MasterSystem.openNpcModal('neutral')" class="btn btn-sm btn-warning">+ Neutro</button>
+          <button onclick="MasterSystem.openNpcModal('friendly')" class="btn btn-sm btn-success">+ Amigável</button>
+          <span class="text-muted mesa-hint">Arraste o card para o tabuleiro</span>
+        </div>
+        <div id="npcCardsContainer" class="mesa-strip"></div>
+      </section>
     </div>
   </main>
 
@@ -556,6 +610,13 @@
     import { ref, onValue, update, set } from "firebase/database";
     import { rtdb } from './js/firebase.js';
     import { AuthSystem } from './js/auth.js';
+    import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
+    import { playerAvatarHtml } from './js/assets.js';
+    import { MasterBook } from './js/master-book.js';
+    import { mountSceneView } from './js/scene-view.js';
+    import { MusicPlayer } from './js/music.js';
+    import { MusicRoom } from './js/music-room.js';
+    import { fitMapToWidth } from './js/map-fit.js';
     import { RoomSystem } from './js/room.js';
     import { ChatSystem } from './js/chat.js';
     import { MasterSystem } from './js/master.js';
@@ -563,6 +624,8 @@
     import { BattleSystem } from './js/battle.js';
     import { DiceSystem } from './js/dice.js';
     import { SoundManager } from './js/sounds.js';
+    import { DiceTray } from './js/dice-tray.js';
+    import { parseRollCommand } from './js/dice-core.js';
 
     const urlParams = new URLSearchParams(window.location.search);
     const roomCode = urlParams.get('code');
@@ -579,6 +642,7 @@
         document.getElementById('masterNick').textContent = AuthSystem.currentNick || 'Mestre';
 
         await MapSystem.initialize('mapContainer');
+        fitMapToWidth(document.getElementById('mapContainer'));
         MapSystem.subscribeToMap();
 
         // Inscreve nos ouvintes da sala
@@ -586,7 +650,7 @@
           onRoomUpdate: (room) => {
             document.getElementById('battleIndicator').classList.toggle('active', room.battleMode);
             if (room.battleMode) {
-              document.getElementById('toggleBattleBtn').textContent = '⚔️ Desativar Batalha';
+              document.getElementById('toggleBattleBtn').textContent = 'Desativar Batalha';
               document.getElementById('toggleBattleBtn').classList.remove('btn-success');
               document.getElementById('toggleBattleBtn').classList.add('btn-danger');
             }
@@ -598,9 +662,12 @@
 
         console.log("[Master] Inicializando Chat e Batalha...");
         ChatSystem.subscribeToChat(roomCode, renderChat);
-        ChatSystem.subscribeToDice(roomCode, renderRollHistory);
+        DiceTray.mount(document.getElementById('diceTray'), { isMaster: true });
 
         await MasterSystem.initialize();
+        MasterBook.mount(document.querySelector('.mesa-left'));
+        mountSceneView(document.getElementById('sceneCard'), roomCode);
+        MusicRoom.attach(roomCode, { isMaster: true });
         await BattleSystem.initialize();
         if (window.DrawSystem) {
           // Sync DrawSystem to use the mapDrawingCanvas MapSystem created
@@ -646,8 +713,8 @@
       const container = document.getElementById('playersList');
       container.innerHTML = players.map(p => `
         <div class="player-item">
-          <div class="player-avatar">${p.nick?.[0]?.toUpperCase() || '?'}</div>
-          <span class="player-name">${p.nick}</span>
+          <div class="player-avatar" style="overflow:hidden;">${playerAvatarHtml(p, MasterSystem.playerSheets?.[p.id]?.class)}</div>
+          <span class="player-name">${escapeHtml(p.nick)}</span>
           <span class="player-status ${!p.online ? 'offline' : ''}">${p.online ? 'Online' : 'Offline'}</span>
         </div>
       `).join('');
@@ -660,78 +727,28 @@
         const typeClass = m.type === 'roll' ? 'text-gold' : m.type === 'action' ? 'text-green' : m.type === 'battle' ? 'text-red' : m.type === 'initiative' ? 'text-purple' : m.type === 'system' ? 'text-purple' : '';
         
         if (m.type === 'roll') {
-          return `<div class="message"><span class="message-sender">${m.senderNick}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div class="message-roll">🎲 ${m.text}</div></div>`;
+          return `<div class="message"><span class="message-sender">${escapeHtml(m.senderNick)}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div class="message-roll">🎲 ${formatChatText(m.text)}</div></div>`;
         }
-        return `<div class="message ${typeClass}"><span class="message-sender">${m.senderNick}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div>${m.text}</div></div>`;
+        return `<div class="message ${typeClass}"><span class="message-sender">${escapeHtml(m.senderNick)}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div>${formatChatText(m.text)}</div></div>`;
       }).join('');
       container.scrollTop = container.scrollHeight;
     }
 
-    function renderRollHistory(rolls) {
-      const container = document.getElementById('rollHistory');
-      container.innerHTML = rolls.slice(-10).reverse().map(r => `
-        <div class="mb-sm" style="padding: 0.5rem; background: var(--color-bg-secondary); border-radius: var(--radius-sm);">
-          <strong>${r.rolledBy}</strong> <span class="text-gold">${r.dice}</span> = ${r.total}
-          ${r.context ? `<div class="text-muted" style="font-size: 0.8rem;">${r.context}</div>` : ''}
-        </div>
-      `).join('') || '<p class="text-muted" style="font-size: 0.85rem;">Nenhuma rolagem ainda</p>';
-    }
-
-    function renderTokens() {
-      const container = document.getElementById('tokensList');
-      const tokens = Object.values(MapSystem.tokens || {});
-      
-      container.innerHTML = tokens.map(t => `
-        <div class="token-item" style="
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          padding: 0.5rem;
-          background: var(--color-bg-secondary);
-          border-radius: var(--radius-sm);
-          border-left: 3px solid ${t.color};
-        ">
-          <span>${t.name}</span>
-          ${t.hpMax > 0 ? `<span class="text-muted" style="font-size: 0.8rem;">${t.hp}/${t.hpMax} HP</span>` : ''}
-        </div>
-      `).join('') || '<p class="text-muted" style="font-size: 0.85rem;">Nenhum token</p>';
-    }
-
     init();
-
-    async function rollDice(dice) {
-      const display = document.getElementById('diceDisplay');
-      const result = await DiceSystem.rollWithAnimation(dice, display, { animate: true });
-      display.textContent = result.total;
-      await ChatSystem.sendRoll(dice, result.results, result.total, 'Mestre');
-      SoundManager.playDiceRoll();
-      setTimeout(() => SoundManager.playDiceLand(), 300);
-    }
-
-    document.querySelectorAll('.dice-btn').forEach(btn => {
-      btn.addEventListener('click', () => rollDice(btn.dataset.dice));
-    });
-
-    document.getElementById('rollCustomBtn').addEventListener('click', () => {
-      const input = document.getElementById('customDiceInput').value.trim();
-      if (input) rollDice(input);
-    });
-
-    document.getElementById('customDiceInput').addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        const input = e.target.value.trim();
-        if (input) rollDice(input);
-      }
-    });
 
     document.getElementById('chatForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const text = document.getElementById('chatInput').value.trim();
-      if (text) {
-        await ChatSystem.sendMessage(text);
-        document.getElementById('chatInput').value = '';
-      }
+      if (!text) return;
+      document.getElementById('chatInput').value = '';
+      // "/r 2d6+3" rola pela bandeja (secreta, se a opção estiver ligada)
+      const command = parseRollCommand(text);
+      if (command) await DiceTray.roll(command.expr, { context: command.context, mode: command.mode });
+      else await ChatSystem.sendMessage(text);
     });
+
+    SoundManager.bindToggle(document.getElementById('soundToggle'));
+    MusicPlayer.bindControls(document.getElementById('musicToggle'), document.getElementById('musicVolume'));
 
     document.getElementById('endSessionBtn').addEventListener('click', async () => {
       await MasterSystem.endSession();
@@ -745,7 +762,9 @@
       fileInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (file) {
-          MapSystem.uploadMapImage(file);
+          Promise.resolve(MapSystem.uploadMapImage(file)).then((url) => {
+            if (url) { SoundManager.playMapLoad(); MasterBook.rememberMap(url, file.name); }
+          });
         }
         // Remove input only after user finishes selection
         setTimeout(() => fileInput.remove(), 100);
@@ -774,13 +793,13 @@
         document.getElementById('battleIndicator').classList.toggle('active', result);
         const btn = document.getElementById('toggleBattleBtn');
         if (result) {
-          btn.textContent = '⚔️ Desativar Batalha';
+          btn.textContent = 'Desativar Batalha';
           btn.classList.remove('btn-success');
           btn.classList.add('btn-danger');
           // Mostra botão de fim de turno quando batalha ativa
           document.getElementById('masterEndTurnBtn').style.display = 'inline-block';
         } else {
-          btn.textContent = '⚔️ Ativar Batalha';
+          btn.textContent = 'Ativar Batalha';
           btn.classList.remove('btn-danger');
           btn.classList.add('btn-success');
           // Esconde botão de fim de turno quando batalha inativa
@@ -796,13 +815,9 @@
       await BattleSystem.endTurn();
       setTimeout(() => {
         btn.disabled = false;
-        btn.textContent = '⏭️ Fim de Turno';
+        btn.textContent = 'Fim de Turno';
       }, 4000);
     });
-
-    const tokenRefreshInterval = setInterval(() => {
-      renderTokens();
-    }, 2000);
 
     window.DrawSystem = {
       tool: 'none',
@@ -859,7 +874,7 @@
           if (this.tool === 'eraser') {
             this.ctx.clearRect(pos.x - size, pos.y - size, size * 2, size * 2);
           } else {
-            this.ctx.strokeStyle = document.getElementById('drawColor')?.value || '#e74c3c';
+            this.ctx.strokeStyle = document.getElementById('drawColor')?.value || '#c0394f';
             this.ctx.lineWidth   = size;
             this.ctx.lineCap     = 'round';
             this.ctx.lineJoin    = 'round';
@@ -908,8 +923,8 @@
         if (!this.canvas) return;
         this.canvas.style.pointerEvents = this.tool !== 'none' ? 'all' : 'none';
         this.canvas.style.cursor = this.tool === 'pen' ? 'crosshair' : this.tool === 'eraser' ? 'cell' : 'default';
-        document.getElementById('btnPen')?.style.setProperty('border-color',    this.tool === 'pen'    ? '#e8c97a' : '#8a6a1a');
-        document.getElementById('btnEraser')?.style.setProperty('border-color', this.tool === 'eraser' ? '#e8c97a' : '#8a6a1a');
+        document.getElementById('btnPen')?.classList.toggle('active', this.tool === 'pen');
+        document.getElementById('btnEraser')?.classList.toggle('active', this.tool === 'eraser');
       },
 
       clear() {
@@ -941,12 +956,15 @@
 
       getPos(e) {
         const rect = this.canvas.getBoundingClientRect();
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        // Converte da tela para os pixels internos do canvas (vale com o mapa escalado)
+        return {
+          x: (e.clientX - rect.left) * (this.canvas.width / rect.width || 1),
+          y: (e.clientY - rect.top) * (this.canvas.height / rect.height || 1)
+        };
       }
     };
 
     window.addEventListener('beforeunload', () => {
-      clearInterval(tokenRefreshInterval);
       ChatSystem.unsubscribe();
       MapSystem.unsubscribe();
       MasterSystem.cleanup();

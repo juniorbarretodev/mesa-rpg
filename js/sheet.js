@@ -2,6 +2,9 @@ import { doc, setDoc, getDoc, updateDoc, onSnapshot, serverTimestamp } from "fir
 import { db } from './firebase.js';
 import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
+import { CharacterStore } from './characters-store.js';
+import { toRoomSheet, normalizeCharacter } from './character.js';
+import { conditionsOf, setCondition, removeCondition, statusNames } from './condition-state.js';
 
 export const SheetSystem = {
   currentSheet: null,
@@ -28,27 +31,29 @@ export const SheetSystem = {
         return this.currentSheet;
       }
 
+      // Sem ficha na sala: usa o primeiro personagem salvo do jogador, se houver
+      const saved = await CharacterStore.list().catch(() => []);
+      if (saved.length) {
+        const sheet = { ...toRoomSheet(saved[0]), createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+        await setDoc(sheetRef, sheet);
+        this.currentSheet = { id: user.uid, ...sheet };
+        return this.currentSheet;
+      }
+
       console.log("[SheetSystem] Ficha não existe. Buscando Perfil Global...");
       // Se não existir ficha na sala, busca os dados Globais do Perfil
       const globalProfile = await AuthSystem.getUserProfile();
       console.log("[SheetSystem] Perfil global carregado:", globalProfile);
 
       const defaultSheet = {
-        name: globalProfile?.nick || AuthSystem.currentNick || 'Novo Aventureiro',
-        class: globalProfile?.favoriteClass || 'Aventureiro',
-        level: 1,
-        avatarUrl: globalProfile?.avatarUrl || '',
-        hp: 20,
-        hpMax: 20,
-        resources: { mana: 10, stamina: 10 },
-        status: [],
-        attacks: [
-          { id: 'atk_1', name: 'Ataque Básico', dice: '1d6', bonus: 0, description: 'Um ataque simples.', keyWords: ['ataque', 'atacar', 'batida'] }
-        ],
-        spells: [],
-        items: [
-          { id: 'item_1', name: 'Poção de Cura', effect: '+1d4 HP', quantity: 2 }
-        ],
+        ...toRoomSheet(normalizeCharacter({
+          name: globalProfile?.nick || AuthSystem.currentNick || 'Novo Aventureiro',
+          class: globalProfile?.favoriteClass || 'Aventureiro',
+          avatarUrl: globalProfile?.avatarUrl || '',
+          attacks: [{ name: 'Ataque Básico', dice: '1d6', bonus: 0, description: 'Um ataque simples.' }],
+          items: [{ name: 'Poção de Cura', effect: '+2d4+2 HP', quantity: 2 }]
+        })),
+        characterId: null,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       };
@@ -103,17 +108,15 @@ export const SheetSystem = {
     }
   },
 
-  async addStatus(statusName) {
-    const status = [...(this.currentSheet.status || [])];
-    if (!status.includes(statusName)) {
-      status.push(statusName);
-      await this.updateSheet({ status });
-    }
+  // Condições: `conditions` (com duração) e os nomes em `status`
+  async addStatus(statusName, rounds = null) {
+    const list = setCondition(conditionsOf(this.currentSheet), statusName, { rounds });
+    await this.updateSheet({ conditions: list, status: statusNames(list) });
   },
 
   async removeStatus(statusName) {
-    const status = (this.currentSheet.status || []).filter(s => s !== statusName);
-    await this.updateSheet({ status });
+    const list = removeCondition(conditionsOf(this.currentSheet), statusName);
+    await this.updateSheet({ conditions: list, status: statusNames(list) });
   },
 
   async addAttack(attack) {
@@ -145,6 +148,19 @@ export const SheetSystem = {
     item.id = `item_${Date.now()}`;
     items.push(item);
     await this.updateSheet({ items });
+  },
+
+  // Gasta 1 unidade do item (ele só some ao zerar) e, se curar, soma ao HP
+  // na mesma gravação. Retorna o HP final.
+  async consumeItem(itemId, heal = 0) {
+    const sheet = this.currentSheet;
+    const items = (sheet.items || [])
+      .map(i => i.id === itemId ? { ...i, quantity: (i.quantity ?? 1) - 1 } : i)
+      .filter(i => (i.quantity ?? 1) > 0);
+    const updates = { items };
+    if (heal > 0) updates.hp = Math.min(sheet.hpMax, (sheet.hp || 0) + heal);
+    await this.updateSheet(updates);
+    return updates.hp ?? sheet.hp;
   },
 
   async removeItem(itemId) {

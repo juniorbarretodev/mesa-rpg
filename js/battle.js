@@ -6,7 +6,12 @@ import { RoomSystem } from './room.js';
 import { MapSystem } from './map.js';
 import { DiceSystem } from './dice.js';
 import { SoundManager } from './sounds.js';
+import { Vitals } from './vitals.js';
+import { modifier, rollNotation } from './character.js';
+import { DiceLog } from './dice-log.js';
+import { describeRoll } from './dice-core.js';
 import { ChatSystem, BATTLE_PHASES } from './chat.js';
+import { escapeHtml } from './utils.js';
 
 export const BattleSystem = {
   battleState: null,
@@ -59,7 +64,37 @@ export const BattleSystem = {
     this.listeners.push({ ref: battleRef, listener });
   },
 
+  // Sons de batalha saem das mudanças de estado, para tocar em todas as
+  // telas (mestre e jogadores) e não só em quem clicou.
+  _battleSounds(prev, state) {
+    const wasActive = Boolean(prev?.active);
+    const isActive = Boolean(state?.active);
+    if (!wasActive && isActive) {
+      SoundManager.playBattleStart();
+      if (state.turn === AuthSystem.currentUser?.uid) setTimeout(() => SoundManager.playYourTurn(), 1100);
+      return;
+    }
+    if (wasActive && !isActive) return SoundManager.playVictory();
+    if (!isActive) return;
+    if ((state.round || 1) > (prev.round || 1)) {
+      SoundManager.playNewRound();
+    } else if (state.turn && state.turn !== prev.turn) {
+      if (state.turn === AuthSystem.currentUser?.uid) SoundManager.playYourTurn();
+      else SoundManager.playNextTurn();
+      return;
+    }
+    if (state.turn && state.turn !== prev.turn && state.turn === AuthSystem.currentUser?.uid) {
+      setTimeout(() => SoundManager.playYourTurn(), 700);
+    }
+  },
+
   onBattleStateChange(state) {
+    // A primeira leitura só registra o estado: quem entra no meio da
+    // batalha não deve ouvir o som de início.
+    if (this._soundStateReady) this._battleSounds(this._lastSoundState, state);
+    this._soundStateReady = true;
+    this._lastSoundState = state ? { active: state.active, round: state.round, turn: state.turn } : null;
+
     if (!state) return;
 
     if (state.active && state.initiative) {
@@ -83,7 +118,7 @@ export const BattleSystem = {
     }
 
     if (toggleBtn && RoomSystem.isMaster) {
-      toggleBtn.textContent = active ? '⚔️ Desativar Batalha' : '⚔️ Ativar Batalha';
+      toggleBtn.textContent = active ? 'Desativar Batalha' : 'Ativar Batalha';
       toggleBtn.classList.toggle('btn-danger', active);
       toggleBtn.classList.toggle('btn-success', !active);
     }
@@ -207,7 +242,7 @@ export const BattleSystem = {
     const npcOrder = initiativeOrder.filter(e => e.type === 'npc');
     for (const npc of npcOrder) {
       await ChatSystem.sendMessage(
-        `<span style="color:#ef4444;font-weight:bold;">${npc.name}</span> <span style="color:#ef4444;">rolou iniciativa: 🎲 <span style="font-size:1.2rem;font-weight:bold;">${npc.roll}</span> (Mod ${npc.dexMod >= 0 ? '+' : ''}${npc.dexMod}) → <span style="font-size:1.2rem;font-weight:bold;">${npc.total}</span></span>`,
+        `🔴 **${npc.name}** rolou iniciativa: 🎲 **${npc.roll}** (Mod ${npc.dexMod >= 0 ? '+' : ''}${npc.dexMod}) → **${npc.total}**`,
         'initiative'
       );
     }
@@ -222,6 +257,7 @@ export const BattleSystem = {
         id: p.id,
         name: p.name,
         dexMod: p.dexMod || 0,
+        modFromSheet: !!p.modFromSheet,
         roll: null,
         total: null
       };
@@ -239,7 +275,7 @@ export const BattleSystem = {
       'system'
     );
 
-    SoundManager.playBattleStart();
+    SoundManager.playInitiative();
   },
 
   // Retorna jogadores da sala com dados da ficha (inclui initMod do player card)
@@ -269,12 +305,12 @@ export const BattleSystem = {
         const uid = docSnap.id;
         if (uid === masterUid) return;
 
-        const dexVal = s.attributes?.dexterity?.value ?? s.attributes?.destreza?.value;
-        const dexMod = dexVal !== undefined ? Math.floor((parseInt(dexVal) - 10) / 2) : 0;
-
-        // initMod do player card sobrepõe DEX mod; nunca negativo
+        // Iniciativa = d20 + modificador de Destreza da ficha (regra do D&D 5e).
+        // O "Init" digitado no card só vale para fichas antigas, sem atributos.
+        const dexVal = s.attributes?.des ?? s.attributes?.dexterity?.value ?? s.attributes?.destreza?.value;
+        const fromSheet = dexVal !== undefined && dexVal !== null;
         const initMod = initMods?.[uid]?.mod;
-        const finalMod = Math.max(0, initMod !== undefined && initMod !== null ? initMod : dexMod);
+        const finalMod = fromSheet ? modifier(dexVal) : Math.max(0, initMod ?? 0);
 
         const nick = presenceSnap?.[uid]?.nick || s.nick || s.name || 'Jogador';
 
@@ -283,6 +319,7 @@ export const BattleSystem = {
           name: s.name || nick || 'Jogador',
           nick: nick,
           dexMod: finalMod,
+          modFromSheet: fromSheet,
           class: s.class || 'Aventureiro',
           avatarUrl: s.avatarUrl || ''
         });
@@ -341,7 +378,9 @@ export const BattleSystem = {
       // Sempre usa o initMod do RTDB (definido pelo jogador no card); fallback para DEX (nunca negativo)
       const playerInitMod = initMods[playerId]?.mod ?? initMods[playerId.toLowerCase()]?.mod;
       const dexModVal = playerEntry.dexMod !== undefined && playerEntry.dexMod !== null ? playerEntry.dexMod : 0;
-      const mod = Math.max(0, (playerInitMod !== undefined && playerInitMod !== null) ? playerInitMod : dexModVal);
+      const mod = playerEntry.modFromSheet
+        ? dexModVal
+        : Math.max(0, (playerInitMod !== undefined && playerInitMod !== null) ? playerInitMod : dexModVal);
       const total = rollVal + mod;
 
       await update(initRef, {
@@ -355,15 +394,12 @@ export const BattleSystem = {
       // Send initiative result to chat in purple
       const nick = AuthSystem.currentNick || AuthSystem.currentUser?.displayName || 'Jogador';
       await ChatSystem.sendMessage(
-        `<span style="color:#a855f7;font-weight:bold;">${nick}</span> <span style="color:#a855f7;">rolou iniciativa: 🎲 <span style="font-size:1.2rem;font-weight:bold;">${rollVal}</span> (Mod ${mod >= 0 ? '+' : ''}${mod}) → <span style="font-size:1.2rem;font-weight:bold;">${total}</span></span>`,
+        `**${nick}** rolou iniciativa: 🎲 **${rollVal}** (Mod ${mod >= 0 ? '+' : ''}${mod}) → **${total}**`,
         'initiative'
       );
 
       // Refresh from RTDB to get the correct updated rolls
       this._refreshInitiativeOrderFromRTDB();
-
-      SoundManager.playDiceRoll();
-      setTimeout(() => SoundManager.playDiceLand(), 300);
     } catch (e) {
       console.error('Battle: Error submitting initiative roll:', e);
     }
@@ -529,7 +565,6 @@ export const BattleSystem = {
 
     this.initiative = sanitized;
     this.turnIndex = 0;
-    SoundManager.playBattleStart();
 
     document.getElementById('initiativeModal')?.remove();
   },
@@ -688,26 +723,25 @@ export const BattleSystem = {
       const roll = p.roll ?? '?';
       const modStr = p.dexMod >= 0 ? `+${p.dexMod}` : `${p.dexMod}`;
       const total = p.total ?? '';
-      const typeLabel = p.type === 'npc' ? '🔴' : '';
+      const typeLabel = p.type === 'npc' ? '<img class="status-icon" src="/img/ui/markers/batalha.png" alt="NPC" style="display:inline;vertical-align:-3px;">' : '';
 
       return `
         <div class="initiative-item" draggable="true" data-idx="${idx}"
-          style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin:3px 0;background:#0a0705;
-            border-radius:6px;border-left:3px solid ${isFirst ? '#c9a84c' : '#333'};
+          style="display:flex;align-items:center;gap:8px;padding:6px 8px;margin:3px 0;background:#141226;
+            border-radius:2px;border-left:3px solid ${isFirst ? '#c9a84c' : '#3a3760'};
             cursor:grab;user-select:none;">
           <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
             border-radius:50%;font-size:0.7rem;font-weight:bold;flex-shrink:0;
-            ${isFirst ? 'background:#c9a84c;color:#1a1208;' : 'background:#333;color:#888;'}">
+            ${isFirst ? 'background:#c9a84c;color:#25243f;' : 'background:#3a3760;color:#8a7f9a;'}">
             ${pos}
           </span>
-          <span style="flex:1;color:#e8d8b0;font-size:0.8rem;font-family:'Cinzel',serif;">
-            ${typeLabel} ${p.name}
+          <span style="flex:1;color:#e8d8b0;font-size:0.8rem;font-family:var(--font-ui);">
+            ${typeLabel} ${escapeHtml(p.name)}
           </span>
-          <span style="color:#a08050;font-size:0.7rem;font-family:monospace;">
+          <span style="color:#b8a888;font-size:0.7rem;font-family:var(--font-ui);">
             ${roll} ${modStr} = ${total}
           </span>
-          <button class="remove-init-btn" data-idx="${idx}"
-            style="background:none;border:none;color:#666;cursor:pointer;font-size:0.75rem;margin-left:4px;">✕</button>
+          <button class="remove-init-btn icon-btn" data-idx="${idx}" title="Remover">✕</button>
         </div>
       `;
     }).join('');
@@ -778,10 +812,10 @@ export const BattleSystem = {
     let rollButtonHtml = '';
     if (needsToRoll) {
       rollButtonHtml = `
-        <div style="padding:8px;margin-bottom:6px;background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.3);border-radius:6px;text-align:center;">
-          <div style="color:#c4b5fd;font-size:0.75rem;margin-bottom:6px;font-family:'Cinzel',serif;">Sua vez de rolar iniciativa!</div>
-          <button id="playerInitRollBtn" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;padding:10px 28px;border-radius:8px;cursor:pointer;font-size:1.1rem;font-weight:bold;letter-spacing:1px;box-shadow:0 2px 8px rgba(124,58,237,0.4);">
-            🎲 1d20
+        <div style="padding:8px;margin-bottom:6px;background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.3);border-radius:2px;text-align:center;">
+          <div style="color:#c9b4f0;font-size:0.75rem;margin-bottom:6px;font-family:var(--font-ui);">Sua vez de rolar iniciativa!</div>
+          <button id="playerInitRollBtn" class="btn btn-primary btn-lg">
+            <img class="dice-icon" src="/img/ui/dice/d20.png" alt=""> Rolar 1d20
           </button>
         </div>
       `;
@@ -791,8 +825,8 @@ export const BattleSystem = {
       const totalDisplay = myEntry.total !== undefined && myEntry.total !== null ? myEntry.total : '';
       const modStr = modVal >= 0 ? `+${modVal}` : `${modVal}`;
       rollButtonHtml = `
-        <div style="padding:6px 8px;margin-bottom:6px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:6px;text-align:center;">
-          <span style="color:#22c55e;font-size:0.8rem;font-family:monospace;">✅ Iniciativa: ${rollDisplay} ${modStr} = ${totalDisplay}</span>
+        <div style="padding:6px 8px;margin-bottom:6px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:2px;text-align:center;">
+          <span style="color:#6abf78;font-size:0.8rem;font-family:var(--font-ui);">Iniciativa: ${rollDisplay} ${modStr} = ${totalDisplay}</span>
         </div>
       `;
     }
@@ -808,8 +842,8 @@ export const BattleSystem = {
     });
 
     container.innerHTML = `
-      <div style="background:#1a1208;border:1px solid #8a6a1a;border-radius:6px;padding:8px;margin-bottom:8px;">
-        <h4 style="color:#e8c97a;margin:0 0 6px;font-family:'Cinzel',serif;font-size:0.75rem;letter-spacing:1px;">&#x2694; Iniciativa — Rodada ${this.battleState?.round || 1}</h4>
+      <div class="inner-box" style="padding:8px;margin-bottom:8px;">
+        <h4 style="color:#f4d78a;margin:0 0 6px;font-family:var(--font-ui);font-size:0.75rem;letter-spacing:1px;"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/batalha.png" alt="">Iniciativa — Rodada ${this.battleState?.round || 1}</h4>
         ${rollButtonHtml}
         <div class="initiative-list-players">
           ${visibleOrder.map((p, idx) => {
@@ -820,19 +854,19 @@ export const BattleSystem = {
             const modVal = p.dexMod !== undefined && p.dexMod !== null ? p.dexMod : 0;
             const modStr = modVal >= 0 ? `+${modVal}` : `${modVal}`;
             const total = p.total !== undefined && p.total !== null ? p.total : '';
-            const typeLabel = p.type === 'npc' || p.type === 'enemy' ? '🔴' : '';
+            const typeLabel = p.type === 'npc' || p.type === 'enemy' ? '<img class="status-icon" src="/img/ui/markers/batalha.png" alt="NPC" style="display:inline;vertical-align:-3px;">' : '';
             return `<div style="display:flex;align-items:center;gap:8px;padding:4px 8px;margin:2px 0;
-              border-radius:4px;background:#0a0705;
-              border-left:3px solid ${isCurrent ? '#c9a84c' : isFirst ? '#555' : '#333'};
+              border-radius:2px;background:#141226;
+              border-left:3px solid ${isCurrent ? '#c9a84c' : isFirst ? '#4a4770' : '#3a3760'};
               ${isCurrent ? 'background:rgba(201,168,76,0.15);' : ''}">
               <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;
                 border-radius:50%;font-size:0.65rem;font-weight:bold;
-                ${isFirst ? 'background:#c9a84c;color:#1a1208;' : 'background:#333;color:#888;'}">${pos}</span>
-              <span style="flex:1;color:#e8d8b0;font-size:0.75rem;font-family:'Cinzel',serif;">
-                ${typeLabel} ${p.name} ${p.id === myId ? '(você)' : ''}
-                ${isCurrent && isMyTurn ? '<span style="color:#22c55e;font-weight:bold;"> — SUA VEZ!</span>' : ''}
+                ${isFirst ? 'background:#c9a84c;color:#25243f;' : 'background:#3a3760;color:#8a7f9a;'}">${pos}</span>
+              <span style="flex:1;color:#e8d8b0;font-size:0.75rem;font-family:var(--font-ui);">
+                ${typeLabel} ${escapeHtml(p.name)} ${p.id === myId ? '(você)' : ''}
+                ${isCurrent && isMyTurn ? '<span style="color:#6abf78;font-weight:bold;"> — SUA VEZ!</span>' : ''}
               </span>
-              <span style="color:#a08050;font-size:0.65rem;font-family:monospace;">${roll} ${modStr} = ${total}</span>
+              <span style="color:#b8a888;font-size:0.65rem;font-family:var(--font-ui);">${roll} ${modStr} = ${total}</span>
             </div>`;
           }).join('')}
         </div>
@@ -845,7 +879,7 @@ export const BattleSystem = {
         if (rollBtn.disabled) return;
 
         rollBtn.disabled = true;
-        rollBtn.innerHTML = '⏳ Rolando...';
+        rollBtn.innerHTML = 'Rolando...';
 
         const rollVal = Math.floor(Math.random() * 20) + 1;
 
@@ -857,34 +891,34 @@ export const BattleSystem = {
           this._renderPanelWithPhase();
         }, 300);
 
-        SoundManager.playDiceRoll();
-        setTimeout(() => SoundManager.playDiceLand(), 300);
+        SoundManager.playRoll({ notation: '1d20', isCritical: rollVal === 20, isFumble: rollVal === 1 });
       });
     }
   },
 
   createInitiativePanel() {
     if (!RoomSystem.isMaster) return;
-    const sidebar = document.querySelector('.sidebar-right');
+    // Na mesa nova a ordem de turno fica na faixa do grupo, em cima
+    const sidebar = document.querySelector('.mesa-top') || document.querySelector('.sidebar-right');
     if (!sidebar) return;
 
     const panel = document.createElement('div');
     panel.id = 'initiativePanel';
     panel.innerHTML = `
       <div class="panel">
-        <h3 class="panel-title">⚔️ Iniciativa</h3>
+        <h3 class="panel-title"><img class="ui-icon" src="/img/ui/markers/batalha.png" alt="">Iniciativa</h3>
         <div class="initiative-list"></div>
         <div id="npcInitDropdown" style="margin-top:8px;display:flex;gap:4px;align-items:center;">
-          <select id="npcInitSelect" style="flex:1;background:#0a0705;border:1px solid #8a6a1a;color:#e8d8b0;padding:4px;border-radius:3px;font-size:0.7rem;">
+          <select id="npcInitSelect" style="flex:1;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;padding:4px;border-radius:2px;font-size:0.7rem;">
             <option value="">+ Adicionar NPC</option>
           </select>
-          <button id="addNpcInitBtn" style="background:#c9a84c;border:none;color:white;padding:4px 8px;border-radius:3px;cursor:pointer;font-size:0.7rem;">OK</button>
+          <button id="addNpcInitBtn" class="btn btn-xs btn-primary">OK</button>
         </div>
       </div>
     `;
 
-    // Insert before the first panel in sidebar
-    sidebar.insertBefore(panel, sidebar.querySelector('.panel'));
+    panel.className = 'mesa-initiative';
+    sidebar.appendChild(panel);
 
     // Wire up the add NPC button
     document.getElementById('addNpcInitBtn')?.addEventListener('click', () => {
@@ -924,12 +958,12 @@ export const BattleSystem = {
     modal.id = 'initiativeModal';
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:10000;';
     modal.innerHTML = `
-      <div style="background:#1a1208;border:2px solid #c9a84c;border-radius:12px;padding:24px;min-width:400px;max-width:500px;width:90%;">
-        <h3 style="color:#e8c97a;margin:0 0 16px;font-family:'Cinzel',serif;font-size:1.1rem;letter-spacing:1px;">⏱️ Fase de Iniciativa</h3>
-        <p style="color:#a08050;font-size:0.85rem;margin:0 0 12px;">Aguardando jogadores rolarem 1d20...</p>
+      <div class="npc-modal-box" style="padding:12px;min-width:min(400px, 92vw);max-width:500px;width:90%;">
+        <h3 style="color:#f4d78a;margin:0 0 16px;font-size:1.1rem;letter-spacing:1px;"><img class="ui-icon" src="/img/ui/markers/aguardando.png" alt="">Fase de Iniciativa</h3>
+        <p style="color:#b8a888;font-size:0.85rem;margin:0 0 12px;">Aguardando jogadores rolarem 1d20...</p>
         <div id="initiativeRollList" style="max-height:300px;overflow-y:auto;font-size:0.85rem;"></div>
         <div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end;">
-          <button id="finalizeInitBtn" style="background:#22c55e;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:bold;">
+          <button id="finalizeInitBtn" class="btn btn-success">
             Finalizar Iniciativa
           </button>
         </div>
@@ -950,14 +984,14 @@ export const BattleSystem = {
       list.innerHTML = entries.map(p => {
         const modLabel = p.mod !== undefined && p.mod !== null
           ? `Init: ${p.mod >= 0 ? '+' : ''}${p.mod}`
-          : `DEX: +${p.dexMod}`;
+          : `DES: ${p.dexMod >= 0 ? "+" : ""}${p.dexMod}`;
         return `
-        <div style="display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:4px;background:#0a0705;border-radius:6px;
-          border-left:3px solid ${p.roll !== null ? '#22c55e' : '#666'};">
-          <span style="flex:1;color:#e8d8b0;">${p.name}</span>
-          <span style="color:#8a6a1a;font-size:0.75rem;">${modLabel}</span>
-          <span style="color:#e8c97a;font-family:monospace;min-width:50px;text-align:right;">
-            ${p.roll !== null ? `🎲 ${p.roll} ${modLabel.includes('+') ? '+' : ''}→ <strong style="color:#22c55e;font-size:1.1rem;">${p.total}</strong>` : '<em style="color:#666;">Aguardando...</em>'}
+        <div style="display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:4px;background:#141226;border-radius:2px;
+          border-left:3px solid ${p.roll !== null ? '#6abf78' : '#8a7f9a'};">
+          <span style="flex:1;color:#e8d8b0;">${escapeHtml(p.name)}</span>
+          <span style="color:#8f7a3f;font-size:0.75rem;">${modLabel}</span>
+          <span style="color:#f4d78a;font-family:var(--font-ui);min-width:50px;text-align:right;">
+            ${p.roll !== null ? `🎲 ${p.roll} ${modLabel.includes('+') ? '+' : ''}→ <strong style="color:#6abf78;font-size:1.1rem;">${p.total}</strong>` : '<em style="color:#8a7f9a;">Aguardando...</em>'}
           </span>
         </div>
       `}).join('');
@@ -1149,11 +1183,9 @@ export const BattleSystem = {
       this.turnIndex = 0;
     }
 
-    const newRound = this.battleState.round || 1;
-    // Se voltou ao primeiro, nova rodada
-    const prevTurnIndex = this.turnIndex === 0
-      ? this.battleState.initiative.length - 1
-      : this.turnIndex - 1;
+    // Voltou ao primeiro da ordem: começa uma nova rodada
+    const currentRound = this.battleState.round || 1;
+    const newRound = this.turnIndex === 0 ? currentRound + 1 : currentRound;
 
     await update(ref(rtdb, `rooms/${code}/battleState`), {
       turn: this.battleState.initiative[this.turnIndex]?.id,
@@ -1199,7 +1231,7 @@ export const BattleSystem = {
           detected: true,
           ability: ability,
           target: target,
-          dice: ability.dice,
+          dice: rollNotation(ability.dice, ability.bonus), // bônus do ataque entra na rolagem
           playerId: playerId
         };
       }
@@ -1224,30 +1256,44 @@ export const BattleSystem = {
     return null;
   },
 
+  // Dano vai para a fonte da vida (ficha ou card do NPC); a peça é espelhada
+  // pelo painel do mestre. Peças sem fonte (objetos) são atualizadas direto.
   async applyDamage(targetId, damage) {
     const code = RoomSystem.currentRoomCode;
     if (!code) return;
 
     const token = MapSystem.tokens?.[targetId];
     if (token) {
-      const newHP = Math.max(0, (token.hp || 0) - damage);
-      await MapSystem.updateToken(targetId, { hp: newHP });
+      const oldHP = token.hp || 0;
+      const newHP = Math.max(0, oldHP - damage);
+      const hasSource = await Vitals.writeForToken(token, { hp: newHP });
+      if (!hasSource) await MapSystem.updateToken(targetId, { hp: newHP });
 
-      if (newHP <= 0) {
+      if (token.type === 'player') {
+        // Herói não sai do tabuleiro: fica caído até ser curado
+        SoundManager.playHpChange(oldHP, newHP, token.hpMax);
+        if (newHP <= 0 && oldHP > 0) {
+          await ChatSystem.sendMessage(`**${token.name}** caiu inconsciente!`, 'system');
+        }
+      } else if (newHP <= 0) {
         await this.handleTokenDeath(targetId);
+      } else if (!token.npcCardId) {
+        // NPCs com card tocam o som pela atualização do card
+        SoundManager.play('combate/impacto');
       }
+      return;
+    }
+
+    // Sem peça no tabuleiro: altera direto a ficha do jogador
+    const sheet = this.participantsData[targetId];
+    if (sheet) {
+      const oldHP = sheet.hp || 0;
+      const newHP = Math.max(0, Math.min(sheet.hpMax || 20, oldHP - damage));
+      await Vitals.updatePlayer(targetId, { hp: newHP });
+      SoundManager.playHpChange(oldHP, newHP, sheet.hpMax);
+      this.participantsData[targetId].hp = newHP;
     } else {
-      const sheetRef = doc(db, 'sheets', code, 'players', targetId);
-      const sheet = this.participantsData[targetId];
-
-      if (sheet) {
-        const newHP = Math.max(0, Math.min(sheet.hpMax || 20, (sheet.hp || 0) - damage));
-        await updateDoc(sheetRef, { hp: newHP });
-
-        this.participantsData[targetId].hp = newHP;
-      } else {
-        console.warn("BattleSystem: Ficha não encontrada para aplicação de dano:", targetId);
-      }
+      console.warn("BattleSystem: Ficha não encontrada para aplicação de dano:", targetId);
     }
   },
 
@@ -1256,7 +1302,8 @@ export const BattleSystem = {
     if (!token) return;
 
     await ChatSystem.sendMessage(`💀 **${token.name}** foi derrotado!`, 'system');
-    SoundManager.playDeath(token.type === 'enemy' ? 'enemy' : 'monster');
+    // NPC com card: o som de derrota sai da atualização do card
+    if (!token.npcCardId) SoundManager.playDeath(token.type === 'enemy' ? 'enemy' : 'monster');
 
     setTimeout(async () => {
       await MapSystem.removeToken(tokenId);
@@ -1266,14 +1313,15 @@ export const BattleSystem = {
   async processBattleAction(parsedAction) {
     if (!parsedAction?.detected) return null;
 
-    const { ability, target, dice, playerId } = parsedAction;
+    const { ability, target, dice, playerId, mode = 'normal' } = parsedAction;
 
-    const rollResult = DiceSystem.roll(dice);
+    // Habilidade sem dado (ex.: magia de efeito) não rola nada
+    const rollResult = dice ? DiceSystem.roll(dice, { mode }) : { total: 0, results: [] };
 
     const chatMessage = {
       senderId: playerId,
       senderNick: AuthSystem.currentNick,
-      text: `Usou **${ability.name}**${target ? ` contra **${target}**` : ''}! 🎲 ${dice}: ${rollResult.total} (${rollResult.results.join(', ')})`,
+      text: `Usou **${ability.name}**${target ? ` contra **${target}**` : ''}!${dice ? ` 🎲 ${describeRoll(rollResult)}` : ''}`,
       type: 'battle',
       timestamp: Date.now(),
       parsedAction: {
@@ -1286,15 +1334,22 @@ export const BattleSystem = {
     };
 
     if (ability.manaCost) {
-      const sheetRef = doc(db, 'sheets', RoomSystem.currentRoomCode, 'players', playerId);
-      const currentMana = this.playerAbilities[playerId]?.resources?.mana || 0;
+      // Lê a mana atual da ficha (a lista de habilidades não guarda recursos)
+      const sheet = await Vitals.readSheet(playerId);
+      const currentMana = sheet?.resources?.mana ?? 0;
       if (currentMana < ability.manaCost) {
+        SoundManager.playError();
         await ChatSystem.sendMessage(`⚠️ **${AuthSystem.currentNick}** não tem mana suficiente!`, 'system');
         return null;
       }
+      await updateDoc(doc(db, 'sheets', RoomSystem.currentRoomCode, 'players', playerId), {
+        'resources.mana': currentMana - ability.manaCost
+      });
     }
 
-    SoundManager.playSpellCast?.(ability.soundType);
+    SoundManager.playAbility(ability);
+    // A rolagem da ação também entra no registro de dados da mesa
+    if (dice) await DiceLog.publish(rollResult, ability.name);
 
     return {
       ...chatMessage,
@@ -1306,8 +1361,13 @@ export const BattleSystem = {
     const code = RoomSystem.currentRoomCode;
     if (!code || !RoomSystem.isMaster) return;
 
-    const targetToken = Object.values(MapSystem.tokens || {}).find(
-      t => t.name?.toLowerCase().includes(targetName?.toLowerCase())
+    // Nome exato primeiro; depois começo do nome; por último, parte do nome
+    const wanted = String(targetName || '').trim().toLowerCase();
+    const tokens = Object.values(MapSystem.tokens || {}).filter(t => t?.name);
+    const targetToken = wanted && (
+      tokens.find(t => t.name.toLowerCase() === wanted) ||
+      tokens.find(t => t.name.toLowerCase().startsWith(wanted)) ||
+      tokens.find(t => t.name.toLowerCase().includes(wanted))
     );
 
     if (targetToken) {
@@ -1341,16 +1401,16 @@ export const BattleSystem = {
           const isYourTurn = isCurrentTurn && (p.id === AuthSystem.currentUser?.uid);
 
           html += `
-            <div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin:2px 0;border-radius:4px;
-              ${isCurrentTurn ? 'background:rgba(212,175,55,0.3);' : ''}">
+            <div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin:2px 0;border-radius:2px;
+              ${isCurrentTurn ? 'background:rgba(201,168,76,0.3);' : ''}">
               <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
                 border-radius:50%;font-size:0.75rem;font-weight:bold;
-                ${isFirst ? 'background:#c9a84c;color:#1a1208;' : 'background:#333;color:#888;'}">
+                ${isFirst ? 'background:#c9a84c;color:#25243f;' : 'background:#3a3760;color:#8a7f9a;'}">
                 ${posNumber}
               </span>
-              <span style="${isYourTurn ? 'color:#22c55e;font-weight:bold;' : 'color:#e8d8b0;'}">${p.name}</span>
-              <span style="color:#a08050;font-size:0.75rem;">(DEX +${p.dexMod || 0})</span>
-              <span style="font-family:monospace;color:${isFirst ? '#c9a84c' : '#e8c97a'};">${p.initiative}</span>
+              <span style="${isYourTurn ? 'color:#6abf78;font-weight:bold;' : 'color:#e8d8b0;'}">${p.name}</span>
+              <span style="color:#b8a888;font-size:0.75rem;">(DEX +${p.dexMod || 0})</span>
+              <span style="font-family:var(--font-ui);color:${isFirst ? '#c9a84c' : '#f4d78a'};">${p.initiative}</span>
             </div>
           `;
         });

@@ -4,10 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel do Jogador - RPG Platform</title>
+  <title>Painel do Jogador - Mesa RPG</title>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/art.css">
+  <link rel="icon" type="image/png" href="/img/brand/favicon.png">
   <link rel="stylesheet" href="css/map.css">
   <style>
     .player-layout {
@@ -20,7 +22,7 @@
     .sheet-section {
       background: var(--color-bg-card);
       border-radius: var(--radius-lg);
-      border: 1px solid rgba(212, 175, 55, 0.2);
+      border: 1px solid rgba(201, 168, 76, 0.2);
       padding: 1rem;
       margin-bottom: 1rem;
     }
@@ -79,15 +81,15 @@
     }
 
     .bar-fill.hp {
-      background: linear-gradient(90deg, #dc2626, #ef4444);
+      background: linear-gradient(90deg, #c0394f, #d65a6e);
     }
 
     .bar-fill.mana {
-      background: linear-gradient(90deg, #2563eb, #3b82f6);
+      background: linear-gradient(90deg, #4a8fb8, #5ec8e5);
     }
 
     .bar-fill.stamina {
-      background: linear-gradient(90deg, #16a34a, #22c55e);
+      background: linear-gradient(90deg, #4f9f5f, #6abf78);
     }
 
     .status-badges {
@@ -99,14 +101,14 @@
 
     .status-badge {
       padding: 0.25rem 0.75rem;
-      background: rgba(220, 38, 38, 0.2);
+      background: rgba(192, 57, 79, 0.2);
       border-radius: 9999px;
       font-size: 0.75rem;
       color: var(--color-accent-red);
     }
 
     .status-badge.buff {
-      background: rgba(22, 163, 74, 0.2);
+      background: rgba(79, 159, 95, 0.2);
       color: var(--color-accent-green);
     }
 
@@ -174,7 +176,7 @@
     .grimoire-card-type {
       font-size: 0.7rem;
       padding: 0.15rem 0.4rem;
-      border-radius: 4px;
+      border-radius:2px;
       background: var(--color-bg-tertiary);
     }
 
@@ -188,17 +190,17 @@
     .grimoire-tag {
       font-size: 0.65rem;
       padding: 0.15rem 0.35rem;
-      border-radius: 3px;
-      background: rgba(212, 175, 55, 0.2);
+      border-radius:2px;
+      background: rgba(201, 168, 76, 0.2);
       color: var(--color-accent-gold);
     }
 
-    .grimoire-tag.dano { background: rgba(220, 38, 38, 0.2); color: #ef4444; }
-    .grimoire-tag.cura { background: rgba(22, 163, 74, 0.2); color: #22c55e; }
-    .grimoire-tag.controle { background: rgba(147, 51, 234, 0.2); color: #a855f7; }
-    .grimoire-tag.suporte { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
-    .grimoire-tag.truque { background: rgba(107, 114, 128, 0.2); color: #9ca3af; }
-    .grimoire-tag.passiva { background: rgba(212, 175, 55, 0.2); color: #fbbf24; }
+    .grimoire-tag.dano { background: rgba(192, 57, 79, 0.2); color: #d65a6e; }
+    .grimoire-tag.cura { background: rgba(79, 159, 95, 0.2); color: #6abf78; }
+    .grimoire-tag.controle { background: rgba(147, 51, 234, 0.2); color: #9b6fe0; }
+    .grimoire-tag.suporte { background: rgba(94, 200, 229, 0.2); color: #5ec8e5; }
+    .grimoire-tag.truque { background: rgba(138, 127, 154, 0.2); color: #a89ab8; }
+    .grimoire-tag.passiva { background: rgba(201, 168, 76, 0.2); color: #f4d78a; }
 
     .grimoire-desc {
       font-size: 0.8rem;
@@ -215,7 +217,7 @@
     .map-viewer {
       background: var(--color-bg-card);
       border-radius: var(--radius-lg);
-      border: 1px solid rgba(212, 175, 55, 0.2);
+      border: 1px solid rgba(201, 168, 76, 0.2);
       width: 800px;
       height: 600px;
       max-width: 100%;
@@ -271,23 +273,23 @@
     }
 
     .map-token.player {
-      border-color: #d4af37 !important;
-      background-color: rgba(212, 175, 55, 0.3) !important;
+      border-color: #c9a84c !important;
+      background-color: rgba(201, 168, 76, 0.3) !important;
     }
 
     .map-token.enemy {
-      border-color: #dc2626 !important;
-      background-color: rgba(220, 38, 38, 0.3) !important;
+      border-color: #c0394f !important;
+      background-color: rgba(192, 57, 79, 0.3) !important;
     }
 
     .map-token.npc {
-      border-color: #3b82f6 !important;
-      background-color: rgba(59, 130, 246, 0.3) !important;
+      border-color: #5ec8e5 !important;
+      background-color: rgba(94, 200, 229, 0.3) !important;
     }
 
     .map-token.object {
-      border-color: #6b7280 !important;
-      background-color: rgba(107, 114, 128, 0.3) !important;
+      border-color: #8a7f9a !important;
+      background-color: rgba(138, 127, 154, 0.3) !important;
     }
 
     .token-name {
@@ -295,7 +297,7 @@
       top: -16px;
       left: 50%;
       transform: translateX(-50%);
-      font-size: 0.6rem;
+      font-size:0.7rem;
       white-space: nowrap;
       background: rgba(0, 0, 0, 0.7);
       padding: 1px 4px;
@@ -310,8 +312,8 @@
     .chat-container {
       background: var(--color-bg-card);
       border-radius: var(--radius-lg);
-      border: 1px solid rgba(212, 175, 55, 0.2);
-      height: 280px;
+      border: 1px solid rgba(201, 168, 76, 0.2);
+      height: 340px;
       display: flex;
       flex-direction: column;
     }
@@ -324,7 +326,7 @@
 
     .chat-input-area {
       padding: 0.75rem;
-      border-top: 1px solid rgba(212, 175, 55, 0.2);
+      border-top: 1px solid rgba(201, 168, 76, 0.2);
       display: flex;
       gap: 0.5rem;
     }
@@ -345,7 +347,7 @@
     }
 
     .message-roll {
-      background: rgba(212, 175, 55, 0.1);
+      background: rgba(201, 168, 76, 0.1);
       padding: 0.25rem 0.5rem;
       border-radius: var(--radius-sm);
       display: inline-block;
@@ -388,7 +390,7 @@
     .tab {
       padding: 0.5rem 1rem;
       background: transparent;
-      border: 1px solid rgba(212, 175, 55, 0.3);
+      border: 1px solid rgba(201, 168, 76, 0.3);
       border-radius: var(--radius-md);
       color: var(--color-text-secondary);
       cursor: pointer;
@@ -428,11 +430,11 @@
 
       0%,
       100% {
-        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5);
+        box-shadow: 0 0 0 0 rgba(192, 57, 79, 0.5);
       }
 
       50% {
-        box-shadow: 0 0 0 10px rgba(220, 38, 38, 0);
+        box-shadow: 0 0 0 10px rgba(192, 57, 79, 0);
       }
     }
 
@@ -479,11 +481,11 @@
 
       0%,
       100% {
-        box-shadow: 0 0 5px rgba(22, 163, 74, 0.5);
+        box-shadow: 0 0 5px rgba(79, 159, 95, 0.5);
       }
 
       50% {
-        box-shadow: 0 0 20px rgba(22, 163, 74, 0.8);
+        box-shadow: 0 0 20px rgba(79, 159, 95, 0.8);
       }
     }
 
@@ -497,30 +499,46 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/table.css">
+  <link rel="stylesheet" href="css/character.css">
 </head>
 
 <body class="page battle-mode">
   <div class="turn-indicator" id="turnIndicator"></div>
-  <div class="battle-indicator" id="battleIndicator">⚔️ MODO BATALHA - Sua Vez!</div>
+  <div class="battle-indicator" id="battleIndicator"><img class="ui-icon" src="/img/ui/markers/batalha.png" alt="">MODO BATALHA - Sua Vez!</div>
 
   <header
-    style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(212, 175, 55, 0.2);">
+    style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(201, 168, 76, 0.2);">
     <div class="container">
       <div class="flex flex-between flex-center">
-        <h1 style="font-size: 1.25rem; margin: 0;">🏰 RPG Platform</h1>
+        <h1 style="font-size: 1.25rem; margin: 0; display:flex; align-items:center; gap:8px;"><img src="/img/brand/favicon.png" alt="" width="32" height="32" class="pixel"> Mesa RPG</h1>
         <div class="flex gap-md flex-center">
           <span class="badge badge-gold" id="roomCode">-----</span>
-          <button class="btn btn-secondary btn-sm" id="soundToggle">🔊</button>
+          <button class="btn btn-secondary btn-sm" id="soundToggle" title="Ligar/desligar som">Som: ligado</button>
+          <span class="music-ctl"><button class="btn btn-secondary btn-sm" id="musicToggle" aria-pressed="true">♪ Música: ligada</button><input type="range" id="musicVolume" min="0" max="100" aria-label="Volume da música"></span>
           <button class="btn btn-danger btn-sm" id="leaveBtn">Sair</button>
         </div>
       </div>
     </div>
   </header>
 
-  <main class="main-content">
-    <div class="container">
-      <div class="player-layout">
-        <aside class="character-sheet">
+  <main class="mesa-main">
+    <div class="mesa mesa-player">
+      <!-- EM CIMA: o grupo -->
+      <section class="mesa-region mesa-top" aria-label="Grupo">
+        <h2 class="mesa-tag">Grupo</h2>
+        <div id="allPlayerCards" class="mesa-strip"></div>
+          <div id="endTurnWrapper" style="display:none;margin-bottom:8px;text-align:center;">
+            <button id="endTurnBtn" class="btn btn-warning btn-lg"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/turno.png" alt="">Fim da Jogada — Passar a Vez
+            </button>
+          </div>
+      </section>
+
+      <!-- ESQUERDA: a ficha -->
+        <aside class="mesa-region mesa-left character-sheet" aria-label="Meu personagem">
+          <h2 class="mesa-tag">Meu personagem</h2>
           <div class="sheet-section">
             <div class="sheet-header">
               <div class="avatar" id="charAvatar">?</div>
@@ -528,80 +546,85 @@
                 <h3 id="charName">Carregando...</h3>
                 <p id="charClass">---</p>
               </div>
+              <div class="sheet-ac" title="Classe de Armadura"><small>CA</small><b id="charAc">–</b></div>
             </div>
 
             <div class="resource-bar">
               <div class="resource-label">
-                <span>❤️ HP</span>
+                <span style="display:inline-flex;align-items:center;gap:4px;"><img class="status-icon" src="/img/ui/resources/coracao.png" alt="">Vida</span>
                 <span id="hpText">0 / 0</span>
               </div>
-              <div class="bar-container">
-                <div class="bar-fill hp" id="hpBar" style="width: 0%"></div>
+              <div class="pixel-bar">
+                <div class="pixel-bar-fill" id="hpBar" style="--pct:0"></div>
+              </div>
+            </div>
+
+            <div class="resource-bar" id="manaRow">
+              <div class="resource-label">
+                <span style="display:inline-flex;align-items:center;gap:4px;"><img class="status-icon" src="/img/ui/resources/cristal.png" alt="">Mana</span>
+                <span id="manaText">0 / 0</span>
+              </div>
+              <div class="pixel-bar">
+                <div class="pixel-bar-fill mana" id="manaBar" style="--pct:0"></div>
               </div>
             </div>
 
             <div class="status-badges" id="statusBadges"></div>
-            </div>
+
+            <div class="sheet-attrs" id="attrGrid" aria-label="Atributos: toque para fazer um teste"></div>
+            <div id="reviewNote" class="sheet-review"></div>
+          </div>
 
           <div class="tabs">
-            <button class="tab active" data-tab="general">👤 Geral</button>
-            <button class="tab" data-tab="abilities">⚔️ Habilidades</button>
-            <button class="tab" data-tab="grimoire">📖 Grimório</button>
-            <button class="tab" data-tab="items">🎒 Itens</button>
+            <button class="tab active" data-tab="abilities"><img class="ui-icon ui-icon-sm" src="/img/ui/tabs/habilidades.png" alt="">Ações</button>
+            <button class="tab" data-tab="items"><img class="ui-icon ui-icon-sm" src="/img/ui/tabs/itens.png" alt="">Itens</button>
+            <button class="tab" data-tab="grimoire"><img class="ui-icon ui-icon-sm" src="/img/ui/tabs/grimorio.png" alt="">Grimório</button>
+            <button class="tab" data-tab="general"><img class="ui-icon ui-icon-sm" src="/img/ui/tabs/geral.png" alt="">Ficha</button>
           </div>
 
           <div class="sheet-section">
-            <div id="generalTab" class="tab-content"></div>
-            <div id="abilitiesTab" class="tab-content hidden"></div>
-            <div id="grimoireTab" class="tab-content hidden"></div>
+            <div id="abilitiesTab" class="tab-content"></div>
             <div id="itemsTab" class="tab-content hidden"></div>
+            <div id="grimoireTab" class="tab-content hidden"></div>
+            <div id="generalTab" class="tab-content hidden"></div>
           </div>
         </aside>
 
-        <section class="main-area">
-          <div id="allPlayerCards" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;"></div>
-          <div id="endTurnWrapper" style="display:none;margin-bottom:8px;text-align:center;">
-            <button id="endTurnBtn" class="btn btn-warning" style="background:#f59e0b;color:#1a1208;border:none;padding:8px 24px;border-radius:6px;font-weight:bold;font-size:0.95rem;cursor:pointer;">
-              ⏭️ Fim da Jogada — Passar a Vez
-            </button>
-          </div>
+      <!-- CENTRO: o tabuleiro -->
+      <section class="mesa-region mesa-board" aria-label="Tabuleiro">
+          <article id="sceneCard" class="scene-banner" aria-live="polite" hidden></article>
           <div class="map-viewer" id="mapViewer">
             <div id="mapWrapper" class="map-wrapper">
               <img id="mapImage" class="map-image" style="display: none;">
               <div id="tokensLayer" class="tokens-layer"></div>
               <div class="map-placeholder" id="mapPlaceholder">
-                <p style="font-size: 3rem; margin-bottom: 1rem;">🗺️</p>
-                <p>Mapa da Mesa</p>
+                <img src="/img/states/sem-mapa.png" alt="" class="pixel" width="128" height="128" style="margin-bottom: 0.5rem;">
+                <p>O mestre ainda não carregou um mapa</p>
               </div>
             </div>
           </div>
+      </section>
 
-          <div class="chat-container mt-md">
-            <div class="panel" style="background:var(--color-bg-secondary);border-radius:var(--radius-md);padding:0.5rem;">
-              <h3 class="panel-title" style="font-size:0.8rem;">&#x1F3B2; Dados Rápidos</h3>
-              <div class="dice-quick-panel">
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d4">d4</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d6">d6</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d8">d8</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d10">d10</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d12">d12</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d20">d20</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="2d6">2d6</button>
-                <button class="btn btn-secondary btn-sm dice-btn" data-dice="1d100">d100</button>
-              </div>
-              <div class="dice-result" id="diceResult">-</div>
-              <input type="text" id="customDiceInput" class="input" placeholder="Ex: 2d12+3" style="margin-top:4px;font-size:0.8rem;">
-            </div>
+      <!-- DIREITA: dados e conversa -->
+      <aside class="mesa-region mesa-right" aria-label="Dados e conversa">
+        <h2 class="mesa-tag">Dados</h2>
+        <div class="panel" id="diceTray"></div>
 
-            <div class="chat-messages" id="chatMessages"></div>
+        <div class="panel chat-container">
+          <h3 class="panel-title">Conversa</h3>
+          <div class="chat-messages" id="chatMessages"></div>
+          <form class="chat-input-area" id="chatForm">
+            <input type="text" id="chatInput" class="input" placeholder="Conectando..." autocomplete="off" disabled>
+            <button type="submit" class="btn btn-primary" id="chatSendBtn" disabled>Enviar</button>
+          </form>
+        </div>
+      </aside>
 
-            <form class="chat-input-area" id="chatForm">
-              <input type="text" id="chatInput" class="input" placeholder="Conectando..." autocomplete="off" disabled>
-              <button type="submit" class="btn btn-primary" id="chatSendBtn" disabled>Enviar</button>
-            </form>
-          </div>
-        </section>
-      </div>
+      <!-- EMBAIXO: o que o mestre pôs em cena (só o que o personagem veria) -->
+      <section class="mesa-region mesa-bottom" aria-label="Em cena">
+        <h2 class="mesa-tag">Em cena</h2>
+        <div id="sceneList" class="mesa-strip"></div>
+      </section>
     </div>
   </main>
 
@@ -609,6 +632,9 @@
     import { collection, onSnapshot } from "firebase/firestore";
     import { ref as dbRef, onValue as onRtdbValue, set } from "firebase/database";
     import { db, rtdb } from './js/firebase.js';
+    import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
+    import { tokenInnerHtml, tokenHasArt, heroPortraitForClass, hpBarHtml } from './js/assets.js';
+    import { fitMapToWidth } from './js/map-fit.js';
     import { AuthSystem } from './js/auth.js';
     import { RoomSystem } from './js/room.js';
     import { ChatSystem } from './js/chat.js';
@@ -617,8 +643,18 @@
     import { SoundManager } from './js/sounds.js';
     import { MapSystem } from './js/map.js';
     import { BattleSystem } from './js/battle.js';
+    import { ATTRIBUTES, modifier, formatMod, rollNotation, normalizeCharacter, fromRoomSheet, describeChanges } from './js/character.js';
+    import { mountCharacterEditor } from './js/character-editor.js';
+    import { CharacterStore } from './js/characters-store.js';
+    import { DiceTray } from './js/dice-tray.js';
+    import { parseRollCommand } from './js/dice-core.js';
+    import { mountSceneView } from './js/scene-view.js';
+    import { MusicPlayer } from './js/music.js';
+    import { MusicRoom } from './js/music-room.js';
+    import { conditionsOf } from './js/condition-state.js';
+    import { conditionBadgesHtml } from './js/conditions-ui.js';
 
-    // ✅ CORREÇÃO: leitura do código da sala pela URL
+    // CORREÇÃO: leitura do código da sala pela URL
     const urlParams = new URLSearchParams(window.location.search);
     const roomCode = urlParams.get('code');
 
@@ -645,6 +681,7 @@
         // Inicializa o Mapa primeiro
         console.log("[Player] Inicializando Mapa...");
         await MapSystem.initialize('mapViewer');
+        fitMapToWidth(document.getElementById('mapViewer'));
         MapSystem.subscribeToMap();
 
         console.log("[Player] Carregando Ficha e Batalha...");
@@ -653,7 +690,9 @@
 
         SheetSystem.subscribeToSheet(roomCode, renderSheet);
         ChatSystem.subscribeToChat(roomCode, renderChat);
-        ChatSystem.subscribeToDice(roomCode, renderDiceFeed);
+        mountDiceTray();
+        mountSceneView(document.getElementById('sceneCard'), roomCode);
+        MusicRoom.attach(roomCode, { isMaster: RoomSystem.isMaster });
 
         // Carrega initMods em tempo real
         const allPlayerCardsSub = (snap) => {
@@ -674,39 +713,37 @@
               const initMod = initMods[playerId]?.mod ?? 0;
 
               const av = avatarUrl
-                ? `<img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`
-                : `<span style="font-size:1.2rem;">${s.name?.[0]?.toUpperCase() || '?'}</span>`;
+                ? `<img src="${safeImageUrl(avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`
+                : `<img src="${heroPortraitForClass(s.class)}" class="pixel" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`;
 
               const card = document.createElement('div');
               card.id = `player-card-${playerId}`;
               card.style.cssText = `
-                background:#1a1208;border:2px solid ${isMe ? '#c9a84c' : '#4a3820'};
-                border-radius:6px;padding:8px;width:140px;flex-shrink:0;position:relative;
+                background:#25243f;border:2px solid ${isMe ? '#c9a84c' : '#3a3760'};
+                border-radius:2px;padding:8px;width:140px;flex-shrink:0;position:relative;
               `;
 
               let html = `
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-                  <div style="width:36px;height:36px;border-radius:50%;border:1px solid #8a6a1a;
-                    background:#0a0705;overflow:hidden;display:flex;align-items:center;
+                  <div style="width:36px;height:36px;border-radius:50%;border:1px solid #8f7a3f;
+                    background:#141226;overflow:hidden;display:flex;align-items:center;
                     justify-content:center;flex-shrink:0;cursor:pointer;" title="Trocar avatar"
                     ${isMe ? 'id="avatarBtn-' + playerId + '"' : ''}>${av}</div>
-                  <div style="font-family:'Cinzel',serif;font-size:0.62rem;color:#e8c97a;
+                  <div style="font-family:var(--font-ui);font-size:0.7rem;color:#f4d78a;
                     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                    ${s.name || '?'} ${isMe ? '(você)' : ''}
+                    ${escapeHtml(s.name || '?')} ${isMe ? '(você)' : ''}
                   </div>
                 </div>
-                <div style="font-size:0.6rem;color:#a08050;margin-bottom:3px;">
-                  ❤ ${s.hp || 0} / ${s.hpMax || 20}
+                <div style="font-size:0.7rem;color:#b8a888;margin-bottom:3px;">
+                  <img class="status-icon" src="/img/ui/resources/coracao.png" alt="" style="width:10px;height:10px;display:inline;vertical-align:-1px;"> ${s.hp || 0} / ${s.hpMax || 20}
                 </div>
-                <div style="height:4px;background:#333;border-radius:2px;overflow:hidden;margin-bottom:6px;">
-                  <div style="height:100%;width:${hpPct}%;background:${hpPct > 50 ? '#16a34a' : hpPct > 25 ? '#ca8a04' : '#dc2626'};"></div>
-                </div>
-                ${(s.status || []).length > 0 ? `<div style="font-size:0.5rem;color:#f1c40f;margin-bottom:4px;">⚠ ${s.status.join(', ')}</div>` : ''}
+                <div style="margin-bottom:6px;">${hpBarHtml(hpPct, { small: true })}</div>
+                ${conditionsOf(s).length ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px;font-size:0.7rem;">${conditionBadgesHtml(s)}</div>` : ''}
                 <div style="display:flex;align-items:center;gap:4px;margin-top:4px;">
-                  <label style="font-size:0.5rem;color:#8a6a1a;">Init:</label>
+                  <label style="font-size:0.7rem;color:#8f7a3f;">Init:</label>
                   <input type="number" value="${initMod}" step="1" min="-5" max="10"
-                    style="width:36px;background:#0a0705;border:1px solid #8a6a1a;color:#e8d8b0;
-                    border-radius:3px;padding:2px;text-align:center;font-size:0.65rem;"
+                    style="width:36px;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;
+                    border-radius:2px;padding:2px;text-align:center;font-size:0.65rem;"
                     data-initmod-player="${playerId}"
                     ${isMe ? '' : 'style="opacity:0.6;"'}
                     onchange="window.updateInitMod('${playerId}', this.value)">
@@ -753,6 +790,40 @@
         const sheetsRef = collection(db, 'sheets', roomCode, 'players');
         onSnapshot(sheetsRef, allPlayerCardsSub);
 
+        // "Em cena": inimigos e NPCs no tabuleiro, como o personagem os perceberia
+        // (sem números de vida: "ferido", "quase caindo"...). Peças invisíveis
+        // já não chegam ao jogador (ver map.js).
+        const SCENE_KIND = { enemy: 'Inimigo', npc: 'Neutro', friendly: 'Aliado' };
+        const woundState = (hp, max) => {
+          if (!max) return '';
+          const p = hp / max;
+          return p <= 0 ? 'caído' : p >= 1 ? 'ileso' : p > 0.5 ? 'ferido' : p > 0.25 ? 'muito ferido' : 'quase caindo';
+        };
+        const renderScene = () => {
+          const box = document.getElementById('sceneList');
+          if (!box) return;
+          const present = Object.values(MapSystem.tokens || {})
+            .filter(t => t && t.visible !== false && SCENE_KIND[t.type]);
+          if (!present.length) {
+            box.innerHTML = '<p class="text-muted mesa-empty">Ninguém em cena por enquanto.</p>';
+            return;
+          }
+          box.innerHTML = present.map(t => {
+            const conds = conditionsOf(t).map(c => c.rounds ? `${c.name} (${c.rounds}r)` : c.name);
+            const art = safeImageUrl(t.imageUrl || '');
+            return `
+              <div class="scene-card scene-${t.type}">
+                ${art ? `<img src="${art}" class="pixel scene-art" alt="">` : `<span class="scene-art" style="background:${escapeHtml(t.color || '#555')}"></span>`}
+                <div class="scene-info">
+                  <b>${escapeHtml(t.name)}</b>
+                  <small>${SCENE_KIND[t.type]} · ${woundState(t.hp, t.hpMax)}${conds.length ? ' · ' + conds.map(escapeHtml).join(', ') : ''}</small>
+                </div>
+              </div>`;
+          }).join('');
+        };
+        document.addEventListener('mesa:tokens', renderScene);
+        renderScene();
+
         // Função global para salvar initMod do player
         window.updateInitMod = async function(playerId, value) {
           const mod = parseInt(value) || 0;
@@ -776,7 +847,7 @@
 
     const GRIMORIO = {
       "Guerreiro": {
-        color: "#c04040",
+        color: "#c0394f",
         abilities: [
           { name: "Segunda Oportunidade", type: "Utilidade", desc: "Quando errar um ataque, pode usar reação para fazer outro ataque contra o mesmo alvo. Recarrega no início do turno. (Luta Defensiva)", tags: ["Reação"] },
           { name: "Ação Extra", type: "Passiva", desc: "Pode atacar duas vezes quando usar a ação Atacar.", tags: ["Passiva"] },
@@ -785,7 +856,7 @@
         ]
       },
       "Bardo": {
-        color: "#c06080",
+        color: "#c0394f",
         abilities: [
           { name: "Inspiração Bárdica", type: "Suporte", desc: "Ação bônus: concede 1d6 de Inspiração a um aliado. Pode ser usado em ataque, teste ou resistência. Usos = Mod Carisma por descanso longo.", tags: ["Ação Bônus"] },
           { name: "Zombaria Malévola", type: "Truque", desc: "Insulta uma criatura. Sabedoria CD 14. Se falhar: 1d4 dano psíquico e desvantagem no próximo ataque. Alcance 18m.", tags: ["Dano", "Truque"] },
@@ -796,7 +867,7 @@
         ]
       },
       "Feiticeiro": {
-        color: "#8060c0",
+        color: "#7c4dcc",
         abilities: [
           { name: "Toque Gelado", type: "Truque", desc: "Alcance 36m. 1d8 dano necrótico. Alvo não pode recuperar PV até próximo turno. Mortos-vivos têm desvantagem no ataque.", tags: ["Dano", "Truque"] },
           { name: "Bola de Fogo", type: "Dano", desc: "Explosão numa área de 6m de raio. 8d6 de dano de fogo. Destreza CD 15 para metade. Alcance 45m.", tags: ["Dano", "Nv3"] },
@@ -825,7 +896,7 @@
         ]
       },
       "Paladino": {
-        color: "#c09020",
+        color: "#c9a84c",
         abilities: [
           { name: "Golpe Divino", type: "Dano", desc: "Smite: gasta slot de magia após acertar ataque. Causa +2d8 dano radiante por nível do slot (max 5d8). +1d8 extra contra mortos-vivos.", tags: ["Dano", "Reação"] },
           { name: "Cura pelas Mãos", type: "Cura", desc: "Pool de cura = 5 × nível. Ação: restaura PV tocando criatura. Pode curar doenças/venenos (5 PV do pool cada).", tags: ["Cura", "Ativo"] },
@@ -835,7 +906,7 @@
         ]
       },
       "Bruxo": {
-        color: "#c8a040",
+        color: "#c9a84c",
         abilities: [
           { name: "Toque do Túmulo", type: "Truque", desc: "Alcance toque. 1d8 necrótico. Alvo não recupera PV até próximo turno.", tags: ["Dano", "Truque"] },
           { name: "Explosão Eldritch", type: "Truque", desc: "Alcance 36m. 1d10 de dano de força.", tags: ["Dano", "Truque"] },
@@ -846,8 +917,19 @@
       }
     };
 
+    // Sons quando o mestre altera a ficha (a primeira leitura só registra)
+    let lastSheetForSound = null;
+    function playSheetSounds(sheet) {
+      const prev = lastSheetForSound;
+      lastSheetForSound = { hp: sheet.hp || 0, status: [...(sheet.status || [])] };
+      if (!prev) return;
+      SoundManager.playHpChange(prev.hp, sheet.hp || 0, sheet.hpMax);
+      (sheet.status || []).filter(st => !prev.status.includes(st)).forEach(st => SoundManager.playStatus(st));
+    }
+
     function renderSheet(sheet) {
       if (!sheet) return;
+      playSheetSounds(sheet);
 
       // Verificação se elementos existem antes de manipular
       const safe = (id) => document.getElementById(id);
@@ -856,9 +938,9 @@
       if (avatarEl) {
         if (sheet.avatarUrl) {
           avatarEl.textContent = '';
-          avatarEl.innerHTML = `<img src="${sheet.avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+          avatarEl.innerHTML = `<img src="${safeImageUrl(sheet.avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
         } else {
-          avatarEl.textContent = sheet.name?.[0]?.toUpperCase() || '?';
+          avatarEl.innerHTML = `<img src="${heroPortraitForClass(sheet.class)}" class="pixel" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`;
         }
       }
       const charNameEl = safe('charName');
@@ -869,38 +951,66 @@
       const hpTextEl = safe('hpText');
       if (hpTextEl) { hpTextEl.textContent = `${sheet.hp} / ${sheet.hpMax}`; }
       const hpBarEl = safe('hpBar');
-      if (hpBarEl) { hpBarEl.style.width = `${(sheet.hp / sheet.hpMax) * 100}%`; }
+      if (hpBarEl) {
+        const pct = Math.max(0, Math.min(100, ((sheet.hp || 0) / (sheet.hpMax || 1)) * 100));
+        hpBarEl.style.setProperty('--pct', pct);
+        hpBarEl.classList.toggle('warn', pct <= 25);
+      }
 
       const statusContainer = document.getElementById('statusBadges');
-      statusContainer.innerHTML = (sheet.status || []).map(s =>
-        `<span class="status-badge ${s.startsWith('+') ? 'buff' : ''}">${s}</span>`
-      ).join('');
+      statusContainer.innerHTML = conditionBadgesHtml(sheet);
+
+      // Atributos, CA e mana vêm do modelo (fichas antigas ganham valores padrão)
+      const c = normalizeCharacter(sheet);
+      safe('charAc').textContent = c.ac;
+      if (charClassEl) charClassEl.textContent = `${c.class}${c.race ? ' · ' + c.race : ''} · Nv. ${c.level}`;
+      const manaMax = c.resources.manaMax;
+      safe('manaRow').hidden = !manaMax;
+      safe('manaText').textContent = `${c.resources.mana} / ${manaMax}`;
+      safe('manaBar').style.setProperty('--pct', manaMax ? (c.resources.mana / manaMax) * 100 : 0);
+
+      safe('attrGrid').innerHTML = ATTRIBUTES.map(a => `
+        <button type="button" class="sheet-attr" data-attr="${a.key}" title="Teste de ${a.name}: d20 ${formatMod(modifier(c.attributes[a.key]))}">
+          <small>${a.label}</small><b>${formatMod(modifier(c.attributes[a.key]))}</b><span>${c.attributes[a.key]}</span>
+        </button>`).join('');
+
+      safe('reviewNote').innerHTML = sheet.reviewed
+        ? '<span class="ok">✔ Ficha conferida pelo mestre</span>'
+        : '<span>O mestre ainda vai conferir esta ficha.</span>';
 
       const generalTab = document.getElementById('generalTab');
-      const avatarContent = sheet.avatarUrl
-        ? `<img src="${sheet.avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
-        : (sheet.name?.[0]?.toUpperCase() || '?');
       generalTab.innerHTML = `
-        <div style="display: flex; gap: 1rem; align-items: center;">
-          <div class="avatar" style="width: 80px; height: 80px; font-size: 2rem;overflow:hidden;">${avatarContent}</div>
-          <div>
-            <h3 style="margin: 0 0 0.25rem 0;">${sheet.name || 'Sem nome'}</h3>
-            <p style="margin: 0; color: var(--color-text-secondary);">${sheet.class || 'Aventureiro'} — Nível ${sheet.level || 1}</p>
-          </div>
+        ${c.bio ? `<p class="sheet-bio">${escapeHtml(c.bio)}</p>` : ''}
+        ${c.notes ? `<div class="sheet-notes"><small>Anotações</small><p>${escapeHtml(c.notes)}</p></div>` : ''}
+        <div class="sheet-buttons">
+          <button class="btn btn-primary btn-sm" onclick="PlayerActions.editSheet()">Editar ficha</button>
+          <button class="btn btn-secondary btn-sm" onclick="PlayerActions.keepCharacter()">${sheet.characterId ? 'Guardar no meu personagem' : 'Salvar como personagem'}</button>
+          <a class="btn btn-secondary btn-sm" href="personagens.html" target="_blank" rel="noopener">Meus personagens</a>
         </div>
+        <p class="text-muted sheet-hint">Mudanças em atributos, vida máxima, ataques e itens aparecem para a mesa.</p>
       `;
 
+      // Ações: um toque rola o dado com o bônus e anuncia no chat
       const abilitiesTab = document.getElementById('abilitiesTab');
-      const allAbilities = [...(sheet.attacks || []), ...(sheet.spells || [])];
-      abilitiesTab.innerHTML = allAbilities.length ? allAbilities.map(a => `
-        <div class="ability-item" data-ability="${a.name}" data-type="${sheet.attacks?.includes(a) ? 'attack' : 'spell'}">
-          <div>
-            <div class="ability-name">${a.name}</div>
-            <div class="ability-cost">${a.description || 'Ação padrão'}</div>
-          </div>
-          <div class="ability-dice">${a.dice}${a.bonus ? ' +' + a.bonus : ''}</div>
-        </div>
-      `).join('') : '<p class="text-muted">Nenhuma habilidade cadastrada</p>';
+      const actionHtml = (a, kind) => {
+        const notation = rollNotation(a.dice, a.bonus);
+        const cost = kind === 'spell' && a.manaCost ? ` · ${a.manaCost} mana` : '';
+        const noMana = kind === 'spell' && a.manaCost > c.resources.mana;
+        return `
+          <button type="button" class="ability-item ${noMana ? 'is-off' : ''}" data-ability-id="${escapeHtml(a.id)}" title="${noMana ? 'Mana insuficiente' : 'Usar'}">
+            <span class="ability-main">
+              <span class="ability-name">${escapeHtml(a.name)}</span>
+              <span class="ability-cost">${escapeHtml(a.description || (kind === 'spell' ? 'Magia' : 'Ataque'))}</span>
+            </span>
+            <span class="ability-dice">${notation || '—'}${cost}</span>
+          </button>`;
+      };
+      const attacks = (sheet.attacks || []).map(a => actionHtml(a, 'attack')).join('');
+      const spells = (sheet.spells || []).map(a => actionHtml(a, 'spell')).join('');
+      abilitiesTab.innerHTML = (attacks || spells) ? `
+        ${attacks ? `<div class="sheet-group">Ataques</div>${attacks}` : ''}
+        ${spells ? `<div class="sheet-group">Magias</div>${spells}` : ''}`
+        : '<p class="text-muted">Nenhuma ação. Adicione em "Ficha → Editar ficha".</p>';
 
       const grimoireTab = document.getElementById('grimoireTab');
       const charClass = sheet.class || 'Guerreiro';
@@ -933,35 +1043,26 @@
 
       const itemsTab = document.getElementById('itemsTab');
       itemsTab.innerHTML = (sheet.items || []).map(i => `
-        <div class="ability-item" data-item="${i.name}">
-          <div>
-            <div class="ability-name">${i.name}</div>
-            <div class="ability-cost">${i.effect} x${i.quantity}</div>
-          </div>
-          <button class="btn btn-success btn-sm" onclick="PlayerActions.useItem('${i.id}')">Usar</button>
+        <div class="ability-item is-static">
+          <span class="ability-main">
+            <span class="ability-name">${escapeHtml(i.name)} <small>×${Number(i.quantity) || 0}</small></span>
+            <span class="ability-cost">${escapeHtml(i.effect || '')}</span>
+          </span>
+          <button class="btn btn-success btn-sm" onclick="PlayerActions.useItem('${escapeHtml(i.id)}')">Usar</button>
         </div>
       `).join('') || '<p class="text-muted">Nenhum item</p>';
 
-      attachAbilityListeners(sheet);
     }
 
-    function attachAbilityListeners(sheet) {
-      document.querySelectorAll('.ability-item[data-ability]').forEach(item => {
-        item.onclick = null;
-        item.addEventListener('click', async () => {
-          const abilityName = item.dataset.ability;
-          const ability = [...(sheet.attacks || []), ...(sheet.spells || [])].find(a => a.name === abilityName);
-          if (ability) {
-            await ChatSystem.sendMessage(`usa **${abilityName}**`);
-            const result = await DiceSystem.rollWithAnimation(ability.dice, null, { animate: false });
-            await ChatSystem.sendRoll(ability.dice, result.results, result.total, abilityName);
-            document.getElementById('diceResult').textContent = DiceSystem.formatResult(result);
-            SoundManager.playDiceRoll();
-            setTimeout(() => SoundManager.playDiceLand(), 300);
-          }
-        });
-      });
-    }
+    // Cliques na ficha: delegação, registrada uma vez (não a cada redesenho)
+    document.getElementById('abilitiesTab').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-ability-id]');
+      if (btn) PlayerActions.useAbility(btn.dataset.abilityId);
+    });
+    document.getElementById('attrGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-attr]');
+      if (btn) PlayerActions.rollAttribute(btn.dataset.attr);
+    });
 
     function renderChat(messages) {
       const container = document.getElementById('chatMessages');
@@ -969,27 +1070,20 @@
         const time = new Date(m.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
         if (m.type === 'roll') {
-          return `<div class="message"><span class="message-sender">${m.senderNick}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div class="message-roll">🎲 ${m.text}</div></div>`;
+          return `<div class="message"><span class="message-sender">${escapeHtml(m.senderNick)}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div class="message-roll">🎲 ${formatChatText(m.text)}</div></div>`;
         }
         if (m.type === 'system') {
-          return `<div class="message message-system"><span class="text-muted" style="font-size: 0.75rem;">${time}</span> ${m.text}</div>`;
+          return `<div class="message message-system"><span class="text-muted" style="font-size: 0.75rem;">${time}</span> ${formatChatText(m.text)}</div>`;
         }
         if (m.type === 'battle') {
-          return `<div class="message message-battle"><span class="message-sender">${m.senderNick}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div>${m.text}</div></div>`;
+          return `<div class="message message-battle"><span class="message-sender">${escapeHtml(m.senderNick)}</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div>${formatChatText(m.text)}</div></div>`;
         }
         if (m.type === 'initiative') {
-          return `<div class="message"><span class="text-muted" style="font-size: 0.75rem;">${time}</span> ${m.text}</div>`;
+          return `<div class="message text-purple"><span class="text-muted" style="font-size: 0.75rem;">${time}</span> ${formatChatText(m.text)}</div>`;
         }
-        return `<div class="message"><span class="message-sender">${m.senderNick}:</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div>${m.text}</div></div>`;
+        return `<div class="message"><span class="message-sender">${escapeHtml(m.senderNick)}:</span> <span class="text-muted" style="font-size: 0.75rem;">${time}</span><div>${formatChatText(m.text)}</div></div>`;
       }).join('');
       container.scrollTop = container.scrollHeight;
-    }
-
-    function renderDiceFeed(rolls) {
-      const container = document.getElementById('chatMessages');
-      if (!container) return;
-      // Dice rolls are already shown as chat messages via renderChat (type='roll').
-      // This function is kept for future dedicated dice panel if needed.
     }
 
     function updateMapDisplay() {
@@ -1014,7 +1108,8 @@
         const tokenEl = document.createElement('div');
         tokenEl.className = `map-token ${token.type}${!token.visible ? ' hidden' : ''}`;
         tokenEl.style.cssText = `left: ${token.x}px; top: ${token.y}px; border-color: ${token.color};`;
-        tokenEl.innerHTML = `<span>${token.name?.charAt(0).toUpperCase() || '?'}</span><div class="token-name">${token.name}</div>`;
+        tokenEl.innerHTML = `${tokenInnerHtml(token)}<div class="token-name">${escapeHtml(token.name)}</div>`;
+        if (tokenHasArt(token)) tokenEl.classList.add('has-art');
         tokensLayer.appendChild(tokenEl);
       });
     }
@@ -1038,9 +1133,9 @@
         // Mostra ordem de iniciativa com numeros de posicao
         let html = `<div class="turn-info"><span class="round-badge">Rodada ${state.round || 1}</span>`;
         if (isYourTurn) {
-          html += ` <span style="color:#22c55e;font-weight:bold;">SUA VEZ!</span>`;
+          html += ` <span style="color:#6abf78;font-weight:bold;">SUA VEZ!</span>`;
         } else {
-          html += ` <span style="color:#e8c97a;">Vez de: ${currentName || '---'}</span>`;
+          html += ` <span style="color:#f4d78a;">Vez de: ${currentName || '---'}</span>`;
         }
         html += `</div><div style="margin-top:6px;font-size:0.8rem;">`;
 
@@ -1051,24 +1146,21 @@
 
           html += `
             <div style="display:flex;align-items:center;gap:5px;padding:2px 6px;
-              ${isCurrent ? 'background:rgba(212,175,55,0.25);border-radius:4px;' : ''}">
+              ${isCurrent ? 'background:rgba(201,168,76,0.25);border-radius:2px;' : ''}">
               <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;
                 border-radius:50%;font-size:0.65rem;font-weight:bold;
-                ${pos === 1 ? 'background:#c9a84c;color:#1a1208;' : 'background:#333;color:#888;'}">
+                ${pos === 1 ? 'background:#c9a84c;color:#25243f;' : 'background:#3a3760;color:#8a7f9a;'}">
                 ${pos}
               </span>
               <span style="color:#e8d8b0;">${p.name}</span>
-              ${p.dexMod !== undefined && p.dexMod !== null ? `<span style="color:#8a6a1a;font-size:0.65rem;">(DEX ${p.dexMod >= 0 ? '+' : ''}${p.dexMod})</span>` : ''}
-              <span style="margin-left:auto;font-family:monospace;font-size:0.7rem;color:#e8c97a;">${total}</span>
+              ${p.dexMod !== undefined && p.dexMod !== null ? `<span style="color:#8f7a3f;font-size:0.65rem;">(DEX ${p.dexMod >= 0 ? '+' : ''}${p.dexMod})</span>` : ''}
+              <span style="margin-left:auto;font-family:var(--font-ui);font-size:0.7rem;color:#f4d78a;">${total}</span>
             </div>`;
         });
         html += '</div>';
 
         turnIndicator.innerHTML = html;
 
-        if (isYourTurn) {
-          SoundManager.playNotification();
-        }
       } else {
         indicator?.classList.remove('active');
         turnIndicator?.classList.remove('active');
@@ -1143,48 +1235,15 @@
       });
     });
 
-    document.querySelectorAll('.dice-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const dice = btn.dataset.dice;
-        const result = await DiceSystem.rollWithAnimation(dice, null, { animate: false });
-        document.getElementById('diceResult').textContent = DiceSystem.formatResult(result);
-
-        // Auto-captura 1d20 para iniciativa enquanto fase de iniciativa estiver ativa
-        if (dice === '1d20' && window._initiativePhaseActive && !window._playerInitiativeSubmitted) {
+    // Bandeja de dados (botões, vantagem, registro). Um d20 rolado durante a
+    // fase de iniciativa vale como a iniciativa do jogador.
+    const mountDiceTray = () => DiceTray.mount(document.getElementById('diceTray'), {
+      isMaster: false,
+      onRoll: (result) => {
+        const singleD20 = result.groups?.length === 1 && result.groups[0].sides === 20 && result.groups[0].count === 1;
+        if (singleD20 && window._initiativePhaseActive && !window._playerInitiativeSubmitted && AuthSystem.currentUser?.uid) {
           window._playerInitiativeSubmitted = true;
-          const playerId = AuthSystem.currentUser?.uid;
-          if (playerId) {
-            BattleSystem.submitInitiativeRoll(result.results);
-          }
-        }
-
-        await ChatSystem.sendRoll(dice, result.results, result.total, 'Teste');
-        SoundManager.playDiceRoll();
-        setTimeout(() => SoundManager.playDiceLand(), 300);
-      });
-    });
-
-    // Custom dice input (Enter key) — auto-captura 1d20 para iniciativa
-    document.getElementById('customDiceInput')?.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const input = e.target.value.trim();
-        if (input) {
-          const display = document.getElementById('diceResult');
-          document.getElementById('customDiceInput').value = '';
-          DiceSystem.rollWithAnimation(input, display, { animate: true }).then(result => {
-            if (input.match(/^1d20/i) && window._initiativePhaseActive && !window._playerInitiativeSubmitted) {
-              window._playerInitiativeSubmitted = true;
-              const playerId = AuthSystem.currentUser?.uid;
-              if (playerId) {
-                BattleSystem.submitInitiativeRoll(result.results);
-              }
-            }
-            display.textContent = DiceSystem.formatResult(result);
-            ChatSystem.sendRoll(input, result.results, result.total, 'Teste');
-            SoundManager.playDiceRoll();
-            setTimeout(() => SoundManager.playDiceLand(), 300);
-          });
+          BattleSystem.submitInitiativeRoll(result.groups[0].rolls);
         }
       }
     });
@@ -1193,11 +1252,19 @@
       e.preventDefault();
       const text = document.getElementById('chatInput').value.trim();
       if (text) {
+        // "/r 2d6+3" rola pela bandeja
+        const command = parseRollCommand(text);
+        if (command) {
+          document.getElementById('chatInput').value = '';
+          await DiceTray.roll(command.expr, { context: command.context, mode: command.mode });
+          return;
+        }
         const parsedAction = BattleSystem.parsePlayerAction(text, AuthSystem.currentUser?.uid);
 
         if (parsedAction.detected) {
-          const battleResult = await BattleSystem.processBattleAction(parsedAction);
+          const battleResult = await BattleSystem.processBattleAction({ ...parsedAction, mode: DiceTray.mode });
           if (battleResult) {
+            DiceTray.consumeMode(battleResult.rollResult);
             await ChatSystem.sendMessage(battleResult.text, battleResult.type);
           }
         } else {
@@ -1208,10 +1275,8 @@
       }
     });
 
-    document.getElementById('soundToggle').addEventListener('click', () => {
-      const muted = SoundManager.toggleMute();
-      document.getElementById('soundToggle').textContent = muted ? '🔇' : '🔊';
-    });
+    SoundManager.bindToggle(document.getElementById('soundToggle'));
+    MusicPlayer.bindControls(document.getElementById('musicToggle'), document.getElementById('musicVolume'));
 
     document.getElementById('leaveBtn').addEventListener('click', async () => {
       await RoomSystem.leaveRoom(roomCode);
@@ -1225,11 +1290,84 @@
       await BattleSystem.endTurn();
       setTimeout(() => {
         btn.disabled = false;
-        btn.textContent = '⏭️ Fim da Jogada — Passar a Vez';
+        btn.textContent = 'Fim da Jogada — Passar a Vez';
       }, 4000);
     });
 
     const PlayerActions = {
+      async useAbility(abilityId) {
+        const sheet = SheetSystem.currentSheet;
+        const ability = [...(sheet?.attacks || []), ...(sheet?.spells || [])].find(a => a.id === abilityId);
+        if (!ability) return;
+        // Mesmo caminho de quem digita o nome da habilidade no chat: gasta mana,
+        // toca o som do elemento e deixa o mestre confirmar o dano.
+        const dice = rollNotation(ability.dice, ability.bonus);
+        const result = await BattleSystem.processBattleAction({
+          detected: true, ability, target: null, dice, playerId: AuthSystem.currentUser.uid, mode: DiceTray.mode
+        });
+        if (!result) return;
+        await ChatSystem.sendMessage(result.text, result.type);
+        if (dice) { DiceTray.consumeMode(result.rollResult); DiceTray.show(result.rollResult); }
+      },
+
+      async rollAttribute(key) {
+        const c = normalizeCharacter(SheetSystem.currentSheet);
+        const attr = ATTRIBUTES.find(a => a.key === key);
+        const notation = rollNotation('1d20', modifier(c.attributes[key]));
+        await DiceTray.roll(notation, { context: `Teste de ${attr.name}` });
+      },
+
+      // Editar a ficha durante a mesa: o mesmo editor da página "Meus personagens".
+      // Vida e mana atuais continuam as da mesa (só se ajustam aos novos máximos).
+      editSheet() {
+        const current = SheetSystem.currentSheet;
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay active sheet-edit-overlay';
+        overlay.innerHTML = `
+          <div class="modal sheet-edit-modal" role="dialog" aria-modal="true" aria-label="Editar ficha">
+            <div class="sheet-edit-bar">
+              <b>Editar ficha</b>
+              <span class="text-muted">O mestre vê o que mudar</span>
+              <button class="btn btn-secondary btn-sm" data-close>Cancelar</button>
+              <button class="btn btn-primary btn-sm" data-save>Salvar na mesa</button>
+            </div>
+            <div class="sheet-edit-body"></div>
+          </div>`;
+        document.body.appendChild(overlay);
+        const editor = mountCharacterEditor(overlay.querySelector('.sheet-edit-body'), current);
+        const close = () => { overlay.remove(); SoundManager.playModalClose(); };
+        overlay.querySelector('[data-close]').onclick = close;
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+        overlay.querySelector('[data-save]').onclick = async () => {
+          const { id, hp, resources, ...build } = editor.value();
+          const live = SheetSystem.currentSheet;
+          // Mudou a construção do personagem? Volta a pedir a conferência do mestre
+          const rebuilt = describeChanges(live, { ...live, ...build, resources }).length > 0;
+          await SheetSystem.updateSheet({
+            ...build,
+            ...(rebuilt ? { reviewed: false } : {}),
+            hp: Math.min(live.hp ?? build.hpMax, build.hpMax),
+            resources: { ...live.resources, manaMax: resources.manaMax, mana: Math.min(live.resources?.mana ?? resources.manaMax, resources.manaMax) }
+          });
+          SoundManager.playConfirm();
+          close();
+        };
+        SoundManager.playModalOpen();
+      },
+
+      // Leva o progresso da mesa (nível, itens, vida) de volta ao personagem salvo
+      async keepCharacter() {
+        const sheet = SheetSystem.currentSheet;
+        const isNew = !sheet.characterId;
+        if (!confirm(isNew
+          ? 'Salvar esta ficha como um personagem novo em "Meus personagens"?'
+          : `Atualizar "${sheet.name}" em "Meus personagens" com a ficha desta mesa?`)) return;
+        const saved = await CharacterStore.save(fromRoomSheet(sheet, sheet.characterId));
+        if (isNew) await SheetSystem.updateSheet({ characterId: saved.id });
+        SoundManager.playConfirm();
+        await ChatSystem.sendMessage(`guardou **${saved.name}** em seus personagens.`, 'action');
+      },
+
       async useItem(itemId) {
         const sheet = SheetSystem.currentSheet;
         const item = sheet?.items?.find(i => i.id === itemId);
@@ -1237,27 +1375,30 @@
 
         await ChatSystem.sendMessage(`usou **${item.name}**!`);
 
-        const match = item.effect?.match(/(\d*)d(\d+)/i);
-        if (match) {
-          const result = DiceSystem.roll(match[0]);
-          await ChatSystem.sendRoll(match[0], result.results, result.total, item.name);
-          SoundManager.playDiceRoll();
-          setTimeout(() => SoundManager.playDiceLand(), 300);
+        // Efeito "+1d4 HP", "2d4+2 PV", "cura 5"...: rola (se tiver dado) e cura
+        const effect = (item.effect || '').replace(/\s+/g, '');
+        const heals = /hp|pv|vida|cura/i.test(item.effect || '') || /cura/i.test(item.name);
+        const diceMatch = effect.match(/\d*d\d+([+-]\d+)?/i);
+        let amount = 0;
+        if (diceMatch) {
+          const result = await DiceTray.roll(diceMatch[0], { context: item.name, mode: 'normal' });
+          amount = result ? result.total : 0;
+        } else {
+          amount = parseInt(effect.match(/\d+/)?.[0]) || 0;
         }
 
-        await SheetSystem.removeItem(itemId);
+        const heal = heals ? Math.max(0, amount) : 0;
+        const before = sheet.hp || 0;
+        const after = await SheetSystem.consumeItem(itemId, heal);
+        if (heal > 0) {
+          await ChatSystem.sendMessage(`💚 **${sheet.name || AuthSystem.currentNick}** recuperou ${after - before} de vida (${after}/${sheet.hpMax}).`, 'system');
+        }
       },
 
       async useGrimoireAbility(abilityName, charClass) {
         const grimoireData = GRIMORIO[charClass] || GRIMORIO["Guerreiro"];
-        const ability = grimoireData.abilities?.find(a => a.name === abilityName);
-        
+        if (!grimoireData.abilities?.some(a => a.name === abilityName)) return;
         await ChatSystem.sendMessage(`usa **${abilityName}** do Grimório!`);
-        
-        if (ability) {
-          document.getElementById('diceResult').textContent = ability.desc;
-        }
-        
         SoundManager.playButtonClick();
       }
     };

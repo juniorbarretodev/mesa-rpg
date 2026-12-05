@@ -26,6 +26,41 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isAuthenticated();
       allow write: if isOwner(userId);
+
+      // Personagens salvos: só o dono lê e escreve. Cada um é texto pequeno
+      // (a foto fica no ImgBB); o limite de tamanho evita abuso do banco.
+      match /characters/{characterId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          request.resource.data.size() <= 25 &&
+          request.resource.data.name is string &&
+          request.resource.data.name.size() <= 40;
+      }
+
+      // Livro do mestre: modelos do bestiário, mapas próprios e notas por mesa.
+      // Só o dono lê e escreve (as notas são privadas do mestre).
+      match /bestiary/{entryId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          request.resource.data.size() <= 15 &&
+          request.resource.data.name is string &&
+          request.resource.data.name.size() <= 40;
+      }
+      match /maps/{mapId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          request.resource.data.size() <= 5 &&
+          request.resource.data.url is string &&
+          request.resource.data.url.matches('https://.*') &&
+          request.resource.data.url.size() <= 500;
+      }
+      match /notes/{roomId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          request.resource.data.size() <= 3 &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() <= 20000;
+      }
     }
     
     match /rooms/{roomId} {
@@ -53,10 +88,29 @@ service cloud.firestore {
     }
     
     match /sheets/{roomId}/players/{playerId} {
-      allow read: if isAuthenticated() && 
-        (isInRoom(roomId) && (isMaster(get(/databases/$(database)/documents/rooms/$(roomId)).data) || playerId == request.auth.uid));
-      
-      allow write: if isAuthenticated() && playerId == request.auth.uid && isInRoom(roomId);
+      // Todos na sala veem as fichas (faixa do grupo); o dono edita tudo.
+      allow read: if isAuthenticated() && isInRoom(roomId) &&
+        (isRoomPlayer(roomId) || isMaster(get(/databases/$(database)/documents/rooms/$(roomId)).data));
+
+      // O dono escreve a própria ficha, mas não pode:
+      //  - se dar "conferida pelo mestre" (reviewed só o mestre liga);
+      //  - ficar com vida acima da vida máxima.
+      allow create: if isAuthenticated() && playerId == request.auth.uid && isInRoom(roomId) &&
+        request.resource.data.get('reviewed', false) == false &&
+        request.resource.data.get('hp', 0) <= request.resource.data.get('hpMax', 0);
+
+      allow update: if isAuthenticated() && playerId == request.auth.uid && isInRoom(roomId) &&
+        (request.resource.data.get('reviewed', false) == false ||
+         request.resource.data.get('reviewed', false) == resource.data.get('reviewed', false)) &&
+        request.resource.data.get('hp', 0) <= request.resource.data.get('hpMax', 0);
+
+      allow delete: if isAuthenticated() && playerId == request.auth.uid;
+
+      // O mestre altera só vida, condições, recursos e a conferência da ficha.
+      allow update: if isAuthenticated() && isInRoom(roomId) &&
+        isMaster(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['hp', 'hpMax', 'status', 'conditions', 'resources', 'reviewed', 'updatedAt']);
     }
     
     match /history/{roomId}/{sessionId} {
