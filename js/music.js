@@ -8,6 +8,7 @@
 
 import { compileTrack, firstStep, midiToFreq } from './music-core.js';
 import { TRACK_BY_ID } from './music-tracks.js';
+import { MasterVolume, effectiveVolume } from './audio-prefs.js';
 
 const LOOKAHEAD = 0.25;     // segundos agendados à frente
 const TICK_MS = 60;         // intervalo do agendador
@@ -265,7 +266,8 @@ export const MusicPlayer = {
     if (!AC) return null;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.volume * MUSIC_LEVEL;
+    this.master.gain.value = this._gain();
+    MasterVolume.onChange(() => this._applyGain());
     this.master.connect(this.ctx.destination);
     return this.ctx;
   },
@@ -328,9 +330,12 @@ export const MusicPlayer = {
     }
   },
 
+  _gain() { return effectiveVolume(MasterVolume.value, this.volume) * MUSIC_LEVEL; },
+  _applyGain() { if (this.master) this.master.gain.setTargetAtTime(this._gain(), this.ctx.currentTime, 0.05); },
+
   setVolume(v) {
     this.volume = Math.max(0, Math.min(1, Number(v)));
-    if (this.master) this.master.gain.setTargetAtTime(this.volume * MUSIC_LEVEL, this.ctx.currentTime, 0.05);
+    this._applyGain();
     this._save();
   },
 
@@ -341,39 +346,11 @@ export const MusicPlayer = {
   onChange(fn) { this._listeners.add(fn); return () => this._listeners.delete(fn); },
   _emit() { this._listeners.forEach(fn => { try { fn(this); } catch (e) { console.warn(e); } }); },
 
-  // Botão "Música" + volume no cabeçalho. Também libera o som no primeiro clique da página.
-  bindControls(button, range) {
-    const label = () => {
-      if (!button) return;
-      const name = this.wanted ? TRACK_BY_ID[this.wanted.id]?.name : null;
-      button.textContent = !this.enabled ? '♪ Música: desligada'
-        : (this.wanted && this.locked) ? '♪ Toque para ouvir'
-        : '♪ Música: ligada';
-      button.title = name ? `Tocando: ${name}` : 'Sem música agora';
-      button.setAttribute('aria-pressed', String(this.enabled));
-    };
-    this.onChange(label);
-    label();
-    let unlockingClick = false;
-    button?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      // O clique que liberou o som só libera: não desliga a música logo em seguida
-      if (unlockingClick || (this.enabled && this.wanted && this.locked)) { unlockingClick = false; return this.unlock(); }
-      this.setEnabled(!this.enabled);
-      label();
-    });
-    if (range) {
-      range.value = String(Math.round(this.volume * 100));
-      range.addEventListener('input', () => this.setVolume(Number(range.value) / 100));
-    }
-    const first = (e) => {
-      if (this.enabled && this.wanted && this.locked && button?.contains(e.target)) {
-        unlockingClick = true;
-        setTimeout(() => { unlockingClick = false; }, 1000);
-      }
-      this.unlock();
-      label();
-    };
+  // O primeiro clique ou tecla em qualquer lugar da página libera o som
+  autoUnlock() {
+    if (this._autoUnlock) return;
+    this._autoUnlock = true;
+    const first = () => this.unlock();
     document.addEventListener('pointerdown', first, { once: true, capture: true });
     document.addEventListener('keydown', first, { once: true, capture: true });
   }

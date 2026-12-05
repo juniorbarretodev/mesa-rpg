@@ -2,6 +2,8 @@
 // Todo som passa por aqui, para que o botão de mudo e o volume valham
 // em qualquer tela.
 
+import { MasterVolume, effectiveVolume } from './audio-prefs.js';
+
 const BASE = '/sounds/retro';
 
 // IDs disponíveis (iguais aos nomes de arquivo em public/sounds/retro)
@@ -102,7 +104,7 @@ export const SoundManager = {
       this.sounds[id] = base;
     }
     const audio = base.cloneNode();
-    audio.volume = Math.max(0, Math.min(1, this.volume * volume));
+    audio.volume = effectiveVolume(MasterVolume.value, this.volume, volume);
     audio.play().catch(() => { /* navegador bloqueia som antes do primeiro clique */ });
   },
 
@@ -194,6 +196,12 @@ export const SoundManager = {
   setVolume(vol) {
     this.volume = Math.max(0, Math.min(1, vol));
     this._savePrefs();
+  },
+
+  setMuted(muted) {
+    this.muted = Boolean(muted);
+    this._savePrefs();
+    this._toggles.forEach(update => update());
   },
 
   // Liga um botão de som: mostra o estado e alterna ao clicar.
