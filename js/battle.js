@@ -384,9 +384,9 @@ export const BattleSystem = {
       const total = rollVal + mod;
 
       await update(initRef, {
-        [`rolls/${playerId}.roll`]: rollVal,
-        [`rolls/${playerId}.total`]: total,
-        [`rolls/${playerId}.mod`]: mod
+        [`rolls/${playerId}/roll`]: rollVal,
+        [`rolls/${playerId}/total`]: total,
+        [`rolls/${playerId}/mod`]: mod
       });
 
       console.log(`Battle: Initiative rolled for ${playerEntry.name}: ${rollVal} + ${mod} = ${total}`);

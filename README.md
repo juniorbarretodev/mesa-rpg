@@ -23,7 +23,7 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 - **Bandeja de dados** com vantagem/desvantagem, crítico e falha destacados, notação livre (`1d20+1d4+3`), comando `/r` no chat, registro público de quem rolou o quê e **rolagem secreta do mestre**.
 - **Chat em tempo real** com registro de alterações de ficha.
 - **Efeitos sonoros retrô** gerados por código (`tools/audio/gerar_sons.py`): dados com crítico e falha, magias por elemento, turnos, dano, cura e vitória, com botão de mudo lembrado entre as páginas.
-- **Trilha sonora 8-bit** composta para o portal e tocada por um sintetizador no navegador (Web Audio API), sem arquivo de áudio: cada mapa pronto tem a sua música, a batalha troca para a música de batalha, e todos na mesa ouvem o mesmo trecho ao mesmo tempo. O mestre pode fixar uma música ou deixar em silêncio; cada jogador tem botão e volume próprios.
+- **Trilha sonora 8-bit** composta para o portal e tocada por um sintetizador no navegador (Web Audio API), sem arquivo de áudio: cada mapa pronto tem a sua música, a batalha troca para a música de batalha, e todos na mesa ouvem o mesmo trecho ao mesmo tempo. O mestre pode fixar uma música ou deixar em silêncio. O botão **Som** abre volume geral, de música e de efeitos, que cada pessoa ajusta do seu jeito.
 - **Arte em pixel art** própria: retratos de heróis, inimigos e NPCs nos tokens, mapas prontos, ícones de dados e ilustrações de interface.
 
 ## 🛠️ Tecnologias

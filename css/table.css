@@ -976,11 +976,6 @@
 .cond-opts select { padding: 3px 6px; font-size: 0.75rem; width: auto; }
 .cond-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 
-/* ---------- Música ---------- */
-.music-ctl { display: inline-flex; align-items: center; gap: 6px; }
-.music-ctl input[type="range"] { width: 72px; accent-color: var(--gold, #c9a84c); }
+/* ---------- Música (livro do mestre) ---------- */
 .book-form label.book-check { flex-direction: row; align-items: center; gap: 6px; }
 .book-check input { accent-color: var(--gold, #c9a84c); }
-@media (max-width: 640px) {
-  .music-ctl input[type="range"] { display: none; }
-}

@@ -437,8 +437,7 @@
           <button class="btn btn-success btn-sm" id="toggleBattleBtn">Ativar Batalha</button>
           <button class="btn btn-warning btn-sm" id="finalizeInitBtn" style="display:none;"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/aguardando.png" alt="">Finalizar Iniciativa</button>
           <button class="btn btn-warning btn-sm" id="masterEndTurnBtn" style="display:none;"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/turno.png" alt="">Fim de Turno</button>
-          <button class="btn btn-secondary btn-sm" id="soundToggle" title="Ligar/desligar som">Som: ligado</button>
-          <span class="music-ctl"><button class="btn btn-secondary btn-sm" id="musicToggle" aria-pressed="true">♪ Música: ligada</button><input type="range" id="musicVolume" min="0" max="100" aria-label="Volume da música"></span>
+          <button class="btn btn-secondary btn-sm" id="audioBtn" title="Volume">♪ Som</button>
           <button class="btn btn-danger btn-sm" id="endSessionBtn">Encerrar</button>
         </div>
       </div>
@@ -614,7 +613,6 @@
     import { playerAvatarHtml } from './js/assets.js';
     import { MasterBook } from './js/master-book.js';
     import { mountSceneView } from './js/scene-view.js';
-    import { MusicPlayer } from './js/music.js';
     import { MusicRoom } from './js/music-room.js';
     import { fitMapToWidth } from './js/map-fit.js';
     import { RoomSystem } from './js/room.js';
@@ -624,6 +622,7 @@
     import { BattleSystem } from './js/battle.js';
     import { DiceSystem } from './js/dice.js';
     import { SoundManager } from './js/sounds.js';
+    import { mountAudioPanel } from './js/audio-panel.js';
     import { DiceTray } from './js/dice-tray.js';
     import { parseRollCommand } from './js/dice-core.js';
 
@@ -747,8 +746,7 @@
       else await ChatSystem.sendMessage(text);
     });
 
-    SoundManager.bindToggle(document.getElementById('soundToggle'));
-    MusicPlayer.bindControls(document.getElementById('musicToggle'), document.getElementById('musicVolume'));
+    mountAudioPanel(document.getElementById('audioBtn'));
 
     document.getElementById('endSessionBtn').addEventListener('click', async () => {
       await MasterSystem.endSession();

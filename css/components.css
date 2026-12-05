@@ -378,3 +378,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Som: painel de volume (geral, música, efeitos) ---------- */
+.audio-ctl { position: relative; display: inline-flex; }
+.audio-panel {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
+  width: min(270px, calc(100vw - 32px));
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 12px; border: 2px solid var(--gold, #c9a84c); border-radius: 6px;
+  background: var(--color-bg-secondary, #1f1d3a); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.audio-panel[hidden] { display: none; }
+.audio-row { display: grid; grid-template-columns: 84px 1fr 40px; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--color-text-primary, #e8d8b0); }
+.audio-name { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.audio-row input[type="range"] { width: 100%; accent-color: var(--gold, #c9a84c); }
+.audio-row input[type="range"]:disabled { opacity: 0.4; }
+.audio-row input[type="checkbox"] { accent-color: var(--gold, #c9a84c); }
+.audio-row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-secondary, #b8a98a); }
+.audio-now { margin: 0; font-size: 0.72rem; color: var(--color-text-secondary, #b8a98a); }
