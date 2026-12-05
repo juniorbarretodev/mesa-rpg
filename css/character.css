@@ -250,6 +250,33 @@
   border: 2px solid var(--color-border);
 }
 
+/* Ataques e magias têm mais campos (acerto, tipo de dano, resistência):
+   quebram em linhas conforme a largura */
+.ce-row-attacks,
+.ce-row-spells {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.ce-row-attacks .ce-cell,
+.ce-row-spells .ce-cell { flex: 1 1 5em; }
+.ce-row-attacks .w-name,
+.ce-row-spells .w-name { flex: 2 1 10em; }
+.ce-row-attacks .w-type,
+.ce-row-spells .w-type { flex: 1 1 8em; }
+.ce-row-spells .w-resolve,
+.ce-row-spells .w-save { flex: 1 1 11em; }
+.ce-row-attacks .w-desc,
+.ce-row-spells .w-desc { flex: 3 1 100%; }
+.ce-row-attacks .ce-del,
+.ce-row-spells .ce-del { margin-left: auto; }
+
+.ce-hint-inline {
+  font-size: 0.7rem;
+  color: #9c8f78;
+}
+
 /* Itens têm só 3 campos: nome, efeito, quantidade */
 .ce-row-items {
   grid-template-columns: minmax(110px, 1.2fr) minmax(120px, 2fr) 4.5em auto;
@@ -501,4 +528,12 @@ button.ability-item {
 .sheet-edit-body {
   overflow-y: auto;
   padding: 0.9rem;
+}
+
+/* "+5 acerto" / "CD 13 DES (½)" em cima do dano */
+.ability-hit {
+  display: block;
+  font-size: 0.68rem;
+  color: #b8a888;
+  text-align: right;
 }

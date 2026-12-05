@@ -12,6 +12,7 @@ import { ATTRIBUTES, modifier, formatMod, rollNotation, normalizeCharacter, desc
 import { Portraits, PortraitGroupsByAlignment, heroPortraitForClass, hpBarHtml } from './assets.js';
 import { conditionsOf, statusNames, tickConditions } from './condition-state.js';
 import { conditionBadgesHtml, openConditionsModal } from './conditions-ui.js';
+import { openDefensesModal, defensesSummary } from './defenses-modal.js';
 
 export const MasterSystem = {
   playerSheets: {},
@@ -461,6 +462,12 @@ export const MasterSystem = {
               style="width:100%;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;
                      padding:8px;border-radius:2px;box-sizing:border-box;">
           </div>
+          <div style="flex:1;">
+            <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#b8a888;" title="Classe de armadura: o ataque precisa empatar ou passar">CA</label>
+            <input id="_npcAc" type="number" value="12" min="0" max="40"
+              style="width:100%;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;
+                     padding:8px;border-radius:2px;box-sizing:border-box;">
+          </div>
         </div>
 
         <label style="display:block;margin-bottom:4px;font-size:0.8rem;color:#b8a888;">Retrato</label>
@@ -502,9 +509,10 @@ export const MasterSystem = {
       const name  = modal.querySelector('#_npcName').value.trim() || picked?.dataset.label || 'NPC';
       const hp    = Math.max(1, parseInt(modal.querySelector('#_npcHp').value)    || 20);
       const hpMax = Math.max(1, parseInt(modal.querySelector('#_npcHpMax').value) || 20);
+      const ac    = parseInt(modal.querySelector('#_npcAc').value, 10);
 
       modal.remove();
-      this._createNpc(type, name, hp, hpMax, imageUrl);
+      this._createNpc(type, name, hp, hpMax, imageUrl, Number.isFinite(ac) ? { ac: Math.max(0, Math.min(40, ac)) } : {});
     });
 
     modal.querySelectorAll('.portrait-option').forEach(opt => {
@@ -630,6 +638,7 @@ export const MasterSystem = {
                    color:${color};padding:1px 5px;border-radius:2px;
                    font-family:var(--font-ui);letter-spacing:1px;">${label}</span>
       ${npc.ac != null ? `<span class="npc-card-ac" title="Classe de armadura">CA ${escapeHtml(String(npc.ac))}</span>` : ''}
+      ${defensesSummary(npc) ? `<span class="npc-card-defs">${escapeHtml(defensesSummary(npc))}</span>` : ''}
       ${npc.notes ? `<details class="npc-card-notes"><summary>Notas</summary><p>${escapeHtml(npc.notes)}</p></details>` : ''}
 
       <!-- controles HP -->
@@ -674,6 +683,7 @@ export const MasterSystem = {
       <!-- condições -->
       <div class="npc-card-conds">${conditionBadgesHtml(npc)}</div>
       <button data-action="conditions" class="btn btn-xs btn-secondary" style="width:100%;margin-top:6px;">Condições</button>
+      <button data-action="defenses" class="btn btn-xs btn-secondary" style="width:100%;margin-top:4px;" title="CA, testes de resistência e tipos de dano">Defesas</button>
 
       <!-- add to map -->
       <button data-action="map" class="btn btn-sm btn-primary" style="width:100%;margin-top:6px;">Adicionar ao Mapa
@@ -693,6 +703,7 @@ export const MasterSystem = {
       if (action === 'initmod-plus')  this._adjustNpcInitMod(npc.id, +1);
       if (action === 'map')           this.dragNpcToMap(npc.id);
       if (action === 'conditions')    this.showNpcConditions(npc.id);
+      if (action === 'defenses')      this.showNpcDefenses(npc.id);
       if (action === 'save-model')    document.dispatchEvent(new CustomEvent('mesa:bestiary-save', { detail: this.npcCards?.[npc.id] || npc }));
     });
 
@@ -773,6 +784,15 @@ export const MasterSystem = {
       inBattle: !!BattleSystem.battleState?.active,
       onChange: (list) => this._setNpcConditions(npcId, list)
     });
+  },
+
+  // CA, bônus de resistência e resistências/imunidades/vulnerabilidades
+  async showNpcDefenses(npcId) {
+    const npc = this.npcCards?.[npcId];
+    if (!npc) return;
+    const defenses = await openDefensesModal({ title: npc.name, defenses: npc });
+    if (!defenses) return;
+    await this._saveNpc(npcId, defenses);
   },
 
   _adjustNpcInitMod(npcId, delta) {

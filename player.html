@@ -974,9 +974,12 @@
 
       // Ações: um toque rola o dado com o bônus e anuncia no chat
       const abilitiesTab = document.getElementById('abilitiesTab');
+      // "+5 acerto" ou "CD 13 DES (½)": o que acontece antes do dano
+      const hitOf = Object.fromEntries(actionOptions(c, { kinds: ['attack', 'spell'] }).map(o => [o.id, o.hit]));
       const actionHtml = (a, kind) => {
         const notation = rollNotation(a.dice, a.bonus);
         const cost = kind === 'spell' && a.manaCost ? ` · ${a.manaCost} mana` : '';
+        const hit = hitOf[a.id] ? `<small class="ability-hit">${escapeHtml(hitOf[a.id])}</small>` : '';
         const noMana = kind === 'spell' && a.manaCost > c.resources.mana;
         return `
           <button type="button" class="ability-item ${noMana ? 'is-off' : ''}" data-ability-id="${escapeHtml(a.id)}" title="${noMana ? 'Mana insuficiente' : 'Usar'}">
@@ -984,7 +987,7 @@
               <span class="ability-name">${escapeHtml(a.name)}</span>
               <span class="ability-cost">${escapeHtml(a.description || (kind === 'spell' ? 'Magia' : 'Ataque'))}</span>
             </span>
-            <span class="ability-dice">${notation || '—'}${cost}</span>
+            <span class="ability-dice">${hit}${notation || '—'}${cost}</span>
           </button>`;
       };
       const attacks = (sheet.attacks || []).map(a => actionHtml(a, 'attack')).join('');
@@ -1211,7 +1214,7 @@
           // Ataque ou magia: acha o alvo no texto ("no esqueleto") ou pergunta
           document.getElementById('chatInput').value = '';
           const used = await BattleSystem.useAbility({ ability: parsedAction.ability, mode: DiceTray.mode, text });
-          if (used?.rollResult) { DiceTray.consumeMode(used.rollResult); DiceTray.show(used.rollResult); }
+          if (used?.rollResult) { DiceTray.consumeMode(used.hitRoll || used.rollResult); DiceTray.show(used.rollResult); }
           return;
         } else {
           await ChatSystem.sendMessage(text);
@@ -1236,7 +1239,7 @@
         if (!ability) return;
         // Mesmo caminho do chat: pergunta o alvo, gasta mana, toca o som e o mestre aplica o dano
         const used = await BattleSystem.useAbility({ ability, mode: DiceTray.mode });
-        if (used?.rollResult) { DiceTray.consumeMode(used.rollResult); DiceTray.show(used.rollResult); }
+        if (used?.rollResult) { DiceTray.consumeMode(used.hitRoll || used.rollResult); DiceTray.show(used.rollResult); }
       },
 
       async rollAttribute(key) {

@@ -2,6 +2,8 @@
 // Funções puras: recebem a ficha da mesa e o texto digitado, devolvem as opções.
 
 import { ATTRIBUTES, modifier, rollNotation } from './character.js';
+import { resolutionOf, describeResolution } from './rules5e.js';
+import { isHealing } from './targets.js';
 
 export const normalizeText = (text) => String(text || '')
   .toLowerCase()
@@ -14,12 +16,15 @@ export function actionOptions(sheet, { kinds = ['attack', 'spell', 'attr'] } = {
   const out = [];
   if (kinds.includes('attack')) {
     for (const a of sheet.attacks || []) {
-      out.push({ kind: 'attack', id: a.id, name: a.name, notation: rollNotation(a.dice, a.bonus), manaCost: 0 });
+      out.push({ kind: 'attack', id: a.id, name: a.name, notation: rollNotation(a.dice, a.bonus), manaCost: 0, hit: describeResolution(resolutionOf(sheet, a)) });
     }
   }
   if (kinds.includes('spell')) {
     for (const s of sheet.spells || []) {
-      out.push({ kind: 'spell', id: s.id, name: s.name, notation: s.dice ? rollNotation(s.dice, 0) : '', manaCost: Number(s.manaCost) || 0 });
+      // "acerta sempre" não precisa aparecer: só jogada de ataque e teste de resistência
+      const r = resolutionOf(sheet, s, { heal: isHealing(s) });
+      const hit = s.dice && r.kind !== 'auto' ? describeResolution(r) : '';
+      out.push({ kind: 'spell', id: s.id, name: s.name, notation: s.dice ? rollNotation(s.dice, 0) : '', manaCost: Number(s.manaCost) || 0, hit });
     }
   }
   if (kinds.includes('attr')) {
@@ -76,6 +81,7 @@ export function completeText(text, fragment, name) {
 // Linha de detalhe mostrada na sugestão
 export function describeOption(option) {
   const parts = [];
+  if (option.hit) parts.push(option.hit);
   if (option.notation) parts.push(option.notation);
   if (option.manaCost) parts.push(`${option.manaCost} de mana`);
   if (option.kind === 'spell' && !option.notation) parts.push('sem dado');

@@ -19,6 +19,7 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
   - **Chamada de iniciativa**: o mestre aperta um botão, os NPCs do mapa rolam sozinhos e os jogadores rolam **um de cada vez** (ordem alfabética). Todo mundo vê quem está rolando e quem está na fila. Se alguém sumir, o mestre rola por ele.
   - **Turnos**: o mestre começa o combate e aparece a lista clara de quem joga, do maior total para o menor. Na sua vez o jogador age e aperta **Fim do turno**; ao voltar ao primeiro começa a rodada seguinte. Fora da vez, a mesa não deixa agir.
   - **Ataque e magia com alvo**: "lanço bola de fogo no esqueleto" (ou pela ficha, escolhendo em "Em quem?") rola o dano e o mestre aplica na hora: o esqueleto de 20 de vida que leva 36 cai, sai da ordem e do mapa. Magias de cura recuperam vida.
+  - **Acertar antes do dano (regras do D&D 5e)**: ataque com arma ou magia de ataque rola **d20 + acerto contra a CA** do alvo (20 natural é crítico e dobra os dados; 1 natural erra). Magias como Bola de Fogo pedem um **teste de resistência** (o mestre rola o d20 do alvo contra a CD de quem lançou; passou, leva metade ou nada). Depois entram **resistência (½), imunidade (0) e vulnerabilidade (×2)** ao tipo de dano. Na ficha, cada ataque tem "Acerto" (vazio = proficiência + FOR ou DES) e tipo de dano; cada magia tem "Como acerta". O NPC ganha CA na criação e a janela **Defesas** (CA, bônus nos testes e tipos de dano), que vai junto para o bestiário.
   - Cada mudança passa por uma transação no Realtime Database, então dois cliques ao mesmo tempo não se atropelam.
   - **Condições com duração**: o mestre põe Envenenado por 3 rodadas, Caído até levantar, Exaustão nível 2...; a peça mostra o ícone e as rodadas que faltam, e a condição some sozinha quando acaba, com aviso no chat.
 - **Bandeja de dados** com vantagem/desvantagem, crítico e falha destacados, notação livre (`1d20+1d4+3`), comando `/r` no chat, registro público de quem rolou o quê e **rolagem secreta do mestre**.
@@ -56,6 +57,8 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 │   ├── combat.js       # Painel de combate e sincronização da mesa
 │   ├── battle.js       # Ataques e magias: alvo, dano e cura
 │   ├── targets.js      # Achar o alvo no texto, vida depois do golpe (funções puras)
+│   ├── rules5e.js      # Acerto x CA, teste de resistência, crítico e tipos de dano (funções puras)
+│   ├── defenses-modal.js # Janela "Defesas" do NPC
 │   ├── target-picker.js # Janela "Em quem?"
 │   ├── map.js          # Mapa, desenho e tokens
 │   ├── master.js       # Ferramentas do mestre
@@ -151,13 +154,15 @@ Ele lê o projeto do `.env` (`VITE_FIREBASE_PROJECT_ID`), pede o login do Google
 - [x] Testes da lógica de dados (`tests/dice-core.test.js`)
 - [x] Testes das condições e do bestiário (`tests/book.test.js`, `tests/condition-state.test.js`)
 - [x] Testes da iniciativa e dos turnos (`tests/combat-core.test.js`)
+- [x] Testes das regras de acerto e dano (`tests/rules5e.test.js`)
+- [ ] Ação Esquivar (atacantes com desvantagem) e proficiência em testes de resistência
 - [ ] Separar o JavaScript embutido nos HTML em módulos
 - [x] Layout responsivo para celular
 - [ ] Deploy com Firebase Hosting a partir de `dist/`
 
 ## 📜 Créditos e licenças
 
-As condições do livro do mestre (`js/conditions.js`) foram traduzidas e resumidas a partir do SRD 5.2.1; o texto não é a redação oficial.
+As condições do livro do mestre (`js/conditions.js`) foram traduzidas e resumidas a partir do SRD 5.2.1; o texto não é a redação oficial. As regras de acerto, testes de resistência e tipos de dano (`js/rules5e.js`) seguem o mesmo SRD 5.2.1 (licença CC-BY-4.0).
 
 > This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 

@@ -54,6 +54,16 @@ test('pedido de dano: jogador cria em seu nome, só o mestre apaga', async () =>
   await assertSucceeds(set(ref(as('mestre'), path('actions/a1')), null));
 });
 
+test('pedido de dano com jogada de ataque ou teste de resistência', async () => {
+  const base = { by: 'lia', targetId: 'token_1', kind: 'damage', amount: 9, ts: Date.now(), damageType: 'fogo' };
+  await assertSucceeds(set(ref(as('lia'), path('actions/b1')), { ...base, attack: { total: 17, natural: 12 } }));
+  await assertSucceeds(set(ref(as('lia'), path('actions/b2')), { ...base, save: { ability: 'des', dc: 15, onSave: 'half' } }));
+  await assertFails(set(ref(as('lia'), path('actions/b3')), { ...base, attack: { total: 17, natural: 25 } }), 'd20 não passa de 20');
+  await assertFails(set(ref(as('lia'), path('actions/b4')), { ...base, save: { ability: 'sorte', dc: 15, onSave: 'half' } }));
+  await assertFails(set(ref(as('lia'), path('actions/b5')), { ...base, save: { ability: 'des', dc: 15, onSave: 'dobro' } }));
+  await assertFails(set(ref(as('lia'), path('actions/b6')), { ...base, damageType: 'x'.repeat(30) }));
+});
+
 test('ninguém fala nem rola em nome de outro, nem marca presença alheia', async () => {
   await assertFails(push(ref(as('lia'), path('chat')), { senderId: 'mestre', text: 'eu sou o mestre', timestamp: 1 }));
   await assertFails(push(ref(as('lia'), path('dice')), { rolledById: 'kael', timestamp: 1 }));

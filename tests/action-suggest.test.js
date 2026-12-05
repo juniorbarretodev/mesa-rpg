@@ -54,6 +54,11 @@ test('completar troca só o pedaço digitado', () => {
 test('detalhe e quem rola', () => {
   assert.equal(describeOption(opts.find(o => o.name === 'Bola de Fogo')), '8d6 · 3 de mana');
   assert.equal(describeOption(opts.find(o => o.name === 'Escudo Arcano')), '1 de mana · sem dado');
+  // Cajado sem acerto escrito: proficiência 2 + DES 14 (+2)
+  assert.equal(describeOption(opts.find(o => o.name === 'Cajado')), '+4 acerto · 1d6+1');
+  const comTeste = actionOptions({ ...maga, spells: [{ id: 's9', name: 'Onda Trovejante', dice: '2d8', manaCost: 1, resolve: 'save', save: 'con' }] }, { kinds: ['spell'] });
+  // CD = 8 + 2 + INT 16 (+3)
+  assert.equal(describeOption(comTeste[0]), 'CD 13 CON (½) · 2d8 · 1 de mana');
   assert.equal(rollerLabel(maga, 'junior'), 'Lia · Maga nv 3');
   assert.equal(rollerLabel(null, 'junior'), 'junior');
 });
