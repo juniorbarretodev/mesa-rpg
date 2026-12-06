@@ -1,4 +1,5 @@
-# Publicação na Netlify (o Vercel continua funcionando com a pasta api/)
+# Publicação na Netlify, pronta para a mudança (hoje o site roda no Vercel,
+# com a pasta api/; o Vercel ignora este arquivo)
 #
 # Variáveis no painel (Site configuration → Environment variables):
 #   VITE_FIREBASE_*   as do .env.example (o build precisa delas)

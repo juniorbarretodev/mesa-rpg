@@ -4,7 +4,7 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES_Modules-f7df1e?logo=javascript&logoColor=black)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth_·_Firestore_·_Realtime_DB-ffca28?logo=firebase&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-5-646cff?logo=vite&logoColor=white)
-![Netlify](https://img.shields.io/badge/deploy-Netlify-00ad9f?logo=netlify&logoColor=white)
+![Vercel](https://img.shields.io/badge/deploy-Vercel-000?logo=vercel)
 
 Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** controla o mapa, os NPCs e o combate, e os **jogadores** acompanham tudo pelo navegador, com ficha de personagem, chat e rolagem de dados sincronizados.
 
@@ -63,7 +63,7 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 | Autenticação | Firebase Authentication |
 | Dados persistentes (salas, fichas, perfis) | Cloud Firestore |
 | Sincronização em tempo real (chat, mapa, combate, presença) | Firebase Realtime Database |
-| Hospedagem e função de servidor (envio de imagens) | Netlify (site estático + Netlify Function); também roda no Vercel |
+| Hospedagem e função de servidor (envio de imagens) | Vercel (site estático + função em `api/`); pronto também para a Netlify |
 | Imagens (mapas e fotos) | ImgBB, sempre pela função do servidor |
 | Testes | `node --test` (unidade), emulador do Firebase (regras), Playwright (fluxos no navegador) |
 | Integração contínua | GitHub Actions |
@@ -79,10 +79,10 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 ├── personagens.html    # Meus personagens (criar, editar, exportar, importar)
 ├── server/
 │   └── upload-core.js  # Envio de imagens: confere o login e envia ao ImgBB (sem depender da hospedagem)
-├── netlify/functions/
-│   └── upload.mjs      # Função da Netlify em /api/upload (usa server/upload-core.js)
 ├── api/
-│   └── upload.js       # A mesma função no formato do Vercel
+│   └── upload.js       # Função do Vercel em /api/upload (usa server/upload-core.js)
+├── netlify/functions/
+│   └── upload.mjs      # A mesma função no formato da Netlify
 ├── netlify.toml        # Build, funções e cache na Netlify
 ├── js/
 │   ├── firebase.js     # Inicialização do Firebase (lê variáveis do .env)
@@ -174,7 +174,18 @@ Os dados ficam só na memória do emulador e somem quando ele fecha. O site loca
 
 Rodando local não existe a função `/api/upload`; para testar o envio de imagens, ponha uma chave de teste em `VITE_IMGBB_API_KEY` no `.env` (ela só é usada em desenvolvimento e não entra no build).
 
-### Publicar na Netlify
+### Publicar no Vercel (onde o site está hoje)
+
+O Vercel reconhece o Vite e a pasta `api/` sozinho. Em **Settings → Environment Variables**, cadastre:
+
+| Variável | Para quê |
+| --- | --- |
+| `VITE_FIREBASE_*` (as do `.env.example`) | Configuração do Firebase no site |
+| `IMGBB_API_KEY` | Chave do ImgBB, usada **só** pela função de envio (sem `VITE_`, não vai para o navegador) |
+
+A função usa a `VITE_FIREBASE_API_KEY` (ou `FIREBASE_API_KEY`) para conferir o login de quem envia. O plano grátis do Vercel (Hobby) é para uso pessoal e não comercial.
+
+### Publicar na Netlify (mudança planejada)
 
 O plano grátis da Netlify permite uso comercial, com limite de 300 créditos por mês (cada publicação em produção gasta 15). O `netlify.toml` já diz como fazer o build e onde está a função de envio de imagens.
 
@@ -191,8 +202,6 @@ O plano grátis da Netlify permite uso comercial, com limite de 300 créditos po
 4. No Firebase, em **Authentication → Settings → Authorized domains**, adicione o endereço novo.
 
 Cada publicação em produção gasta créditos; prévias de pull request não gastam. Juntar as mudanças e fazer merge na `main` poucas vezes por semana mantém a conta folgada.
-
-**Vercel:** também funciona. Ele reconhece o Vite e a pasta `api/` sozinho; cadastre as mesmas variáveis em **Settings → Environment Variables**. O plano grátis do Vercel é só para uso não comercial.
 
 ### Regras de segurança
 
@@ -238,7 +247,7 @@ Ele lê o projeto do `.env` (`VITE_FIREBASE_PROJECT_ID`), pede o login do Google
 - [x] Testes automatizados do modelo de personagem, dados, condições, bestiário, iniciativa, regras de acerto e ações do NPC
 - [x] Testes das regras de segurança no emulador e CI no GitHub Actions
 - [x] Layout responsivo para celular
-- [x] Deploy com função de servidor para imagens (Netlify ou Vercel)
+- [x] Deploy no Vercel com função de servidor para imagens (pronto também para a Netlify)
 - [ ] Atualizar o SDK do Firebase (v10 → v13) para zerar os alertas do `npm audit` (vêm de dependências que o SDK usa só no Node)
 - [ ] Grimório para Mago, Patrulheiro e Aventureiro (hoje caem no do Guerreiro)
 - [ ] Ação Esquivar (atacantes com desvantagem) e proficiência em testes de resistência
@@ -259,7 +268,7 @@ A arte em pixel art e os sons foram feitos para este projeto.
 
 **Mesa RPG** is a real-time virtual tabletop for playing RPGs in the browser. The game master controls the map, NPCs and combat; players join with a 5-letter code and get a character sheet, dice tray and chat that stay in sync for everyone.
 
-- **Stack:** vanilla JavaScript (ES Modules) + Vite, Firebase Authentication, Cloud Firestore (persistent data) and Realtime Database (live table state), deployed on Netlify (also runs on Vercel) with a serverless function for image uploads.
+- **Stack:** vanilla JavaScript (ES Modules) + Vite, Firebase Authentication, Cloud Firestore (persistent data) and Realtime Database (live table state), deployed on Vercel (Netlify-ready) with a serverless function for image uploads.
 - **Game rules:** attack rolls vs. AC, critical hits, saving throws, damage resistance/immunity/vulnerability and temporary HP, following the D&D 5e SRD 5.2.1 and written as pure, unit-tested functions.
 - **Security:** the GM is the authority (players request, the GM applies); Firebase security rules are covered by automated tests on the official emulator; third-party API keys never reach the browser.
 - **Quality:** 98 unit tests + 19 security-rule tests running on GitHub Actions; original pixel art, sound effects and an 8-bit soundtrack synthesized with the Web Audio API.
