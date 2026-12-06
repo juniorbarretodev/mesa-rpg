@@ -2,7 +2,7 @@
 // da imagem, nunca o arquivo, então o banco continua pequeno.
 //
 // O navegador não conhece a chave do ImgBB: manda a imagem para a função
-// /api/upload (função do servidor, na Netlify ou no Vercel) com o token de quem está logado,
+// /api/upload (pasta api/, roda no Vercel) com o token de quem está logado,
 // e a função faz o envio. Imagem grande é reduzida aqui antes de sair.
 //
 // Rodando local (npm run dev), não existe /api: se houver VITE_IMGBB_API_KEY

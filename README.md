@@ -63,7 +63,7 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 | Autenticação | Firebase Authentication |
 | Dados persistentes (salas, fichas, perfis) | Cloud Firestore |
 | Sincronização em tempo real (chat, mapa, combate, presença) | Firebase Realtime Database |
-| Hospedagem e função de servidor (envio de imagens) | Vercel (site estático + função em `api/`); pronto também para a Netlify |
+| Hospedagem e função de servidor (envio de imagens) | Vercel (site estático + Vercel Function em `api/`) |
 | Imagens (mapas e fotos) | ImgBB, sempre pela função do servidor |
 | Testes | `node --test` (unidade), emulador do Firebase (regras), Playwright (fluxos no navegador) |
 | Integração contínua | GitHub Actions |
@@ -77,13 +77,8 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 ├── player.html         # Painel do jogador
 ├── profile.html        # Edição de perfil
 ├── personagens.html    # Meus personagens (criar, editar, exportar, importar)
-├── server/
-│   └── upload-core.js  # Envio de imagens: confere o login e envia ao ImgBB (sem depender da hospedagem)
 ├── api/
-│   └── upload.js       # Função do Vercel em /api/upload (usa server/upload-core.js)
-├── netlify/functions/
-│   └── upload.mjs      # A mesma função no formato da Netlify
-├── netlify.toml        # Build, funções e cache na Netlify
+│   └── upload.js       # Vercel Function: confere o login e envia a imagem ao ImgBB
 ├── js/
 │   ├── firebase.js     # Inicialização do Firebase (lê variáveis do .env)
 │   ├── auth.js         # Login, cadastro e perfil
@@ -174,34 +169,16 @@ Os dados ficam só na memória do emulador e somem quando ele fecha. O site loca
 
 Rodando local não existe a função `/api/upload`; para testar o envio de imagens, ponha uma chave de teste em `VITE_IMGBB_API_KEY` no `.env` (ela só é usada em desenvolvimento e não entra no build).
 
-### Publicar no Vercel (onde o site está hoje)
+### Publicar no Vercel
 
 O Vercel reconhece o Vite e a pasta `api/` sozinho. Em **Settings → Environment Variables**, cadastre:
 
 | Variável | Para quê |
 | --- | --- |
 | `VITE_FIREBASE_*` (as do `.env.example`) | Configuração do Firebase no site |
-| `IMGBB_API_KEY` | Chave do ImgBB, usada **só** pela função de envio (sem `VITE_`, não vai para o navegador) |
+| `IMGBB_API_KEY` | Chave do ImgBB, usada **só** pela função `api/upload.js` (sem `VITE_`, não vai para o navegador) |
 
-A função usa a `VITE_FIREBASE_API_KEY` (ou `FIREBASE_API_KEY`) para conferir o login de quem envia. O plano grátis do Vercel (Hobby) é para uso pessoal e não comercial.
-
-### Publicar na Netlify (mudança planejada)
-
-O plano grátis da Netlify permite uso comercial, com limite de 300 créditos por mês (cada publicação em produção gasta 15). O `netlify.toml` já diz como fazer o build e onde está a função de envio de imagens.
-
-1. Na Netlify, **Add new project → Import an existing project** e escolha este repositório no GitHub. Build, pasta `dist` e funções vêm do `netlify.toml`.
-2. Em **Site configuration → Environment variables**, cadastre:
-
-   | Variável | Para quê |
-   | --- | --- |
-   | `VITE_FIREBASE_*` (as do `.env.example`) | Configuração do Firebase no site (o build precisa delas) |
-   | `IMGBB_API_KEY` | Chave do ImgBB, usada **só** pela função de envio (sem `VITE_`, não vai para o navegador) |
-
-   A função usa a `VITE_FIREBASE_API_KEY` (ou `FIREBASE_API_KEY`) para conferir o login de quem envia, então deixe essa variável valendo também para as funções.
-3. Se o build parar na **varredura de segredos** apontando a chave do Firebase: a chave web do Firebase é pública por natureza (quem protege os dados são as regras de segurança). Cadastre `SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES` com o valor que o log apontar e publique de novo.
-4. No Firebase, em **Authentication → Settings → Authorized domains**, adicione o endereço novo.
-
-Cada publicação em produção gasta créditos; prévias de pull request não gastam. Juntar as mudanças e fazer merge na `main` poucas vezes por semana mantém a conta folgada.
+A função usa a `VITE_FIREBASE_API_KEY` (ou `FIREBASE_API_KEY`) para conferir o login de quem envia.
 
 ### Regras de segurança
 
@@ -219,7 +196,7 @@ Ele lê o projeto do `.env` (`VITE_FIREBASE_PROJECT_ID`), pede o login do Google
 ## 🔒 Segurança
 
 - Todo conteúdo enviado por usuários (mensagens, apelidos, nomes de tokens) é escapado antes de ser renderizado, para evitar XSS; os botões da ficha usam `data-*` em vez de montar JavaScript no HTML.
-- **Nenhuma chave de serviço externo no navegador**: o envio de imagens passa por uma função do servidor (`server/upload-core.js`), que confere o token do Firebase de quem está logado e só então usa a chave do ImgBB, guardada nas variáveis da hospedagem.
+- **Nenhuma chave de serviço externo no navegador**: o envio de imagens passa pela função `api/upload.js`, que confere o token do Firebase de quem está logado e só então usa a chave do ImgBB, guardada nas variáveis do Vercel.
 - **O mestre é a autoridade da mesa**: o jogador não muda a vida de ninguém; ele cria um pedido (`rooms/{sala}/actions`) e o mestre aplica. Testes de resistência são pedidos pelo mestre e só o alvo responde, uma vez.
 - As regras do Realtime Database limitam cada caminho: só o mestre altera mapa, NPCs, cena e música; o jogador move só a própria peça; o chat aceita só tipos conhecidos e o aviso de "sistema" só vem do mestre; mensagens não podem ser editadas depois de enviadas.
 - No Firestore, salas, jogadores e perfis abrem pelo id, mas **não podem ser listados** (ninguém garimpa códigos de mesa); o jogador não se aprova nem passa da vida máxima, e o mestre só altera vida, escudo, condições, recursos e a conferência.
@@ -236,7 +213,7 @@ Ele lê o projeto do `.env` (`VITE_FIREBASE_PROJECT_ID`), pede o login do Google
 
 - **Sem framework, com ES Modules + Vite (multi-página)**: cada tela é uma página, e a lógica fica em módulos pequenos. O Vite cuida do build e das variáveis de ambiente.
 - **Dois bancos com papéis diferentes**: o Firestore guarda o que precisa durar (perfis, fichas, personagens, bestiário); o Realtime Database cuida do que muda a cada segundo (chat, mapa, combate, presença), com latência menor e transações para dois cliques simultâneos não se atropelarem.
-- **Regras do jogo em funções puras**: acerto contra CA, crítico, testes de resistência, resistência e vulnerabilidade (`rules5e.js`), iniciativa e turnos (`combat-core.js`), notação de dados (`dice-core.js`) não tocam na tela nem no banco. Por isso dá para testar cada regra do D&D 5e isoladamente (98 testes de unidade).
+- **Regras do jogo em funções puras**: acerto contra CA, crítico, testes de resistência, resistência e vulnerabilidade (`rules5e.js`), iniciativa e turnos (`combat-core.js`), notação de dados (`dice-core.js`) não tocam na tela nem no banco. Por isso dá para testar cada regra do D&D 5e isoladamente (91 testes de unidade).
 - **Mestre como autoridade**: em vez de confiar no navegador de cada jogador, o jogador pede e o mestre aplica. Isso deixa as regras de segurança simples e o resultado igual para todos.
 - **Segurança testada, não só escrita**: 19 testes rodam as regras no emulador do Firebase, e o site local usa as mesmas regras da produção.
 - **Leitura limitada em tempo real**: chat e registro de dados assinam só as últimas entradas (`limitToLast`), então uma campanha longa não deixa a mesa lenta.
@@ -247,7 +224,7 @@ Ele lê o projeto do `.env` (`VITE_FIREBASE_PROJECT_ID`), pede o login do Google
 - [x] Testes automatizados do modelo de personagem, dados, condições, bestiário, iniciativa, regras de acerto e ações do NPC
 - [x] Testes das regras de segurança no emulador e CI no GitHub Actions
 - [x] Layout responsivo para celular
-- [x] Deploy no Vercel com função de servidor para imagens (pronto também para a Netlify)
+- [x] Deploy no Vercel com função de servidor para imagens
 - [ ] Atualizar o SDK do Firebase (v10 → v13) para zerar os alertas do `npm audit` (vêm de dependências que o SDK usa só no Node)
 - [ ] Grimório para Mago, Patrulheiro e Aventureiro (hoje caem no do Guerreiro)
 - [ ] Ação Esquivar (atacantes com desvantagem) e proficiência em testes de resistência
@@ -268,9 +245,9 @@ A arte em pixel art e os sons foram feitos para este projeto.
 
 **Mesa RPG** is a real-time virtual tabletop for playing RPGs in the browser. The game master controls the map, NPCs and combat; players join with a 5-letter code and get a character sheet, dice tray and chat that stay in sync for everyone.
 
-- **Stack:** vanilla JavaScript (ES Modules) + Vite, Firebase Authentication, Cloud Firestore (persistent data) and Realtime Database (live table state), deployed on Vercel (Netlify-ready) with a serverless function for image uploads.
+- **Stack:** vanilla JavaScript (ES Modules) + Vite, Firebase Authentication, Cloud Firestore (persistent data) and Realtime Database (live table state), deployed on Vercel with a serverless function for image uploads.
 - **Game rules:** attack rolls vs. AC, critical hits, saving throws, damage resistance/immunity/vulnerability and temporary HP, following the D&D 5e SRD 5.2.1 and written as pure, unit-tested functions.
 - **Security:** the GM is the authority (players request, the GM applies); Firebase security rules are covered by automated tests on the official emulator; third-party API keys never reach the browser.
-- **Quality:** 98 unit tests + 19 security-rule tests running on GitHub Actions; original pixel art, sound effects and an 8-bit soundtrack synthesized with the Web Audio API.
+- **Quality:** 91 unit tests + 19 security-rule tests running on GitHub Actions; original pixel art, sound effects and an 8-bit soundtrack synthesized with the Web Audio API.
 
 Live demo: https://mesa-rpg-olive.vercel.app
