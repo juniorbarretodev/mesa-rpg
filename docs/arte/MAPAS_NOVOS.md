@@ -1,5 +1,8 @@
 # 🗺️ Mapas novos: prompts e importação
 
+> **Lote 2** (covil do dragão, cripta do lich, bosque das fadas, mina dos anões, oficina dos gnomos,
+> vilarejo do interior, variações dos mapas atuais e retratos de NPC): veja [`LOTE_2.md`](LOTE_2.md).
+
 Seis mapas prontos novos, cada um com a sua música já composta (`js/music-tracks.js`).
 Gere as imagens no Gemini (ou em outro gerador), salve com o nome indicado e rode um comando.
 
