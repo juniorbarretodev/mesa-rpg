@@ -33,7 +33,19 @@
           ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid"
         },
         "map": {
-          ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid"
+          ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid",
+          "tokens": {
+            "$tokenId": {
+              "x": {
+                ".write": "auth != null && data.parent().child('type').val() == 'player' && data.parent().child('ownerId').val() == auth.uid",
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+              },
+              "y": {
+                ".write": "auth != null && data.parent().child('type').val() == 'player' && data.parent().child('ownerId').val() == auth.uid",
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+              }
+            }
+          }
         },
         "conditionsRound": {
           ".write": "auth != null && root.child('rooms').child($roomId).child('masterId').val() == auth.uid",

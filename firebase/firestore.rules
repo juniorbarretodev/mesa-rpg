@@ -107,7 +107,8 @@ service cloud.firestore {
       allow update: if isAuthenticated() && playerId == request.auth.uid && isInRoom(roomId) &&
         (request.resource.data.get('reviewed', false) == false ||
          request.resource.data.get('reviewed', false) == resource.data.get('reviewed', false)) &&
-        request.resource.data.get('hp', 0) <= request.resource.data.get('hpMax', 0);
+        request.resource.data.get('hp', 0) <= request.resource.data.get('hpMax', 0) &&
+        validTempHp();
 
       allow delete: if isAuthenticated() && playerId == request.auth.uid;
 
@@ -117,8 +118,15 @@ service cloud.firestore {
         isMaster(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
         request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['hp', 'hpMax', 'tempHp', 'status', 'conditions', 'resources', 'reviewed', 'updatedAt']) &&
-        (!('tempHp' in request.resource.data) ||
-         (request.resource.data.tempHp is int && request.resource.data.tempHp >= 0 && request.resource.data.tempHp <= 999));
+        validTempHp();
+
+      // Escudo (vida temporária): só é conferido quando muda, para uma ficha
+      // antiga nunca travar as outras alterações. Inteiro de 0 a 999.
+      function validTempHp() {
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['tempHp']) ||
+          (request.resource.data.tempHp is int &&
+           request.resource.data.tempHp >= 0 && request.resource.data.tempHp <= 999);
+      }
     }
     
     match /history/{roomId}/{sessionId} {
