@@ -71,6 +71,19 @@ export function hpAfter(hp, hpMax, amount, { heal = false } = {}) {
   return heal ? Math.min(max, now + delta) : Math.max(0, now - delta);
 }
 
+// Escudo = vida temporária (regra do 5e): absorve o dano antes da vida e
+// não soma com outro escudo; fica o maior.
+export function absorbDamage(tempHp, amount) {
+  const temp = Math.max(0, Math.trunc(Number(tempHp) || 0));
+  const dmg = Math.max(0, Math.trunc(Number(amount) || 0));
+  const absorbed = Math.min(temp, dmg);
+  return { tempHp: temp - absorbed, amount: dmg - absorbed, absorbed };
+}
+
+export function gainTempHp(current, gained) {
+  return Math.max(Math.max(0, Math.trunc(Number(current) || 0)), Math.max(0, Math.trunc(Number(gained) || 0)));
+}
+
 // Como o personagem enxerga a vida de alguém (sem números)
 export function woundState(hp, max) {
   if (!max) return '';

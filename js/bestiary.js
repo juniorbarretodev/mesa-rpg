@@ -2,6 +2,7 @@
 // reaproveitar entre mesas, com limites. Funções puras: tests/book.test.js.
 import { safeImageUrl } from './utils.js';
 import { normalizeDefenses } from './rules5e.js';
+import { normalizeNpcActions } from './npc-actions.js';
 
 export const ALIGN_LABEL = { hostile: 'Hostil', neutral: 'Neutro', friendly: 'Amigável' };
 
@@ -27,7 +28,9 @@ export function modelFromNpc(npc) {
     imageUrl: safeImageUrl(npc.imageUrl) ? String(npc.imageUrl).trim().slice(0, 500) : null,
     notes: String(npc.notes || '').slice(0, 500),
     // Defesas (rules5e): bônus nos testes e tipos de dano
-    ...defensesOf(npc)
+    ...defensesOf(npc),
+    // Ações salvas (garra, sopro de fogo...)
+    actions: normalizeNpcActions(npc.actions)
   };
 }
 

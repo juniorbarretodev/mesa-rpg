@@ -9,7 +9,8 @@ import { ref, update } from 'firebase/database';
 import { db, rtdb } from './firebase.js';
 import { RoomSystem } from './room.js';
 
-const VITAL_FIELDS = ['hp', 'hpMax', 'status', 'name'];
+// tempHp = escudo (vida temporária), absorve o dano antes da vida
+const VITAL_FIELDS = ['hp', 'hpMax', 'tempHp', 'status', 'name'];
 
 function pick(fields, keys) {
   return Object.fromEntries(Object.entries(fields).filter(([k, v]) => keys.includes(k) && v !== undefined));
@@ -30,7 +31,7 @@ export const Vitals = {
   },
 
   async updatePlayer(playerId, fields) {
-    const data = pick(fields, ['hp', 'hpMax', 'status']);
+    const data = pick(fields, ['hp', 'hpMax', 'tempHp', 'status']);
     if (Object.keys(data).length) await updateDoc(this.sheetRef(playerId), data);
   },
 

@@ -111,11 +111,14 @@ service cloud.firestore {
 
       allow delete: if isAuthenticated() && playerId == request.auth.uid;
 
-      // O mestre altera só vida, condições, recursos e a conferência da ficha.
+      // O mestre altera só vida, escudo (vida temporária), condições, recursos
+      // e a conferência da ficha.
       allow update: if isAuthenticated() && isInRoom(roomId) &&
         isMaster(get(/databases/$(database)/documents/rooms/$(roomId)).data) &&
         request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['hp', 'hpMax', 'status', 'conditions', 'resources', 'reviewed', 'updatedAt']);
+          .hasOnly(['hp', 'hpMax', 'tempHp', 'status', 'conditions', 'resources', 'reviewed', 'updatedAt']) &&
+        (!('tempHp' in request.resource.data) ||
+         (request.resource.data.tempHp is int && request.resource.data.tempHp >= 0 && request.resource.data.tempHp <= 999));
     }
     
     match /history/{roomId}/{sessionId} {

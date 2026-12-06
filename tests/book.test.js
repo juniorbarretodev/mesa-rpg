@@ -38,7 +38,9 @@ test('modelo do bestiário guarda só o reaproveitável e com limites', () => {
     resist: ['fogo', 'inventado'], saveMod: '3'
   });
   assert.deepEqual(Object.keys(m).sort(),
-    ['ac', 'alignment', 'hpMax', 'imageUrl', 'immune', 'initMod', 'name', 'notes', 'resist', 'saveMod', 'vuln']);
+    ['ac', 'actions', 'alignment', 'hpMax', 'imageUrl', 'immune', 'initMod', 'name', 'notes', 'resist', 'saveMod', 'vuln']);
+  assert.deepEqual(m.actions, []);
+  assert.equal(modelFromNpc({ name: 'Lobo', actions: [{ name: 'Mordida', dice: '2d4+2' }] }).actions[0].dice, '2d4+2');
   assert.deepEqual(m.resist, ['fogo'], 'só tipos de dano conhecidos');
   assert.equal(m.saveMod, 3);
   assert.equal(m.hpMax, 45);

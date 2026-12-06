@@ -73,6 +73,8 @@ test('mestre ajusta vida, condições e aprovação, mas não reescreve a ficha'
   await assertSucceeds(getDoc(sheet));
   await assertSucceeds(updateDoc(sheet, { hp: 5, conditions: [{ name: 'Envenenado', rounds: 2 }], status: ['Envenenado'] }));
   await assertSucceeds(updateDoc(sheet, { reviewed: true }));
+  await assertSucceeds(updateDoc(sheet, { tempHp: 7 }), 'escudo (vida temporária)');
+  await assertFails(updateDoc(sheet, { tempHp: -3 }));
   await assertFails(updateDoc(sheet, { name: 'Outro nome' }));
 });
 

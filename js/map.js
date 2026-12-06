@@ -537,12 +537,11 @@ export const MapSystem = {
       }
 
       if (RoomSystem.isMaster) {
-        tokenEl.addEventListener('dblclick', () => {
-          this.showTokenEditor(token);
-        });
+        // Um toque abre o menu da peça (ver makeTokenDraggable); "Editar" fica nele
 
         // X removal button
         const removeBtn = document.createElement('div');
+        removeBtn.className = 'token-remove';
         removeBtn.style.cssText = `
           position:absolute;top:-6px;right:-6px;width:18px;height:18px;
           background:#c0394f;color:white;border-radius:50%;display:flex;align-items:center;
@@ -574,7 +573,7 @@ export const MapSystem = {
     element.style.touchAction = 'none'; // o dedo arrasta a peça, não a página
 
     element.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('button')) return;
+      if (e.button !== 0 || e.target.closest('button, .token-remove')) return;
       drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, x: token.x, y: token.y, moved: false };
       element.setPointerCapture(e.pointerId);
       element.style.cursor = 'grabbing';
@@ -600,7 +599,11 @@ export const MapSystem = {
       const moved = drag.moved;
       drag = null;
       element.style.cursor = 'grab';
-      if (!moved) return;
+      // Toque parado numa peça: o mestre abre o menu dela (dano, cura, escudo...)
+      if (!moved) {
+        if (RoomSystem.isMaster) (window.MasterSystem?.actOn ? window.MasterSystem.actOn(token) : this.showTokenEditor(token));
+        return;
+      }
       const newX = parseInt(element.style.left);
       const newY = parseInt(element.style.top);
       if (newX !== token.x || newY !== token.y) {

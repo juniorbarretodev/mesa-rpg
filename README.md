@@ -20,6 +20,9 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
   - **Turnos**: o mestre começa o combate e aparece a lista clara de quem joga, do maior total para o menor. Na sua vez o jogador age e aperta **Fim do turno**; ao voltar ao primeiro começa a rodada seguinte. Fora da vez, a mesa não deixa agir.
   - **Ataque e magia com alvo**: "lanço bola de fogo no esqueleto" (ou pela ficha, escolhendo em "Em quem?") rola o dano e o mestre aplica na hora: o esqueleto de 20 de vida que leva 36 cai, sai da ordem e do mapa. Magias de cura recuperam vida.
   - **Acertar antes do dano (regras do D&D 5e)**: ataque com arma ou magia de ataque rola **d20 + acerto contra a CA** do alvo (20 natural é crítico e dobra os dados; 1 natural erra). Magias como Bola de Fogo pedem um **teste de resistência** (o mestre rola o d20 do alvo contra a CD de quem lançou; passou, leva metade ou nada). Depois entram **resistência (½), imunidade (0) e vulnerabilidade (×2)** ao tipo de dano. Na ficha, cada ataque tem "Acerto" (vazio = proficiência + FOR ou DES) e tipo de dano; cada magia tem "Como acerta". O NPC ganha CA na criação e a janela **Defesas** (CA, bônus nos testes e tipos de dano), que vai junto para o bestiário.
+  - **NPCs são peças do mestre**: um toque numa peça do mapa abre o menu do alvo (**Dano, Cura, Escudo, Status, Editar**). O mestre escolhe quem age, usa as **ações salvas** no card do NPC (Mordida 2d6+3 +6 acerto, Sopro de Fogo 4d6 teste de DES CD 13) ou cria uma na hora e guarda. Na vez do NPC aparece **"Agir com Dragãozinho"**: escolhe o alvo e pronto. As ações vão junto para o bestiário.
+  - **O jogador rola o próprio teste**: quando um NPC pede um teste de resistência, aparece para o jogador "Role Destreza contra CD 13"; se ele não rolar em 30 segundos, o mestre rola por ele.
+  - **Escudo = vida temporária** (regra do 5e): absorve o dano antes da vida e não soma com outro escudo (fica o maior). Aparece como 🛡️ na ficha, no grupo e no card.
   - Cada mudança passa por uma transação no Realtime Database, então dois cliques ao mesmo tempo não se atropelam.
   - **Condições com duração**: o mestre põe Envenenado por 3 rodadas, Caído até levantar, Exaustão nível 2...; a peça mostra o ícone e as rodadas que faltam, e a condição some sozinha quando acaba, com aviso no chat.
 - **Bandeja de dados** com vantagem/desvantagem, crítico e falha destacados, notação livre (`1d20+1d4+3`), comando `/r` no chat, registro público de quem rolou o quê e **rolagem secreta do mestre**.
@@ -59,6 +62,9 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 │   ├── targets.js      # Achar o alvo no texto, vida depois do golpe (funções puras)
 │   ├── rules5e.js      # Acerto x CA, teste de resistência, crítico e tipos de dano (funções puras)
 │   ├── defenses-modal.js # Janela "Defesas" do NPC
+│   ├── npc-actions.js  # Ações salvas do NPC (funções puras)
+│   ├── master-action.js # Menu do mestre para uma peça: dano, cura, escudo, status
+│   ├── save-prompt.js  # Aviso "role seu teste de resistência" para o jogador
 │   ├── target-picker.js # Janela "Em quem?"
 │   ├── map.js          # Mapa, desenho e tokens
 │   ├── master.js       # Ferramentas do mestre
@@ -155,6 +161,7 @@ Ele lê o projeto do `.env` (`VITE_FIREBASE_PROJECT_ID`), pede o login do Google
 - [x] Testes das condições e do bestiário (`tests/book.test.js`, `tests/condition-state.test.js`)
 - [x] Testes da iniciativa e dos turnos (`tests/combat-core.test.js`)
 - [x] Testes das regras de acerto e dano (`tests/rules5e.test.js`)
+- [x] Testes das ações do NPC e do escudo (`tests/npc-actions.test.js`)
 - [ ] Ação Esquivar (atacantes com desvantagem) e proficiência em testes de resistência
 - [ ] Separar o JavaScript embutido nos HTML em módulos
 - [x] Layout responsivo para celular
