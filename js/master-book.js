@@ -233,6 +233,7 @@ export const MasterBook = {
         const npc = await MasterSystem._createNpc(model.alignment, model.name, model.hpMax, model.hpMax, model.imageUrl, {
           initMod: model.initMod || 0, ...(model.ac != null ? { ac: model.ac } : {}),
           saveMod: model.saveMod || 0, resist: model.resist || [], immune: model.immune || [], vuln: model.vuln || [],
+          actions: model.actions || [],
           ...(model.notes ? { notes: model.notes } : {}), modelId: model.id
         });
         if (npc) this._toast(`${model.name} entrou em cena.`);
@@ -256,7 +257,7 @@ export const MasterBook = {
         initMod: field(form, 'initMod').value, ac: field(form, 'ac').value === '' ? null : field(form, 'ac').value,
         imageUrl: this.bestiary.find(m => m.id === form.dataset.id)?.imageUrl, notes: field(form, 'notes').value,
         // As defesas não aparecem neste formulário: mantém as que já estavam salvas
-        ...(({ saveMod, resist, immune, vuln }) => ({ saveMod, resist, immune, vuln }))(this.bestiary.find(m => m.id === form.dataset.id) || {})
+        ...(({ saveMod, resist, immune, vuln, actions }) => ({ saveMod, resist, immune, vuln, actions }))(this.bestiary.find(m => m.id === form.dataset.id) || {})
       });
       await setDoc(userDoc('bestiary', form.dataset.id), { ...model, updatedAt: serverTimestamp() });
       this.editing = null;

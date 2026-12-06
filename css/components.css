@@ -463,3 +463,35 @@
 .defenses-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
 .defenses-type .input { padding: 4px 6px; font-size: 0.8rem; }
 .npc-card-defs { display: block; margin-top: 4px; font-size: 0.66rem; line-height: 1.3; color: #b8a888; }
+
+/* ---------- Aviso de teste de resistência (jogador) */
+.save-box { text-align: center; }
+.save-text { margin: 0 0 12px; font-size: 0.9rem; line-height: 1.45; color: var(--color-text-primary, #e8d8b0); }
+.save-roll { width: 100%; justify-content: center; }
+.save-timer { margin: 8px 0 0; }
+
+/* ---------- Menu do mestre para uma peça (dano, cura, escudo, status) */
+.master-action { width: min(440px, 100%); }
+.master-action [hidden] { display: none !important; }
+.ma-actor { display: grid; gap: 3px; margin-bottom: 8px; font-size: 0.8rem; color: var(--color-text-secondary, #b8a98a); }
+.ma-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.ma-tab {
+  flex: 1 1 auto; padding: 6px 8px; cursor: pointer; font: inherit; font-size: 0.78rem;
+  border: 1px solid #3a3760; border-radius: 2px; background: #141226; color: var(--color-text-primary, #e8d8b0);
+}
+.ma-tab.active { border-color: var(--gold, #c9a84c); background: rgba(201, 168, 76, 0.18); }
+.ma-saved { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.ma-chip {
+  padding: 4px 8px; cursor: pointer; font: inherit; font-size: 0.78rem;
+  border: 1px solid var(--color-accent-red, #c0394f); border-radius: 2px; background: #141226; color: var(--color-text-primary, #e8d8b0);
+}
+.ma-chip small { color: var(--color-text-secondary, #b8a98a); }
+.ma-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
+.ma-grid label { display: grid; gap: 3px; font-size: 0.78rem; color: var(--color-text-secondary, #b8a98a); }
+.ma-grid .ma-wide { grid-column: 1 / -1; }
+.ma-grid .input { padding: 5px 7px; font-size: 0.88rem; min-width: 0; }
+.ma-check { display: flex; gap: 6px; align-items: center; margin: 8px 0 0; font-size: 0.8rem; color: var(--color-text-primary, #e8d8b0); }
+.ma-go { width: 100%; margin-top: 10px; justify-content: center; }
+.ma-error { margin: 6px 0 0; min-height: 1em; font-size: 0.78rem; color: var(--color-accent-red, #e06070); }
+.temp-hp { font-size: 0.72rem; color: #8fc3ff; white-space: nowrap; }
+.combat-act { order: -1; }

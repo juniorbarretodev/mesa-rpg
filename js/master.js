@@ -13,6 +13,11 @@ import { Portraits, PortraitGroupsByAlignment, heroPortraitForClass, hpBarHtml }
 import { conditionsOf, statusNames, tickConditions } from './condition-state.js';
 import { conditionBadgesHtml, openConditionsModal } from './conditions-ui.js';
 import { openDefensesModal, defensesSummary } from './defenses-modal.js';
+import { CombatSystem } from './combat.js';
+import { Vitals } from './vitals.js';
+import { pickTarget } from './target-picker.js';
+import { openMasterAction } from './master-action.js';
+import { normalizeNpcActions, upsertNpcAction } from './npc-actions.js';
 
 export const MasterSystem = {
   playerSheets: {},
@@ -217,7 +222,7 @@ export const MasterSystem = {
           <div class="party-hp">
             <button class="btn btn-xs btn-danger" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -5)" aria-label="Tirar 5 de vida">-5</button>
             <button class="btn btn-xs btn-danger" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', -1)" aria-label="Tirar 1 de vida">-1</button>
-            <span class="party-hp-num">${sheet.hp || 0}/<input type="number" value="${sheet.hpMax || 20}" min="1" title="Vida máxima"
+            <span class="party-hp-num">${sheet.tempHp ? `<span class="temp-hp" title="Escudo (vida temporária)">🛡️${sheet.tempHp}</span> ` : ''}${sheet.hp || 0}/<input type="number" value="${sheet.hpMax || 20}" min="1" title="Vida máxima"
               aria-label="Vida máxima" onchange="MasterSystem.setPlayerHPMax('${sheet.id}', this.value)"></span>
             <button class="btn btn-xs btn-success" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 1)" aria-label="Dar 1 de vida">+1</button>
             <button class="btn btn-xs btn-success" onclick="MasterSystem.adjustPlayerHP('${sheet.id}', 5)" aria-label="Dar 5 de vida">+5</button>
@@ -638,6 +643,7 @@ export const MasterSystem = {
                    color:${color};padding:1px 5px;border-radius:2px;
                    font-family:var(--font-ui);letter-spacing:1px;">${label}</span>
       ${npc.ac != null ? `<span class="npc-card-ac" title="Classe de armadura">CA ${escapeHtml(String(npc.ac))}</span>` : ''}
+      ${npc.actions?.length ? `<span class="npc-card-defs">Ações: ${escapeHtml(normalizeNpcActions(npc.actions).map(a => a.name).join(', '))}</span>` : ''}
       ${defensesSummary(npc) ? `<span class="npc-card-defs">${escapeHtml(defensesSummary(npc))}</span>` : ''}
       ${npc.notes ? `<details class="npc-card-notes"><summary>Notas</summary><p>${escapeHtml(npc.notes)}</p></details>` : ''}
 
@@ -650,6 +656,7 @@ export const MasterSystem = {
             style="width:36px;text-align:center;background:#141226;border:1px solid #8f7a3f;
                    color:#e8d8b0;border-radius:2px;padding:2px;font-size:0.75rem;">
           <span data-action="hpmax-display" style="color:#8a7f9a;font-size:0.7rem;flex-shrink:0;">/${npc.hpMax}</span>
+          ${npc.tempHp ? `<span class="temp-hp" title="Escudo (vida temporária)">🛡️${npc.tempHp}</span>` : ''}
           <button data-action="hp-plus" class="btn btn-xs btn-success">+</button>
         </div>
         <!-- barra HP -->
@@ -784,6 +791,42 @@ export const MasterSystem = {
       inBattle: !!BattleSystem.battleState?.active,
       onChange: (list) => this._setNpcConditions(npcId, list)
     });
+  },
+
+  // ── O mestre age com as peças dele ────────────────────
+
+  // Menu de uma peça: dano, cura, escudo, status ou editar.
+  // actorNpcId: quem age (na vez de um NPC, já vem escolhido).
+  async actOn(token, actorNpcId = '') {
+    if (!token) return;
+    if (token.type === TokenTypes.OBJECT || !(token.hpMax > 0)) return MapSystem.showTokenEditor(token);
+    const source = Vitals.sourceOf(token);
+    const card = source.kind === 'npc' ? this.npcCards?.[source.id] : null;
+    const sheet = source.kind === 'player' ? this.playerSheets?.[source.id] : null;
+    const target = { ...token, ...(card ? { hp: card.hp, hpMax: card.hpMax, tempHp: card.tempHp || 0 } : {}),
+      ...(sheet ? { hp: sheet.hp, hpMax: sheet.hpMax, tempHp: sheet.tempHp || 0 } : {}) };
+    if (!actorNpcId && CombatSystem.inTurns) actorNpcId = MapSystem.tokens?.[CombatSystem.state.turn]?.npcCardId || '';
+    const actors = Object.values(this.npcCards || {})
+      .map(n => ({ id: n.id, name: n.name, actions: normalizeNpcActions(n.actions) }));
+    await openMasterAction({
+      target, actors, actorId: actorNpcId,
+      canStatus: source.kind !== 'token',
+      onAct: (o) => BattleSystem.masterAct(o),
+      onStatus: () => (source.kind === 'player' ? this.showStatusModal(source.id) : this.showNpcConditions(source.id)),
+      onEdit: () => MapSystem.showTokenEditor(token),
+      onSaveAction: (npcId, action) => this._saveNpc(npcId, { actions: upsertNpcAction(this.npcCards?.[npcId]?.actions, action) })
+    });
+  },
+
+  // "Agir com X" na vez do NPC: primeiro o alvo, depois o menu
+  async actAs(tokenId) {
+    const actor = MapSystem.tokens?.[tokenId];
+    const order = { player: 0, friendly: 1, npc: 2, enemy: 3 };
+    const candidates = Object.values(MapSystem.tokens || {})
+      .filter(t => t?.name && t.id !== tokenId && t.type !== TokenTypes.OBJECT && t.hpMax > 0)
+      .sort((a, b) => (order[a.type] ?? 9) - (order[b.type] ?? 9) || a.name.localeCompare(b.name, 'pt-BR'));
+    const target = await pickTarget({ title: `${actor?.name || 'NPC'}: em quem?`, candidates });
+    if (target) await this.actOn(target, actor?.npcCardId || '');
   },
 
   // CA, bônus de resistência e resistências/imunidades/vulnerabilidades

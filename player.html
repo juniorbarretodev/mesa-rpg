@@ -731,7 +731,7 @@
                   </div>
                 </div>
                 <div style="font-size:0.7rem;color:#b8a888;margin-bottom:3px;">
-                  <img class="status-icon" src="/img/ui/resources/coracao.png" alt="" style="width:10px;height:10px;display:inline;vertical-align:-1px;"> ${s.hp || 0} / ${s.hpMax || 20}
+                  <img class="status-icon" src="/img/ui/resources/coracao.png" alt="" style="width:10px;height:10px;display:inline;vertical-align:-1px;"> ${s.hp || 0} / ${s.hpMax || 20}${s.tempHp ? ` <span class="temp-hp" title="Escudo (vida temporária)">🛡️${s.tempHp}</span>` : ''}
                 </div>
                 <div style="margin-bottom:6px;">${hpBarHtml(hpPct, { small: true })}</div>
                 ${conditionsOf(s).length ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px;font-size:0.7rem;">${conditionBadgesHtml(s)}</div>` : ''}
@@ -931,7 +931,8 @@
       if (charClassEl) { charClassEl.textContent = `${sheet.class} Nv. ${sheet.level}`; }
 
       const hpTextEl = safe('hpText');
-      if (hpTextEl) { hpTextEl.textContent = `${sheet.hp} / ${sheet.hpMax}`; }
+      // Escudo (vida temporária) aparece antes da vida: "🛡️5 · 18 / 20"
+      if (hpTextEl) { hpTextEl.textContent = `${sheet.tempHp ? `🛡️${sheet.tempHp} · ` : ''}${sheet.hp} / ${sheet.hpMax}`; }
       const hpBarEl = safe('hpBar');
       if (hpBarEl) {
         const pct = Math.max(0, Math.min(100, ((sheet.hp || 0) / (sheet.hpMax || 1)) * 100));

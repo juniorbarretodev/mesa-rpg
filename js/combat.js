@@ -303,7 +303,10 @@ export const CombatSystem = {
       }
     } else {
       if (s.turn === me) out.push(`<button class="btn btn-warning combat-end-turn" data-act="end-turn"${busy}><img class="ui-icon ui-icon-sm" src="/img/ui/markers/turno.png" alt=""> Fim do turno</button>`);
-      else if (this.isMaster) out.push(`<button class="btn btn-warning btn-sm" data-act="end-turn"${busy}>Passar a vez${this.entry(s.turn)?.type === 'npc' ? ` de ${escapeHtml(this.nameOf(s.turn))}` : ''}</button>`);
+      if (this.isMaster && this.entry(s.turn)?.type === 'npc') {
+        out.push(`<button class="btn btn-danger combat-act" data-act="act-as" data-id="${escapeHtml(s.turn)}">⚔️ Agir com ${escapeHtml(this.nameOf(s.turn))}</button>`);
+      }
+      if (s.turn !== me && this.isMaster) out.push(`<button class="btn btn-warning btn-sm" data-act="end-turn"${busy}>Passar a vez${this.entry(s.turn)?.type === 'npc' ? ` de ${escapeHtml(this.nameOf(s.turn))}` : ''}</button>`);
     }
     if (this.isMaster) {
       out.push(`<button class="btn btn-secondary btn-sm" data-act="add" title="NPCs revelados no mapa e jogadores que chegaram">+ Quem chegou</button>`);
@@ -341,6 +344,7 @@ export const CombatSystem = {
     switch (btn.dataset.act) {
       case 'roll': return this.rollMine();
       case 'roll-for': return this.rollFor(id);
+      case 'act-as': return window.MasterSystem?.actAs(id);
       case 'begin': return this.begin();
       case 'end-turn': return this.endTurn();
       case 'add': return this.addMissing();

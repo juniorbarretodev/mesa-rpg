@@ -64,6 +64,31 @@ test('pedido de dano com jogada de ataque ou teste de resistência', async () =>
   await assertFails(set(ref(as('lia'), path('actions/b6')), { ...base, damageType: 'x'.repeat(30) }));
 });
 
+test('jogador move só a própria peça, e só a posição', async () => {
+  await env.withSecurityRulesDisabled((ctx) => set(ref(ctx.database(), path('map/tokens')), {
+    t_lia: { name: 'Lia', type: 'player', ownerId: 'lia', x: 10, y: 10, hp: 10, hpMax: 18 },
+    t_orc: { name: 'Orc', type: 'enemy', x: 50, y: 50, hp: 15, hpMax: 15 }
+  }));
+  await assertSucceeds(update(ref(as('lia'), path('map/tokens/t_lia')), { x: 120, y: 80 }));
+  await assertFails(update(ref(as('lia'), path('map/tokens/t_lia')), { hp: 18 }), 'vida da peça só o mestre');
+  await assertFails(update(ref(as('lia'), path('map/tokens/t_orc')), { x: 0, y: 0 }), 'peça dos outros não');
+  await assertFails(update(ref(as('lia'), path('map/tokens/t_lia')), { x: 'longe' }));
+  await assertFails(set(ref(as('lia'), path('map/tokens/t_lia')), null), 'não apaga a peça');
+  await assertSucceeds(update(ref(as('mestre'), path('map/tokens/t_orc')), { x: 5, hp: 3 }));
+});
+
+test('teste de resistência: só o mestre pede, só o alvo responde, uma vez', async () => {
+  const pedido = { targetUid: 'lia', byName: 'Dragão', ability: 'Sopro de Fogo', save: 'des', dc: 15, ts: Date.now() };
+  await assertFails(set(ref(as('lia'), path('saveRequests/s1')), pedido), 'jogador não pede teste');
+  await assertSucceeds(set(ref(as('mestre'), path('saveRequests/s1')), pedido));
+  await assertFails(set(ref(as('kael'), path('saveRequests/s1/result')), { total: 20, natural: 20 }), 'outro jogador não responde');
+  await assertFails(set(ref(as('lia'), path('saveRequests/s1/result')), { total: 18, natural: 25 }), 'd20 não passa de 20');
+  await assertFails(set(ref(as('lia'), path('saveRequests/s1/dc')), 1), 'alvo não mexe na CD');
+  await assertSucceeds(set(ref(as('lia'), path('saveRequests/s1/result')), { total: 18, natural: 16 }));
+  await assertFails(set(ref(as('lia'), path('saveRequests/s1/result')), { total: 20, natural: 18 }), 'não troca o resultado');
+  await assertSucceeds(set(ref(as('mestre'), path('saveRequests/s1')), null));
+});
+
 test('ninguém fala nem rola em nome de outro, nem marca presença alheia', async () => {
   await assertFails(push(ref(as('lia'), path('chat')), { senderId: 'mestre', text: 'eu sou o mestre', timestamp: 1 }));
   await assertFails(push(ref(as('lia'), path('dice')), { rolledById: 'kael', timestamp: 1 }));

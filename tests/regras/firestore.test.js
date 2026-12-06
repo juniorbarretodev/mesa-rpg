@@ -73,7 +73,23 @@ test('mestre ajusta vida, condições e aprovação, mas não reescreve a ficha'
   await assertSucceeds(getDoc(sheet));
   await assertSucceeds(updateDoc(sheet, { hp: 5, conditions: [{ name: 'Envenenado', rounds: 2 }], status: ['Envenenado'] }));
   await assertSucceeds(updateDoc(sheet, { reviewed: true }));
+  await assertSucceeds(updateDoc(sheet, { tempHp: 7 }), 'escudo (vida temporária)');
+  await assertFails(updateDoc(sheet, { tempHp: -3 }));
   await assertFails(updateDoc(sheet, { name: 'Outro nome' }));
+});
+
+test('escudo (vida temporária): inteiro de 0 a 999, conferido só quando muda', async () => {
+  const lia = doc(as('lia'), 'sheets', ROOM, 'players', 'lia');
+  await assertSucceeds(updateDoc(lia, { hp: 8, tempHp: 4 }), 'o escudo absorve no próprio jogador');
+  await assertFails(updateDoc(lia, { tempHp: 5000 }));
+  await assertFails(updateDoc(lia, { tempHp: 'muito' }));
+
+  // Ficha antiga com escudo estranho não trava o mestre
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'sheets', ROOM, 'players', 'lia'), { tempHp: -7 }));
+  const mestre = doc(as('mestre'), 'sheets', ROOM, 'players', 'lia');
+  await assertSucceeds(updateDoc(mestre, { hp: 3 }), 'mestre mexe na vida mesmo assim');
+  await assertSucceeds(updateDoc(mestre, { tempHp: 0 }), 'e conserta o escudo');
+  await assertFails(updateDoc(mestre, { tempHp: 1.5 }));
 });
 
 test('personagens, bestiário, mapas e notas são só do dono', async () => {
