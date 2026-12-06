@@ -1,12 +1,13 @@
 // Contas do envio de imagem (funções puras, testadas em tests/image-fit.test.js).
 //
-// O envio passa por uma função no Vercel, que aceita até 4,5 MB por pedido.
+// O envio passa por uma função do servidor: o Vercel aceita até 4,5 MB por
+// pedido e a Netlify, 6 MB. O limite daqui segue o menor dos dois.
 // A imagem vai em base64 (fica ~33% maior), então o arquivo precisa caber em
 // UPLOAD_MAX_BYTES; maior que isso, o navegador reduz antes de enviar.
 
 export const UPLOAD_MAX_BYTES = 3 * 1024 * 1024;   // arquivo que pode ir sem reduzir
 export const INPUT_MAX_BYTES = 25 * 1024 * 1024;   // maior que isso nem tenta abrir
-export const BASE64_MAX_CHARS = 4_300_000;         // margem abaixo dos 4,5 MB do Vercel
+export const BASE64_MAX_CHARS = 4_300_000;         // margem abaixo dos 4,5 MB (o menor limite)
 
 // Novo tamanho mantendo a proporção, com o lado maior em no máximo maxSide
 export function fitWithin(width, height, maxSide) {
