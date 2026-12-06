@@ -1,4 +1,4 @@
-import { ref, push, onValue, off } from "firebase/database";
+import { ref, push, onValue, query, orderByChild, limitToLast } from "firebase/database";
 import { SoundManager } from './sounds.js';
 import { rtdb } from './firebase.js';
 import { AuthSystem } from './auth.js';
@@ -14,6 +14,9 @@ export const BATTLE_PHASES = {
   RESOLVED: 'resolved',
   CANCELLED: 'cancelled'
 };
+
+// Mensagens que o chat carrega (a tela mostra as 50 últimas)
+export const CHAT_LIMIT = 100;
 
 export const ChatSystem = {
   listeners: [],
@@ -76,10 +79,12 @@ export const ChatSystem = {
     await this.sendMessage(`${AuthSystem.currentNick} rolou ${dice}: ${total} (${results.join(', ')})`, 'roll');
   },
 
+  // Só as últimas CHAT_LIMIT mensagens: numa campanha longa o chat cresce
+  // sem parar, e baixar tudo a cada entrada deixava a mesa lenta.
   subscribeToChat(code, callback) {
-    const chatRef = ref(rtdb, `rooms/${code}/chat`);
+    const chatQuery = query(ref(rtdb, `rooms/${code}/chat`), orderByChild('timestamp'), limitToLast(CHAT_LIMIT));
     let seen = null; // ids já vistos; a primeira leitura (histórico) não toca nada
-    const listener = onValue(chatRef, (snap) => {
+    const stop = onValue(chatQuery, (snap) => {
       const messages = [];
       snap.forEach((child) => {
         messages.push({ id: child.key, ...child.val() });
@@ -94,28 +99,14 @@ export const ChatSystem = {
       seen = new Set(messages.map(m => m.id));
       callback(messages);
     });
-    this.listeners.push({ ref: chatRef, listener });
-    return listener;
+    this.listeners.push(stop);
+    return stop;
   },
 
-  subscribeToDice(code, callback) {
-    const diceRef = ref(rtdb, `rooms/${code}/dice`);
-    const listener = onValue(diceRef, (snap) => {
-      const rolls = [];
-      snap.forEach((child) => {
-        rolls.push({ id: child.key, ...child.val() });
-      });
-      rolls.sort((a, b) => a.timestamp - b.timestamp);
-      callback(rolls);
-    });
-    this.listeners.push({ ref: diceRef, listener });
-    return listener;
-  },
-
+  // onValue devolve a função que para de ouvir; antes era usado off() com
+  // essa função no lugar do callback, e a assinatura nunca era desfeita.
   unsubscribe() {
-    this.listeners.forEach(({ ref: chatRef, listener }) => {
-      off(chatRef, 'value', listener);
-    });
+    this.listeners.forEach(stop => stop());
     this.listeners = [];
   },
 

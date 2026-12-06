@@ -1,4 +1,4 @@
-import { ref, set, update, onValue, off } from "firebase/database";
+import { ref, set, update, onValue } from "firebase/database";
 import { rtdb } from './firebase.js';
 import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
@@ -233,7 +233,7 @@ export const MapSystem = {
 
     const mapRef = ref(rtdb, `rooms/${code}/map`);
     
-    const listener = onValue(mapRef, (snap) => {
+    const stop = onValue(mapRef, (snap) => {
       const data = snap.val();
       if (!data) return;
 
@@ -257,7 +257,7 @@ export const MapSystem = {
       }
     });
 
-    this.listeners.push({ ref: mapRef, listener });
+    this.listeners.push(stop);
   },
 
   setupDrawing(canvas, wrapper) {
@@ -681,10 +681,9 @@ export const MapSystem = {
     });
   },
 
+  // onValue devolve a função que para de ouvir (off() com ela não fazia nada)
   unsubscribe() {
-    this.listeners.forEach(({ ref: mapRef, listener }) => {
-      off(mapRef, 'value', listener);
-    });
+    this.listeners.forEach(stop => stop());
     this.listeners = [];
   }
 };
