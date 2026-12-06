@@ -5,7 +5,10 @@
 //   editor.value()   -> personagem normalizado
 //   editor.set(c)    -> troca o personagem exibido
 
-import { ATTRIBUTES, CLASSES, LIMITS, modifier, formatMod, normalizeCharacter } from './character.js';
+import { ATTRIBUTES, CLASSES, LIMITS, DAMAGE_TYPES, modifier, formatMod, normalizeCharacter } from './character.js';
+import { weaponAttackBonus, spellAttackBonus, spellSaveDC, RESOLVE_LABEL, SAVE_ABILITIES } from './rules5e.js';
+
+const DAMAGE_OPTIONS = [['', '—'], ...Object.entries(DAMAGE_TYPES)];
 import { escapeHtml, safeImageUrl } from './utils.js';
 import { heroPortraitForClass } from './assets.js';
 import { uploadImage } from './upload.js';
@@ -13,21 +16,34 @@ import { uploadImage } from './upload.js';
 const LISTS = {
   attacks: {
     title: 'Ataques', add: '+ Ataque',
-    blank: () => ({ name: 'Novo ataque', dice: '1d6', bonus: 0, description: '' }),
+    blank: () => ({ name: 'Novo ataque', dice: '1d6', bonus: 0, toHit: null, damageType: 'cortante', description: '' }),
     cols: [
       { key: 'name', label: 'Nome', type: 'text', max: LIMITS.shortText, cls: 'w-name' },
-      { key: 'dice', label: 'Dados', type: 'text', max: 12, cls: 'w-dice', placeholder: '1d8' },
-      { key: 'bonus', label: 'Bônus', type: 'number', cls: 'w-num' },
+      { key: 'dice', label: 'Dano', type: 'text', max: 12, cls: 'w-dice', placeholder: '1d8' },
+      { key: 'bonus', label: '+ no dano', type: 'number', cls: 'w-num' },
+      { key: 'toHit', label: 'Acerto', type: 'number', cls: 'w-num',
+        placeholder: (c, row) => `+${weaponAttackBonus(c, { ...row, toHit: null })}`,
+        title: 'Bônus na jogada de ataque (d20 + isto contra a CA). Vazio: proficiência + Força ou Destreza.' },
+      { key: 'damageType', label: 'Tipo', type: 'select', options: DAMAGE_OPTIONS, cls: 'w-type' },
       { key: 'description', label: 'Descrição', type: 'text', max: LIMITS.longText, cls: 'w-desc' }
     ]
   },
   spells: {
     title: 'Magias', add: '+ Magia',
-    blank: () => ({ name: 'Nova magia', dice: '1d8', manaCost: 1, description: '' }),
+    blank: () => ({ name: 'Nova magia', dice: '1d8', manaCost: 1, resolve: 'attack', save: 'des', onSave: 'half', damageType: '', description: '' }),
     cols: [
       { key: 'name', label: 'Nome', type: 'text', max: LIMITS.shortText, cls: 'w-name' },
       { key: 'dice', label: 'Dados', type: 'text', max: 12, cls: 'w-dice', placeholder: '2d6' },
       { key: 'manaCost', label: 'Mana', type: 'number', cls: 'w-num' },
+      { key: 'resolve', label: 'Como acerta', type: 'select', cls: 'w-resolve', rerender: true,
+        options: Object.entries(RESOLVE_LABEL),
+        hint: (c, row) => row.resolve === 'attack' ? `d20 +${spellAttackBonus(c)} contra a CA`
+          : row.resolve === 'save' ? `o alvo rola contra CD ${spellSaveDC(c)}` : 'o dano entra direto' },
+      { key: 'save', label: 'Resistência', type: 'select', cls: 'w-save', when: (row) => row.resolve === 'save',
+        options: Object.entries(SAVE_ABILITIES).map(([k, v]) => [k, k === 'des' ? `${v} (esquivar)` : v]) },
+      { key: 'onSave', label: 'Se resistir', type: 'select', cls: 'w-type', when: (row) => row.resolve === 'save',
+        options: [['half', 'Leva metade'], ['none', 'Não leva nada']] },
+      { key: 'damageType', label: 'Tipo', type: 'select', options: DAMAGE_OPTIONS, cls: 'w-type' },
       { key: 'description', label: 'Descrição', type: 'text', max: LIMITS.longText, cls: 'w-desc' }
     ]
   },
@@ -52,12 +68,19 @@ function listHtml(c, key) {
   const def = LISTS[key];
   const rows = c[key].map((row, i) => `
     <div class="ce-row ce-row-${key}" role="group" aria-label="${def.title} ${i + 1}">
-      ${def.cols.map(col => `
-        <label class="ce-cell ${col.cls}">
+      ${def.cols.filter(col => !col.when || col.when(row)).map(col => {
+        const data = `data-list="${key}" data-index="${i}" data-key="${col.key}"${col.rerender ? ' data-rerender' : ''}`;
+        const placeholder = typeof col.placeholder === 'function' ? col.placeholder(c, row) : col.placeholder;
+        const field = col.type === 'select'
+          ? `<select class="input" ${data}>${col.options.map(([v, label]) => `<option value="${val(v)}" ${String(row[col.key] ?? '') === v ? 'selected' : ''}>${val(label)}</option>`).join('')}</select>`
+          : `<input class="input" type="${col.type}" ${data} value="${val(row[col.key])}" ${col.max ? `maxlength="${col.max}"` : ''} ${placeholder ? `placeholder="${val(placeholder)}"` : ''}>`;
+        return `
+        <label class="ce-cell ${col.cls}"${col.title ? ` title="${val(col.title)}"` : ''}>
           <span>${col.label}</span>
-          <input class="input" type="${col.type}" data-list="${key}" data-index="${i}" data-key="${col.key}"
-            value="${val(row[col.key])}" ${col.max ? `maxlength="${col.max}"` : ''} ${col.placeholder ? `placeholder="${col.placeholder}"` : ''}>
-        </label>`).join('')}
+          ${field}
+          ${col.hint ? `<small class="ce-hint-inline">${val(col.hint(c, row))}</small>` : ''}
+        </label>`;
+      }).join('')}
       <button type="button" class="btn btn-xs btn-danger ce-del" data-remove="${key}" data-index="${i}" aria-label="Remover">×</button>
     </div>`).join('');
   return `
@@ -173,8 +196,16 @@ export function mountCharacterEditor(container, character, { onChange = () => {}
     // Ao sair do campo, ajusta aos limites (ex.: FOR 99 vira 30) e mostra o valor final
     if (e.target.matches('input[type=number], select')) {
       state = normalizeCharacter(state);
+      if (e.target.hasAttribute('data-rerender')) {
+        // "Como acerta" mostra ou esconde os campos do teste de resistência
+        const { list, index, key } = e.target.dataset;
+        render();
+        container.querySelector(`[data-list="${list}"][data-index="${index}"][data-key="${key}"]`)?.focus();
+        changed();
+        return;
+      }
       const v = readBack(e.target.dataset);
-      if (v !== undefined) e.target.value = v;
+      if (v !== undefined && v !== null) e.target.value = v;
       changed();
     }
   });

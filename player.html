@@ -506,8 +506,6 @@
 </head>
 
 <body class="page battle-mode">
-  <div class="turn-indicator" id="turnIndicator"></div>
-  <div class="battle-indicator" id="battleIndicator"><img class="ui-icon" src="/img/ui/markers/batalha.png" alt="">MODO BATALHA - Sua Vez!</div>
 
   <header
     style="background: var(--color-bg-secondary); padding: 1rem 0; border-bottom: 1px solid rgba(201, 168, 76, 0.2);">
@@ -529,10 +527,6 @@
       <section class="mesa-region mesa-top" aria-label="Grupo">
         <h2 class="mesa-tag">Grupo</h2>
         <div id="allPlayerCards" class="mesa-strip"></div>
-          <div id="endTurnWrapper" style="display:none;margin-bottom:8px;text-align:center;">
-            <button id="endTurnBtn" class="btn btn-warning btn-lg"><img class="ui-icon ui-icon-sm" src="/img/ui/markers/turno.png" alt="">Fim da Jogada — Passar a Vez
-            </button>
-          </div>
       </section>
 
       <!-- ESQUERDA: a ficha -->
@@ -591,6 +585,7 @@
 
       <!-- CENTRO: o tabuleiro -->
       <section class="mesa-region mesa-board" aria-label="Tabuleiro">
+          <section id="combatPanel" class="combat-panel" aria-label="Combate" hidden></section>
           <article id="sceneCard" class="scene-banner" aria-live="polite" hidden></article>
           <div class="map-viewer" id="mapViewer">
             <div id="mapWrapper" class="map-wrapper">
@@ -647,6 +642,11 @@
     import { mountCharacterEditor } from './js/character-editor.js';
     import { CharacterStore } from './js/characters-store.js';
     import { DiceTray } from './js/dice-tray.js';
+    import { DiceLog } from './js/dice-log.js';
+    import { actionOptions, suggestActions, completeText, describeOption, rollerLabel } from './js/action-suggest.js';
+    import { attachSuggest } from './js/suggest-ui.js';
+    import { CombatSystem } from './js/combat.js';
+    import { woundState } from './js/targets.js';
     import { parseRollCommand } from './js/dice-core.js';
     import { mountSceneView } from './js/scene-view.js';
     import { MusicRoom } from './js/music-room.js';
@@ -685,31 +685,28 @@
 
         console.log("[Player] Carregando Ficha e Batalha...");
         await SheetSystem.loadOrCreateSheet(roomCode);
-        await BattleSystem.initialize();
+        BattleSystem.initialize();
+        CombatSystem.attach(roomCode, { isMaster: false, panel: document.getElementById('combatPanel') });
 
         SheetSystem.subscribeToSheet(roomCode, renderSheet);
         ChatSystem.subscribeToChat(roomCode, renderChat);
         mountDiceTray();
+        if (SheetSystem.currentSheet) DiceTray.setWho(rollerLabel(SheetSystem.currentSheet, AuthSystem.currentNick));
         mountSceneView(document.getElementById('sceneCard'), roomCode);
         MusicRoom.attach(roomCode, { isMaster: RoomSystem.isMaster });
 
-        // Carrega initMods em tempo real
+        // Cards do grupo em tempo real
         const allPlayerCardsSub = (snap) => {
           const container = document.getElementById('allPlayerCards');
           if (!container) return;
           container.innerHTML = '';
-
-          // Lê initMods uma vez
-          onRtdbValue(dbRef(rtdb, `rooms/${roomCode}/playerInitMods`), (initSnap) => {
-            const initMods = initSnap.val() || {};
-
+          {
             snap.forEach(docSnap => {
               const s = docSnap.data();
               const playerId = docSnap.id;
               const hpPct = Math.max(0, Math.min(100, ((s.hp || 0) / (s.hpMax || 20)) * 100));
               const isMe = playerId === AuthSystem.currentUser?.uid;
               const avatarUrl = s.avatarUrl || '';
-              const initMod = initMods[playerId]?.mod ?? 0;
 
               const av = avatarUrl
                 ? `<img src="${safeImageUrl(avatarUrl)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" alt="">`
@@ -738,14 +735,8 @@
                 </div>
                 <div style="margin-bottom:6px;">${hpBarHtml(hpPct, { small: true })}</div>
                 ${conditionsOf(s).length ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px;font-size:0.7rem;">${conditionBadgesHtml(s)}</div>` : ''}
-                <div style="display:flex;align-items:center;gap:4px;margin-top:4px;">
-                  <label style="font-size:0.7rem;color:#8f7a3f;">Init:</label>
-                  <input type="number" value="${initMod}" step="1" min="-5" max="10"
-                    style="width:36px;background:#141226;border:1px solid #8f7a3f;color:#e8d8b0;
-                    border-radius:2px;padding:2px;text-align:center;font-size:0.65rem;"
-                    data-initmod-player="${playerId}"
-                    ${isMe ? '' : 'style="opacity:0.6;"'}
-                    onchange="window.updateInitMod('${playerId}', this.value)">
+                <div style="font-size:0.7rem;color:#8f7a3f;margin-top:4px;" title="Iniciativa = 1d20 + modificador de Destreza">
+                  Iniciativa ${formatMod(modifier(s.attributes?.des))}
                 </div>
               `;
 
@@ -783,7 +774,7 @@
                 }
               }
             });
-          }, { onlyOnce: true });
+          }
         };
 
         const sheetsRef = collection(db, 'sheets', roomCode, 'players');
@@ -793,11 +784,6 @@
         // (sem números de vida: "ferido", "quase caindo"...). Peças invisíveis
         // já não chegam ao jogador (ver map.js).
         const SCENE_KIND = { enemy: 'Inimigo', npc: 'Neutro', friendly: 'Aliado' };
-        const woundState = (hp, max) => {
-          if (!max) return '';
-          const p = hp / max;
-          return p <= 0 ? 'caído' : p >= 1 ? 'ileso' : p > 0.5 ? 'ferido' : p > 0.25 ? 'muito ferido' : 'quase caindo';
-        };
         const renderScene = () => {
           const box = document.getElementById('sceneList');
           if (!box) return;
@@ -822,12 +808,6 @@
         };
         document.addEventListener('mesa:tokens', renderScene);
         renderScene();
-
-        // Função global para salvar initMod do player
-        window.updateInitMod = async function(playerId, value) {
-          const mod = parseInt(value) || 0;
-          await set(dbRef(rtdb, `rooms/${roomCode}/playerInitMods/${playerId}`), { mod });
-        };
 
         // Habilita o chat após entrar na sala
         const chatInput = document.getElementById('chatInput');
@@ -929,6 +909,9 @@
     function renderSheet(sheet) {
       if (!sheet) return;
       playSheetSounds(sheet);
+      // Quem rola: a bandeja e o registro mostram o personagem
+      DiceLog.character = sheet.name || '';
+      DiceTray.setWho(rollerLabel(sheet, AuthSystem.currentNick));
 
       // Verificação se elementos existem antes de manipular
       const safe = (id) => document.getElementById(id);
@@ -991,9 +974,12 @@
 
       // Ações: um toque rola o dado com o bônus e anuncia no chat
       const abilitiesTab = document.getElementById('abilitiesTab');
+      // "+5 acerto" ou "CD 13 DES (½)": o que acontece antes do dano
+      const hitOf = Object.fromEntries(actionOptions(c, { kinds: ['attack', 'spell'] }).map(o => [o.id, o.hit]));
       const actionHtml = (a, kind) => {
         const notation = rollNotation(a.dice, a.bonus);
         const cost = kind === 'spell' && a.manaCost ? ` · ${a.manaCost} mana` : '';
+        const hit = hitOf[a.id] ? `<small class="ability-hit">${escapeHtml(hitOf[a.id])}</small>` : '';
         const noMana = kind === 'spell' && a.manaCost > c.resources.mana;
         return `
           <button type="button" class="ability-item ${noMana ? 'is-off' : ''}" data-ability-id="${escapeHtml(a.id)}" title="${noMana ? 'Mana insuficiente' : 'Usar'}">
@@ -1001,7 +987,7 @@
               <span class="ability-name">${escapeHtml(a.name)}</span>
               <span class="ability-cost">${escapeHtml(a.description || (kind === 'spell' ? 'Magia' : 'Ataque'))}</span>
             </span>
-            <span class="ability-dice">${notation || '—'}${cost}</span>
+            <span class="ability-dice">${hit}${notation || '—'}${cost}</span>
           </button>`;
       };
       const attacks = (sheet.attacks || []).map(a => actionHtml(a, 'attack')).join('');
@@ -1113,61 +1099,6 @@
       });
     }
 
-    function updateBattleDisplay(state) {
-      const indicator = document.getElementById('battleIndicator');
-      const turnIndicator = document.getElementById('turnIndicator');
-
-      if (state?.active && state.initiative) {
-        indicator.classList.add('active');
-        turnIndicator.classList.add('active');
-
-        const currentTurn = state.initiative?.find(i => (i.id || i) === state.turn);
-        const currentName = typeof currentTurn === 'object' ? currentTurn?.name : currentTurn;
-        const isYourTurn = state.turn === AuthSystem.currentUser?.uid;
-
-        // Mostra/esconde o botão de fim de turno
-        const endTurnWrapper = document.getElementById('endTurnWrapper');
-        if (endTurnWrapper) endTurnWrapper.style.display = isYourTurn ? 'block' : 'none';
-
-        // Mostra ordem de iniciativa com numeros de posicao
-        let html = `<div class="turn-info"><span class="round-badge">Rodada ${state.round || 1}</span>`;
-        if (isYourTurn) {
-          html += ` <span style="color:#6abf78;font-weight:bold;">SUA VEZ!</span>`;
-        } else {
-          html += ` <span style="color:#f4d78a;">Vez de: ${currentName || '---'}</span>`;
-        }
-        html += `</div><div style="margin-top:6px;font-size:0.8rem;">`;
-
-        state.initiative.forEach((p, idx) => {
-          const pos = idx + 1;
-          const isCurrent = (p.id || p) === state.turn;
-          const total = p.initiative ?? '?';
-
-          html += `
-            <div style="display:flex;align-items:center;gap:5px;padding:2px 6px;
-              ${isCurrent ? 'background:rgba(201,168,76,0.25);border-radius:2px;' : ''}">
-              <span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;
-                border-radius:50%;font-size:0.65rem;font-weight:bold;
-                ${pos === 1 ? 'background:#c9a84c;color:#25243f;' : 'background:#3a3760;color:#8a7f9a;'}">
-                ${pos}
-              </span>
-              <span style="color:#e8d8b0;">${p.name}</span>
-              ${p.dexMod !== undefined && p.dexMod !== null ? `<span style="color:#8f7a3f;font-size:0.65rem;">(DEX ${p.dexMod >= 0 ? '+' : ''}${p.dexMod})</span>` : ''}
-              <span style="margin-left:auto;font-family:var(--font-ui);font-size:0.7rem;color:#f4d78a;">${total}</span>
-            </div>`;
-        });
-        html += '</div>';
-
-        turnIndicator.innerHTML = html;
-
-      } else {
-        indicator?.classList.remove('active');
-        turnIndicator?.classList.remove('active');
-        const endTurnWrapper = document.getElementById('endTurnWrapper');
-        if (endTurnWrapper) endTurnWrapper.style.display = 'none';
-      }
-    }
-
     // ── Draw Sync: listen for master drawings on RTDB ──
     (function setupDrawSync() {
       const drawingCanvas = document.createElement('canvas');
@@ -1213,9 +1144,6 @@
         if (document.getElementById('tokensLayer')) {
           updateMapDisplay();
         }
-        if (document.getElementById('battleIndicator')) {
-          updateBattleDisplay(BattleSystem.battleState);
-        }
       } catch (e) { }
     }, 1000);
 
@@ -1236,15 +1164,32 @@
 
     // Bandeja de dados (botões, vantagem, registro). Um d20 rolado durante a
     // fase de iniciativa vale como a iniciativa do jogador.
+    // Sugestões da ficha: "bola" -> Bola de Fogo (8d6 · 3 de mana)
+    const KIND_ICON = { attack: '⚔️', spell: '✨', attr: '🎲' };
+    const renderOption = (o) => `<span class="suggest-icon" aria-hidden="true">${KIND_ICON[o.kind] || ''}</span><b>${escapeHtml(o.name)}</b><small>${escapeHtml(describeOption(o))}</small>`;
+
     const mountDiceTray = () => DiceTray.mount(document.getElementById('diceTray'), {
       isMaster: false,
-      onRoll: (result) => {
-        const singleD20 = result.groups?.length === 1 && result.groups[0].sides === 20 && result.groups[0].count === 1;
-        if (singleD20 && window._initiativePhaseActive && !window._playerInitiativeSubmitted && AuthSystem.currentUser?.uid) {
-          window._playerInitiativeSubmitted = true;
-          BattleSystem.submitInitiativeRoll(result.groups[0].rolls);
-        }
-      }
+      // No "Para quê?": escolher já faz a ação (gasta mana, toca o som, avisa o mestre)
+      suggest: {
+        find: (text) => suggestActions(text, actionOptions(SheetSystem.currentSheet)),
+        render: renderOption,
+        onPick: (o) => o.kind === 'attr' ? window.PlayerActions.rollAttribute(o.id) : window.PlayerActions.useAbility(o.id)
+      },
+      // Um d20 rolado na bandeja na sua vez de rolar iniciativa também vale
+      onRoll: (result) => CombatSystem.acceptTrayRoll(result)
+    });
+
+    // No chat, a sugestão completa o nome ("lanço bola" -> "lanço Bola de Fogo ")
+    // e o jogador ainda pode escrever o alvo antes de enviar.
+    const chatInputEl = document.getElementById('chatInput');
+    attachSuggest(chatInputEl, {
+      above: true,
+      find: (text) => text.trim().startsWith('/')
+        ? { matches: [] }
+        : suggestActions(text, actionOptions(SheetSystem.currentSheet, { kinds: ['attack', 'spell'] })),
+      render: renderOption,
+      onPick: (o, fragment) => { chatInputEl.value = completeText(chatInputEl.value, fragment, o.name); chatInputEl.focus(); }
     });
 
     document.getElementById('chatForm').addEventListener('submit', async (e) => {
@@ -1258,14 +1203,19 @@
           await DiceTray.roll(command.expr, { context: command.context, mode: command.mode });
           return;
         }
+        // Sempre a ficha atual (ataque ou magia criada agora também vale)
+        const mySheet = SheetSystem.currentSheet;
+        if (mySheet && AuthSystem.currentUser) {
+          BattleSystem.playerAbilities[AuthSystem.currentUser.uid] = [...(mySheet.attacks || []), ...(mySheet.spells || [])];
+        }
         const parsedAction = BattleSystem.parsePlayerAction(text, AuthSystem.currentUser?.uid);
 
         if (parsedAction.detected) {
-          const battleResult = await BattleSystem.processBattleAction({ ...parsedAction, mode: DiceTray.mode });
-          if (battleResult) {
-            DiceTray.consumeMode(battleResult.rollResult);
-            await ChatSystem.sendMessage(battleResult.text, battleResult.type);
-          }
+          // Ataque ou magia: acha o alvo no texto ("no esqueleto") ou pergunta
+          document.getElementById('chatInput').value = '';
+          const used = await BattleSystem.useAbility({ ability: parsedAction.ability, mode: DiceTray.mode, text });
+          if (used?.rollResult) { DiceTray.consumeMode(used.hitRoll || used.rollResult); DiceTray.show(used.rollResult); }
+          return;
         } else {
           await ChatSystem.sendMessage(text);
         }
@@ -1281,31 +1231,15 @@
       window.location.href = 'index.html';
     });
 
-    document.getElementById('endTurnBtn')?.addEventListener('click', async () => {
-      const btn = document.getElementById('endTurnBtn');
-      btn.disabled = true;
-      btn.textContent = 'Passando a vez...';
-      await BattleSystem.endTurn();
-      setTimeout(() => {
-        btn.disabled = false;
-        btn.textContent = 'Fim da Jogada — Passar a Vez';
-      }, 4000);
-    });
 
     const PlayerActions = {
       async useAbility(abilityId) {
         const sheet = SheetSystem.currentSheet;
         const ability = [...(sheet?.attacks || []), ...(sheet?.spells || [])].find(a => a.id === abilityId);
         if (!ability) return;
-        // Mesmo caminho de quem digita o nome da habilidade no chat: gasta mana,
-        // toca o som do elemento e deixa o mestre confirmar o dano.
-        const dice = rollNotation(ability.dice, ability.bonus);
-        const result = await BattleSystem.processBattleAction({
-          detected: true, ability, target: null, dice, playerId: AuthSystem.currentUser.uid, mode: DiceTray.mode
-        });
-        if (!result) return;
-        await ChatSystem.sendMessage(result.text, result.type);
-        if (dice) { DiceTray.consumeMode(result.rollResult); DiceTray.show(result.rollResult); }
+        // Mesmo caminho do chat: pergunta o alvo, gasta mana, toca o som e o mestre aplica o dano
+        const used = await BattleSystem.useAbility({ ability, mode: DiceTray.mode });
+        if (used?.rollResult) { DiceTray.consumeMode(used.hitRoll || used.rollResult); DiceTray.show(used.rollResult); }
       },
 
       async rollAttribute(key) {
@@ -1408,6 +1342,7 @@
       MapSystem.unsubscribe();
       SheetSystem.unsubscribe();
       BattleSystem.cleanup();
+      CombatSystem.detach();
       RoomSystem.cleanup();
     });
   </script>

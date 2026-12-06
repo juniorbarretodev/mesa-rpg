@@ -34,9 +34,13 @@ test('busca nas regras', () => {
 test('modelo do bestiário guarda só o reaproveitável e com limites', () => {
   const m = modelFromNpc({
     id: 'npc_1', name: 'Orc chefe', alignment: 'hostile', hp: 3, hpMax: '45', initMod: 99,
-    ac: '13', imageUrl: 'javascript:alert(1)', notes: 'x'.repeat(900), status: 'Caído'
+    ac: '13', imageUrl: 'javascript:alert(1)', notes: 'x'.repeat(900), status: 'Caído',
+    resist: ['fogo', 'inventado'], saveMod: '3'
   });
-  assert.deepEqual(Object.keys(m).sort(), ['ac', 'alignment', 'hpMax', 'imageUrl', 'initMod', 'name', 'notes']);
+  assert.deepEqual(Object.keys(m).sort(),
+    ['ac', 'alignment', 'hpMax', 'imageUrl', 'immune', 'initMod', 'name', 'notes', 'resist', 'saveMod', 'vuln']);
+  assert.deepEqual(m.resist, ['fogo'], 'só tipos de dano conhecidos');
+  assert.equal(m.saveMod, 3);
   assert.equal(m.hpMax, 45);
   assert.equal(m.initMod, 20);
   assert.equal(m.ac, 13);

@@ -16,6 +16,16 @@ export const CLASSES = [
   'Bardo', 'Feiticeiro', 'Paladino', 'Bruxo'
 ];
 
+// Tipos de dano do SRD 5.2.1, em português (chave sem acento -> nome)
+export const DAMAGE_TYPES = {
+  acido: 'Ácido', concussao: 'Concussão', cortante: 'Cortante', eletrico: 'Elétrico',
+  energia: 'Energia', fogo: 'Fogo', frio: 'Frio', necrotico: 'Necrótico',
+  perfurante: 'Perfurante', psiquico: 'Psíquico', radiante: 'Radiante',
+  trovejante: 'Trovejante', veneno: 'Veneno'
+};
+const SPELL_RESOLVE = ['auto', 'attack', 'save'];
+const SAVE_KEYS = ['for', 'des', 'con', 'int', 'sab', 'car'];
+
 // Limites que valem em qualquer lugar: na página, no arquivo importado e na mesa.
 // Evitam fichas absurdas (FOR 999) e textos enormes.
 export const LIMITS = {
@@ -110,6 +120,9 @@ export function normalizeCharacter(raw = {}) {
       name: text(a?.name, LIMITS.shortText) || 'Ataque',
       dice: dice(a?.dice) || '1d4',
       bonus: clamp(a?.bonus, LIMITS.bonus, 0),
+      // Bônus para acertar; vazio = automático (proficiência + FOR ou DES)
+      toHit: a?.toHit === '' || a?.toHit == null ? null : clamp(a.toHit, LIMITS.bonus, null),
+      damageType: DAMAGE_TYPES[a?.damageType] ? a.damageType : '',
       description: text(a?.description, LIMITS.longText)
     })),
     spells: list(src.spells).map(s => ({
@@ -117,6 +130,11 @@ export function normalizeCharacter(raw = {}) {
       name: text(s?.name, LIMITS.shortText) || 'Magia',
       dice: dice(s?.dice),
       manaCost: clamp(s?.manaCost, LIMITS.mana, 0),
+      // Como chega no alvo: acerta sempre, jogada de ataque ou teste de resistência
+      resolve: SPELL_RESOLVE.includes(s?.resolve) ? s.resolve : 'auto',
+      save: SAVE_KEYS.includes(s?.save) ? s.save : 'des',
+      onSave: s?.onSave === 'none' ? 'none' : 'half',
+      damageType: DAMAGE_TYPES[s?.damageType] ? s.damageType : '',
       description: text(s?.description, LIMITS.longText)
     })),
     items: list(src.items).map(i => ({
