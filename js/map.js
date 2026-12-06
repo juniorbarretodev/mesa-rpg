@@ -7,9 +7,8 @@ import { tokenConditionsHtml } from './conditions-ui.js';
 import { SoundManager } from './sounds.js';
 import { Vitals } from './vitals.js';
 import { escapeHtml } from './utils.js';
+import { uploadImage } from './upload.js';
 
-export const IMGBB_API_KEY = '00e4e8b63e8248b4e584774dad7cff00';
-const IMGBB_URL = 'https://api.imgbb.com/1/upload';
 
 export const TokenTypes = {
   PLAYER: 'player',
@@ -164,26 +163,12 @@ export const MapSystem = {
     if (!code || !RoomSystem.isMaster) return;
 
     try {
-      const formData = new FormData();
-      formData.append('key', import.meta.env?.VITE_IMGBB_API_KEY || IMGBB_API_KEY);
-      formData.append('image', file);
-
-      const response = await fetch(IMGBB_URL, {
-        method: 'POST',
-        body: formData
-      });
-
-      const data = await response.json();
-
-      if (data.success) {
-        await this.setMapImageUrl(data.data.url);
-        return data.data.url;
-      } else {
-        throw new Error(data.error?.message || 'Erro no upload');
-      }
+      const url = await uploadImage(file);
+      await this.setMapImageUrl(url);
+      return url;
     } catch (error) {
       console.error('Erro ao fazer upload do mapa:', error);
-      alert('Erro ao fazer upload da imagem. Tente novamente.');
+      alert(error.message || 'Erro ao fazer upload da imagem. Tente novamente.');
       return null;
     }
   },

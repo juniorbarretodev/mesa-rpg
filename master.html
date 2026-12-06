@@ -650,7 +650,6 @@
         }
         });
 
-        console.log("[Master] Inicializando Chat e Batalha...");
         ChatSystem.subscribeToChat(roomCode, renderChat);
         DiceTray.mount(document.getElementById('diceTray'), { isMaster: true });
 
@@ -681,7 +680,6 @@
         chatInput.placeholder = "Digite sua mensagem...";
         document.getElementById('chatSendBtn').disabled = false;
 
-        console.log("[Master] Sistemas prontos!");
 
       } catch (error) {
         console.error("[Master] Erro crítico na inicialização:", error);

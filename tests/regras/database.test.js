@@ -89,6 +89,21 @@ test('teste de resistência: só o mestre pede, só o alvo responde, uma vez', a
   await assertSucceeds(set(ref(as('mestre'), path('saveRequests/s1')), null));
 });
 
+test('chat: tipos conhecidos; aviso de "sistema" só o mestre manda', async () => {
+  const msg = (extra) => ({ senderId: 'lia', senderNick: 'Lia', text: 'oi', timestamp: Date.now(), ...extra });
+  for (const type of ['normal', 'roll', 'action', 'battle', 'initiative']) {
+    await assertSucceeds(push(ref(as('lia'), path('chat')), msg({ type })));
+  }
+  await assertSucceeds(push(ref(as('lia'), path('chat')), msg({ type: 'battle', sound: 'combate/corte' })));
+  await assertFails(push(ref(as('lia'), path('chat')), msg({ type: 'system' })));          // fingir ser o mestre
+  await assertFails(push(ref(as('lia'), path('chat')), msg({ type: 'qualquer' })));
+  await assertFails(push(ref(as('lia'), path('chat')), msg({ sound: '../../x.mp3' })));
+  await assertFails(push(ref(as('lia'), path('chat')), msg({ senderNick: 'x'.repeat(61) })));
+  await assertFails(push(ref(as('lia'), path('chat')), msg({ timestamp: 'ontem' })));
+  await assertFails(push(ref(as('lia'), path('chat')), msg({ extra: 'campo a mais' })));
+  await assertSucceeds(push(ref(as('mestre'), path('chat')), { senderId: 'mestre', senderNick: 'Mestre', text: '⚔️ Combate!', type: 'system', timestamp: Date.now(), sound: 'status/escudo' }));
+});
+
 test('ninguém fala nem rola em nome de outro, nem marca presença alheia', async () => {
   await assertFails(push(ref(as('lia'), path('chat')), { senderId: 'mestre', text: 'eu sou o mestre', timestamp: 1 }));
   await assertFails(push(ref(as('lia'), path('dice')), { rolledById: 'kael', timestamp: 1 }));

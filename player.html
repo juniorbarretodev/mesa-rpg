@@ -637,6 +637,7 @@
     import { SoundManager } from './js/sounds.js';
     import { mountAudioPanel } from './js/audio-panel.js';
     import { MapSystem } from './js/map.js';
+    import { uploadImage, AVATAR_SIDE } from './js/upload.js';
     import { BattleSystem } from './js/battle.js';
     import { ATTRIBUTES, modifier, formatMod, rollNotation, normalizeCharacter, fromRoomSheet, describeChanges } from './js/character.js';
     import { mountCharacterEditor } from './js/character-editor.js';
@@ -659,7 +660,6 @@
 
     async function init() {
       try {
-        console.log("[Player] Iniciando sistemas...");
         // Aguarda a inicialização do Firebase antes de verificar o login
         await AuthSystem.waitForInitialization();
 
@@ -672,18 +672,12 @@
 
         await RoomSystem.joinRoom(roomCode);
 
-        console.group(`[Player Page] Inicializando Mesa: ${roomCode}`);
-        console.log('User UID:', AuthSystem.currentUser?.uid);
-        console.log('Is Master?', RoomSystem.isMaster);
-        console.groupEnd();
 
         // Inicializa o Mapa primeiro
-        console.log("[Player] Inicializando Mapa...");
         await MapSystem.initialize('mapViewer');
         fitMapToWidth(document.getElementById('mapViewer'));
         MapSystem.subscribeToMap();
 
-        console.log("[Player] Carregando Ficha e Batalha...");
         await SheetSystem.loadOrCreateSheet(roomCode);
         BattleSystem.initialize();
         CombatSystem.attach(roomCode, { isMaster: false, panel: document.getElementById('combatPanel') });
@@ -758,16 +752,11 @@
                     if (!file) return;
 
                     try {
-                      const formData = new FormData();
-                      formData.append('key', '00e4e8b63e8248b4e584774dad7cff00');
-                      formData.append('image', file);
-                      const resp = await fetch('https://api.imgbb.com/1/upload', { method: 'POST', body: formData });
-                      const data = await resp.json();
-                      if (data.success) {
-                        await SheetSystem.updateSheet({ avatarUrl: data.data.url });
-                      }
+                      const url = await uploadImage(file, { maxSide: AVATAR_SIDE });
+                      await SheetSystem.updateSheet({ avatarUrl: url });
                     } catch (err) {
                       console.error('Erro ao fazer upload de avatar:', err);
+                      alert(err.message || 'Não foi possível enviar a imagem.');
                     }
                     fileInput.value = '';
                   });
@@ -814,7 +803,6 @@
         chatInput.disabled = false;
         chatInput.placeholder = "Digite sua mensagem ou use uma habilidade...";
         document.getElementById('chatSendBtn').disabled = false;
-        console.log("[Player] Sistemas prontos!");
 
       } catch (error) {
         console.error("[Player] Erro crítico na inicialização:", error);
@@ -1003,11 +991,11 @@
       const grimoireData = GRIMORIO[charClass] || GRIMORIO["Guerreiro"];
       grimoireTab.innerHTML = `
         <div class="grimoire-cards">
-          ${(grimoireData.abilities || []).map(ability => `
+          ${(grimoireData.abilities || []).map((ability, idx) => `
             <div class="grimoire-card" style="border-left-color: ${grimoireData.color};">
               <div class="grimoire-card-header">
-                <span class="grimoire-card-title">${ability.name}</span>
-                <span class="grimoire-card-type">${ability.type}</span>
+                <span class="grimoire-card-title">${escapeHtml(ability.name)}</span>
+                <span class="grimoire-card-type">${escapeHtml(ability.type)}</span>
               </div>
               <div class="grimoire-tags">
                 ${(ability.tags || []).map(tag => {
@@ -1017,11 +1005,11 @@
                     tag.toLowerCase().includes('suporte') ? 'suporte' :
                     tag.toLowerCase().includes('truque') ? 'truque' :
                     tag.toLowerCase().includes('passiva') ? 'passiva' : '';
-                  return `<span class="grimoire-tag ${tagClass}">${tag}</span>`;
+                  return `<span class="grimoire-tag ${tagClass}">${escapeHtml(tag)}</span>`;
                 }).join('')}
               </div>
-              <div class="grimoire-desc">${ability.desc}</div>
-              <button class="btn btn-primary btn-sm grimoire-use-btn" onclick="PlayerActions.useGrimoireAbility('${ability.name}', '${charClass}')">Usar no Chat</button>
+              <div class="grimoire-desc">${escapeHtml(ability.desc)}</div>
+              <button type="button" class="btn btn-primary btn-sm grimoire-use-btn" data-grimoire="${idx}">Usar no Chat</button>
             </div>
           `).join('')}
         </div>
@@ -1034,9 +1022,16 @@
             <span class="ability-name">${escapeHtml(i.name)} <small>×${Number(i.quantity) || 0}</small></span>
             <span class="ability-cost">${escapeHtml(i.effect || '')}</span>
           </span>
-          <button class="btn btn-success btn-sm" onclick="PlayerActions.useItem('${escapeHtml(i.id)}')">Usar</button>
+          <button type="button" class="btn btn-success btn-sm" data-item="${escapeHtml(i.id)}">Usar</button>
         </div>
       `).join('') || '<p class="text-muted">Nenhum item</p>';
+
+      // Botões ligados por data-*, sem montar JavaScript dentro do HTML
+      grimoireTab.querySelectorAll('[data-grimoire]').forEach(btn => btn.addEventListener('click', () => {
+        const ability = grimoireData.abilities?.[Number(btn.dataset.grimoire)];
+        if (ability) PlayerActions.useGrimoireAbility(ability.name, charClass);
+      }));
+      itemsTab.querySelectorAll('[data-item]').forEach(btn => btn.addEventListener('click', () => PlayerActions.useItem(btn.dataset.item)));
 
     }
 
@@ -1324,7 +1319,7 @@
         const before = sheet.hp || 0;
         const after = await SheetSystem.consumeItem(itemId, heal);
         if (heal > 0) {
-          await ChatSystem.sendMessage(`💚 **${sheet.name || AuthSystem.currentNick}** recuperou ${after - before} de vida (${after}/${sheet.hpMax}).`, 'system');
+          await ChatSystem.sendMessage(`💚 **${sheet.name || AuthSystem.currentNick}** recuperou ${after - before} de vida (${after}/${sheet.hpMax}).`, 'battle');
         }
       },
 

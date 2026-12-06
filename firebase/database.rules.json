@@ -12,7 +12,10 @@
           ],
           "$messageId": {
             ".write": "auth != null && !data.exists() && (root.child('rooms').child($roomId).child('presence').child(auth.uid).exists() || root.child('rooms').child($roomId).child('masterId').val() == auth.uid)",
-            ".validate": "newData.hasChildren(['senderId', 'text', 'timestamp']) && newData.child('senderId').val() == auth.uid && newData.child('text').isString() && newData.child('text').val().length <= 2000"
+            ".validate": "newData.hasChildren(['senderId', 'text', 'timestamp']) && newData.child('senderId').val() == auth.uid && newData.child('text').isString() && newData.child('text').val().length <= 2000 && newData.child('timestamp').isNumber() && (!newData.child('senderNick').exists() || (newData.child('senderNick').isString() && newData.child('senderNick').val().length <= 60)) && (!newData.child('type').exists() || (newData.child('type').isString() && newData.child('type').val().matches(/^(normal|roll|action|battle|initiative|system)$/))) && (newData.child('type').val() != 'system' || root.child('rooms').child($roomId).child('masterId').val() == auth.uid) && (!newData.child('sound').exists() || (newData.child('sound').isString() && newData.child('sound').val().matches(/^[a-z0-9_-]{1,20}(\\/[a-z0-9_-]{1,20})?$/)))",
+            "$other": {
+              ".validate": "$other.matches(/^(senderId|senderNick|text|type|timestamp|sound)$/)"
+            }
           }
         },
         "dice": {

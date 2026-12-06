@@ -24,7 +24,9 @@ service cloud.firestore {
     }
     
     match /users/{userId} {
-      allow read: if isAuthenticated();
+      // Perfil (apelido, classe favorita, foto): quem está logado abre um
+      // perfil pelo id, mas não lista todos os usuários.
+      allow get: if isAuthenticated();
       allow write: if isOwner(userId);
 
       // Personagens salvos: só o dono lê e escreve. Cada um é texto pequeno
@@ -67,7 +69,8 @@ service cloud.firestore {
       // Qualquer pessoa logada lê a sala: é assim que o código é conferido ao
       // entrar (o jogador ainda não está na lista de jogadores). A sala só tem
       // nome, código, mestre e situação; fichas e conversa ficam em outro lugar.
-      allow read: if isAuthenticated();
+      // Só "get" (abrir pelo código): ninguém lista as salas para descobrir códigos.
+      allow get: if isAuthenticated();
       
       allow create: if isAuthenticated() && 
         request.resource.data.masterId == request.auth.uid;
@@ -77,18 +80,11 @@ service cloud.firestore {
       
       // Cada um escreve o próprio registro na sala; o mestre, qualquer um.
       match /players/{playerId} {
-        allow read: if isAuthenticated();
+        allow get: if isAuthenticated();
         allow write: if isAuthenticated() &&
           (playerId == request.auth.uid ||
            request.auth.uid == get(/databases/$(database)/documents/rooms/$(roomId)).data.masterId);
       }
-    }
-    
-    match /sheets/{roomId}/{playerId} {
-      allow read: if isAuthenticated() && 
-        (isInRoom(roomId) && (isMaster(get(/databases/$(database)/documents/rooms/$(roomId)).data) || playerId == request.auth.uid));
-      
-      allow write: if isAuthenticated() && playerId == request.auth.uid && isInRoom(roomId);
     }
     
     match /sheets/{roomId}/players/{playerId} {

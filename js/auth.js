@@ -82,7 +82,6 @@ export const AuthSystem = {
 
     try {
       const userCredential = await signInWithEmailAndPassword(auth, fakeEmail, password);
-      console.log("Logado com sucesso:", userCredential.user);
 
       this.currentUser = userCredential.user;
       this.currentNick = userCredential.user.displayName || username;

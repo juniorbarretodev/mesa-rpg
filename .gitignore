@@ -31,3 +31,6 @@ Thumbs.db
 
 # Imagens originais dos mapas antes de importar (tools/maps/importar_mapas.py)
 novos-mapas/
+
+# Configuração local do Claude Code (permissões desta máquina)
+.claude/settings.local.json

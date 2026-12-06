@@ -46,7 +46,6 @@ export const ChatSystem = {
 
     try {
       await push(ref(rtdb, `rooms/${code}/chat`), message);
-      console.log("Mensagem enviada com sucesso para a sala", code);
     } catch (dbError) {
       console.error("Erro de conexão ao banco de dados (Chat):", dbError.message);
       alert("Erro ao enviar mensagem. Verifique sua conexão.");
