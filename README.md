@@ -1,6 +1,28 @@
 # 🎲 Mesa RPG — Mesa Virtual de RPG Online
 
+[![CI](https://github.com/juniorbarretodev/mesa-rpg/actions/workflows/ci.yml/badge.svg)](https://github.com/juniorbarretodev/mesa-rpg/actions/workflows/ci.yml)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES_Modules-f7df1e?logo=javascript&logoColor=black)
+![Firebase](https://img.shields.io/badge/Firebase-Auth_·_Firestore_·_Realtime_DB-ffca28?logo=firebase&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-5-646cff?logo=vite&logoColor=white)
+![Vercel](https://img.shields.io/badge/deploy-Vercel-000?logo=vercel)
+
 Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** controla o mapa, os NPCs e o combate, e os **jogadores** acompanham tudo pelo navegador, com ficha de personagem, chat e rolagem de dados sincronizados.
+
+**▶ Demo:** https://mesa-rpg-olive.vercel.app (crie uma conta com qualquer apelido, crie uma mesa e entre como jogador numa janela anônima, com outro apelido)
+
+![Mesa do mestre em combate: ordem de iniciativa, tabuleiro com heróis e monstros, dados e registro](docs/img/mestre.webp)
+
+> *English summary at the end.*
+
+## 📸 Telas
+
+| Jogador na mesa | Celular |
+| --- | --- |
+| ![Painel do jogador: ficha com vida e mana, vez dele no combate, bandeja de dados](docs/img/jogador.webp) | ![Mesa no celular: grupo, ordem do combate e tabuleiro empilhados](docs/img/celular.webp) |
+
+| Menu do mestre numa peça | Entrada |
+| --- | --- |
+| ![Menu do mestre ao tocar numa peça: quem age, dano, tipo, jogada de ataque](docs/img/menu-peca.webp) | ![Tela de entrada com arte em pixel art de uma taverna](docs/img/entrada.webp) |
 
 ## ✨ Funcionalidades
 
@@ -41,6 +63,10 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 | Autenticação | Firebase Authentication |
 | Dados persistentes (salas, fichas, perfis) | Cloud Firestore |
 | Sincronização em tempo real (chat, mapa, combate, presença) | Firebase Realtime Database |
+| Hospedagem e função de servidor (envio de imagens) | Vercel (site estático + Vercel Function em `api/`) |
+| Imagens (mapas e fotos) | ImgBB, sempre pela função do servidor |
+| Testes | `node --test` (unidade), emulador do Firebase (regras), Playwright (fluxos no navegador) |
+| Integração contínua | GitHub Actions |
 
 ## 📁 Estrutura
 
@@ -51,6 +77,8 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 ├── player.html         # Painel do jogador
 ├── profile.html        # Edição de perfil
 ├── personagens.html    # Meus personagens (criar, editar, exportar, importar)
+├── api/
+│   └── upload.js       # Vercel Function: confere o login e envia a imagem ao ImgBB
 ├── js/
 │   ├── firebase.js     # Inicialização do Firebase (lê variáveis do .env)
 │   ├── auth.js         # Login, cadastro e perfil
@@ -91,6 +119,8 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 │   ├── music.js        # Sintetizador 8-bit (Web Audio)
 │   ├── music-room.js   # Música da mesa sincronizada pelo Realtime Database
 │   ├── assets.js       # Catálogo das imagens (retratos, mapas, ícones)
+│   ├── upload.js       # Envio de imagens: reduz no navegador e manda para /api/upload
+│   ├── image-fit.js    # Contas do envio (tamanho, base64) — funções puras
 │   └── utils.js        # Escape de HTML / renderização segura
 ├── css/                # Estilos por módulo (table.css = disposição da mesa)
 ├── tests/              # Testes automatizados (npm test)
@@ -100,7 +130,10 @@ Plataforma web para jogar RPG de mesa online em tempo real: o **mestre** control
 ├── tools/maps/         # Importa mapas prontos novos (docs/arte/MAPAS_NOVOS.md)
 ├── docs/arte/          # Guia de prompts e catálogo visual do kit de arte
 ├── docs/audio/         # Análise dos sons do portal
-└── firebase/           # Regras de segurança (Firestore, Realtime DB, Storage)
+├── docs/img/           # Capturas de tela do README
+├── docs/historico/     # Instruções da primeira versão (guardadas como registro)
+├── .github/workflows/  # CI: testes, build e regras no emulador
+└── firebase/           # Regras de segurança (Firestore e Realtime Database)
 ```
 
 ## 🚀 Como rodar localmente
@@ -121,7 +154,7 @@ npm run dev
 
 Para gerar a versão de produção: `npm run build` (saída em `dist/`).
 
-Para rodar os testes: `npm test` (usa o executor de testes do próprio Node, sem dependências). As regras de segurança têm testes próprios no emulador do Firebase: `npm run test:regras` (precisa de Java).
+Para rodar os testes: `npm test` (usa o executor de testes do próprio Node, sem dependências). As regras de segurança têm testes próprios no emulador do Firebase: `npm run test:regras` (precisa de Java). O GitHub Actions roda os dois e o build a cada push na `main` e em todo pull request.
 
 ### Testar sem mexer no banco real
 
@@ -132,7 +165,20 @@ npm run emuladores   # num terminal (precisa de Java)
 npm run dev:local    # em outro terminal
 ```
 
-Os dados ficam só na memória do emulador e somem quando ele fecha.
+Os dados ficam só na memória do emulador e somem quando ele fecha. O site local usa as mesmas regras de segurança da produção, então um erro de permissão aparece aqui antes de chegar aos jogadores.
+
+Rodando local não existe a função `/api/upload`; para testar o envio de imagens, ponha uma chave de teste em `VITE_IMGBB_API_KEY` no `.env` (ela só é usada em desenvolvimento e não entra no build).
+
+### Publicar no Vercel
+
+O Vercel reconhece o Vite e a pasta `api/` sozinho. Em **Settings → Environment Variables**, cadastre:
+
+| Variável | Para quê |
+| --- | --- |
+| `VITE_FIREBASE_*` (as do `.env.example`) | Configuração do Firebase no site |
+| `IMGBB_API_KEY` | Chave do ImgBB, usada **só** pela função `api/upload.js` (sem `VITE_`, não vai para o navegador) |
+
+A função usa a `VITE_FIREBASE_API_KEY` (ou `FIREBASE_API_KEY`) para conferir o login de quem envia.
 
 ### Regras de segurança
 
@@ -144,28 +190,46 @@ npm run deploy:regras
 
 Ele lê o projeto do `.env` (`VITE_FIREBASE_PROJECT_ID`), pede o login do Google na primeira vez e publica as regras do Firestore e do Realtime Database. Não precisa instalar a Firebase CLI. Também dá para colar os arquivos no Console do Firebase.
 
-- `firestore.rules`: perfis, salas e fichas
-- `database.rules.json`: chat, mapa, presença e estado de batalha
-- `storage.rules`: uploads de avatares e mapas
+- `firestore.rules`: perfis, salas, fichas e o livro do mestre
+- `database.rules.json`: chat, dados, mapa, presença, combate, pedidos de dano e testes de resistência
 
 ## 🔒 Segurança
 
-- Todo conteúdo enviado por usuários (mensagens, apelidos, nomes de tokens) é escapado antes de ser renderizado, para evitar XSS.
-- As regras do Realtime Database limitam a escrita de cada caminho: só o mestre altera o mapa, cada jogador escreve apenas a própria presença e mensagens de chat não podem ser editadas depois de enviadas.
+- Todo conteúdo enviado por usuários (mensagens, apelidos, nomes de tokens) é escapado antes de ser renderizado, para evitar XSS; os botões da ficha usam `data-*` em vez de montar JavaScript no HTML.
+- **Nenhuma chave de serviço externo no navegador**: o envio de imagens passa pela função `api/upload.js`, que confere o token do Firebase de quem está logado e só então usa a chave do ImgBB, guardada nas variáveis do Vercel.
+- **O mestre é a autoridade da mesa**: o jogador não muda a vida de ninguém; ele cria um pedido (`rooms/{sala}/actions`) e o mestre aplica. Testes de resistência são pedidos pelo mestre e só o alvo responde, uma vez.
+- As regras do Realtime Database limitam cada caminho: só o mestre altera mapa, NPCs, cena e música; o jogador move só a própria peça; o chat aceita só tipos conhecidos e o aviso de "sistema" só vem do mestre; mensagens não podem ser editadas depois de enviadas.
+- No Firestore, salas, jogadores e perfis abrem pelo id, mas **não podem ser listados** (ninguém garimpa códigos de mesa); o jogador não se aprova nem passa da vida máxima, e o mestre só altera vida, escudo, condições, recursos e a conferência.
 - Rolagens não podem ser assinadas em nome de outra pessoa, e o resultado das rolagens secretas do mestre fica num caminho que só ele lê (`masterRolls`).
+- As regras têm testes automatizados no emulador oficial (`tests/regras/`), que rodam no CI.
+
+**Limites conhecidos** (decisões conscientes para uma mesa entre amigos):
+
+- O estado do combate (`battleState`) pode ser escrito por qualquer pessoa presente na mesa, porque cada jogador rola a própria iniciativa e passa a própria vez; a interface só deixa agir na sua vez, mas a regra não confere a ordem.
+- O login usa apelido e senha: por baixo, o apelido vira um e-mail interno do Firebase Authentication, então não há recuperação de senha por e-mail.
+- As imagens enviadas ao ImgBB ficam num endereço público (quem tem o link vê).
+
+## 🧠 Decisões técnicas
+
+- **Sem framework, com ES Modules + Vite (multi-página)**: cada tela é uma página, e a lógica fica em módulos pequenos. O Vite cuida do build e das variáveis de ambiente.
+- **Dois bancos com papéis diferentes**: o Firestore guarda o que precisa durar (perfis, fichas, personagens, bestiário); o Realtime Database cuida do que muda a cada segundo (chat, mapa, combate, presença), com latência menor e transações para dois cliques simultâneos não se atropelarem.
+- **Regras do jogo em funções puras**: acerto contra CA, crítico, testes de resistência, resistência e vulnerabilidade (`rules5e.js`), iniciativa e turnos (`combat-core.js`), notação de dados (`dice-core.js`) não tocam na tela nem no banco. Por isso dá para testar cada regra do D&D 5e isoladamente (91 testes de unidade).
+- **Mestre como autoridade**: em vez de confiar no navegador de cada jogador, o jogador pede e o mestre aplica. Isso deixa as regras de segurança simples e o resultado igual para todos.
+- **Segurança testada, não só escrita**: 19 testes rodam as regras no emulador do Firebase, e o site local usa as mesmas regras da produção.
+- **Leitura limitada em tempo real**: chat e registro de dados assinam só as últimas entradas (`limitToLast`), então uma campanha longa não deixa a mesa lenta.
+- **Áudio sem arquivos de música**: a trilha 8-bit é tocada por um sintetizador em Web Audio a partir de partituras em código, sincronizada pelo relógio do servidor.
 
 ## 🗺️ Próximos passos
 
-- [x] Testes automatizados do modelo de personagem (`tests/character.test.js`)
-- [x] Testes da lógica de dados (`tests/dice-core.test.js`)
-- [x] Testes das condições e do bestiário (`tests/book.test.js`, `tests/condition-state.test.js`)
-- [x] Testes da iniciativa e dos turnos (`tests/combat-core.test.js`)
-- [x] Testes das regras de acerto e dano (`tests/rules5e.test.js`)
-- [x] Testes das ações do NPC e do escudo (`tests/npc-actions.test.js`)
+- [x] Testes automatizados do modelo de personagem, dados, condições, bestiário, iniciativa, regras de acerto e ações do NPC
+- [x] Testes das regras de segurança no emulador e CI no GitHub Actions
+- [x] Layout responsivo para celular
+- [x] Deploy no Vercel com função de servidor para imagens
+- [ ] Atualizar o SDK do Firebase (v10 → v13) para zerar os alertas do `npm audit` (vêm de dependências que o SDK usa só no Node)
+- [ ] Grimório para Mago, Patrulheiro e Aventureiro (hoje caem no do Guerreiro)
 - [ ] Ação Esquivar (atacantes com desvantagem) e proficiência em testes de resistência
 - [ ] Separar o JavaScript embutido nos HTML em módulos
-- [x] Layout responsivo para celular
-- [ ] Deploy com Firebase Hosting a partir de `dist/`
+- [ ] Testes de ponta a ponta (Playwright) no CI
 
 ## 📜 Créditos e licenças
 
@@ -174,3 +238,16 @@ As condições do livro do mestre (`js/conditions.js`) foram traduzidas e resumi
 > This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 A arte em pixel art e os sons foram feitos para este projeto.
+
+---
+
+## 🇬🇧 In English
+
+**Mesa RPG** is a real-time virtual tabletop for playing RPGs in the browser. The game master controls the map, NPCs and combat; players join with a 5-letter code and get a character sheet, dice tray and chat that stay in sync for everyone.
+
+- **Stack:** vanilla JavaScript (ES Modules) + Vite, Firebase Authentication, Cloud Firestore (persistent data) and Realtime Database (live table state), deployed on Vercel with a serverless function for image uploads.
+- **Game rules:** attack rolls vs. AC, critical hits, saving throws, damage resistance/immunity/vulnerability and temporary HP, following the D&D 5e SRD 5.2.1 and written as pure, unit-tested functions.
+- **Security:** the GM is the authority (players request, the GM applies); Firebase security rules are covered by automated tests on the official emulator; third-party API keys never reach the browser.
+- **Quality:** 91 unit tests + 19 security-rule tests running on GitHub Actions; original pixel art, sound effects and an 8-bit soundtrack synthesized with the Web Audio API.
+
+Live demo: https://mesa-rpg-olive.vercel.app
