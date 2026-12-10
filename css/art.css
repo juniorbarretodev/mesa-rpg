@@ -57,14 +57,23 @@ body.page.lobby-bg {
   image-rendering: pixelated;
 }
 
-/* ---------- Tokens ---------- */
-/* seletor duplicado para vencer .map-token.enemy etc., declarados depois nas páginas */
+/* ---------- Peças do tabuleiro ---------- */
+/* Cada casa tem 30px lógicos (1,5 m); a peça ocupa size×size casas e o
+   tamanho vem inline do map.js. Seletores duplicados vencem as regras
+   antigas das páginas (.map-token.enemy etc., declaradas depois). */
+.map-token.map-token {
+  box-sizing: border-box;
+  font-size: 0.8rem;
+}
+
 .map-token.map-token.has-art {
   border: none !important;
   background: transparent !important;
+  border-radius: 0;
   overflow: visible;
 }
 
+/* Retrato redondo (foto do jogador, peças antigas e objetos) */
 .map-token .token-portrait {
   position: absolute;
   inset: 9%;
@@ -84,6 +93,116 @@ body.page.lobby-bg {
   pointer-events: none;
 }
 
+/* Corpo inteiro: a área ocupada fica marcada no chão, a base colorida
+   mostra de que lado a peça está e o personagem fica em pé sobre ela */
+.map-token.has-body::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border: 1px solid color-mix(in srgb, var(--token-color) 55%, transparent);
+  background: color-mix(in srgb, var(--token-color) 12%, transparent);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.map-token .token-base {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 6%;
+  height: 32%;
+  border-radius: 50%;
+  border: 2px solid var(--token-color);
+  background: radial-gradient(ellipse at center,
+    color-mix(in srgb, var(--token-color) 55%, transparent) 0%,
+    color-mix(in srgb, var(--token-color) 20%, transparent) 70%);
+  box-shadow: 0 0 0 1px rgba(20, 18, 38, 0.85), 0 2px 3px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.map-token .token-body {
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  height: 155%;
+  max-width: 135%;
+  width: auto;
+  object-fit: contain;
+  object-position: bottom;
+  transform: translateX(-50%);
+  transform-origin: bottom center;
+  filter: drop-shadow(0 0 1px rgba(20, 18, 38, 0.95)) drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+  transition: transform 0.12s ease;
+}
+
+/* Criaturas grandes já ocupam várias casas: crescem menos para cima */
+.map-token.size-2 .token-body { height: 125%; }
+.map-token.size-3 .token-body,
+.map-token.size-4 .token-body { height: 108%; max-width: 118%; }
+
+.map-token.has-body:hover .token-body,
+.map-token.has-body:focus-visible .token-body {
+  transform: translateX(-50%) scale(1.08);
+}
+
+/* Nome: sempre nas peças dos jogadores; nas outras, ao passar o mouse */
+.map-token .token-name {
+  top: auto;
+  bottom: -13px;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.58rem;
+  line-height: 1.2;
+  padding: 1px 4px;
+  z-index: 3;
+  pointer-events: none;
+}
+.map-token.has-body:not(.player) .token-name { opacity: 0; transition: opacity 0.12s; }
+.map-token.has-body:hover .token-name { opacity: 1; }
+
+/* Vida (só o mestre vê) */
+.map-token .token-hp-bar {
+  position: absolute;
+  left: 12%;
+  bottom: -4px;
+  width: 76%;
+  height: 4px;
+  background: #3a3760;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(20, 18, 38, 0.85);
+  z-index: 2;
+}
+
+/* ✕ para tirar a peça: aparece ao passar o mouse (no toque, fica sempre) */
+.map-token .token-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 16px;
+  height: 16px;
+  background: #c0394f;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 20;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.map-token:hover .token-remove,
+.map-token .token-remove:focus-visible { opacity: 1; }
+@media (hover: none) {
+  .map-token .token-remove { opacity: 1; }
+  .map-token.has-body:not(.player) .token-name { opacity: 1; }
+}
+
 /* ---------- Dados ---------- */
 .dice-btn {
   display: inline-flex;
@@ -99,6 +218,15 @@ body.page.lobby-bg {
 }
 
 /* ---------- Seletor de retrato (criação de NPC) ---------- */
+.portrait-group {
+  grid-column: 1 / -1;
+  font-family: var(--font-ui);
+  font-size: 0.58rem;
+  letter-spacing: 0.5px;
+  color: var(--color-accent-gold);
+  padding: 4px 2px 0;
+}
+
 .portrait-picker {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));

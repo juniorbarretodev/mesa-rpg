@@ -629,7 +629,7 @@
     import { ref as dbRef, onValue as onRtdbValue, set } from "firebase/database";
     import { db, rtdb } from './js/firebase.js';
     import { escapeHtml, formatChatText, safeImageUrl } from './js/utils.js';
-    import { tokenInnerHtml, tokenHasArt, heroPortraitForClass, hpBarHtml } from './js/assets.js';
+    import { tokenInnerHtml, tokenHasArt, heroPortraitForClass, hpBarHtml, cardSrc } from './js/assets.js';
     import { fitMapToWidth } from './js/map-fit.js';
     import { AuthSystem } from './js/auth.js';
     import { RoomSystem } from './js/room.js';
@@ -786,7 +786,7 @@
           }
           box.innerHTML = present.map(t => {
             const conds = conditionsOf(t).map(c => c.rounds ? `${c.name} (${c.rounds}r)` : c.name);
-            const art = safeImageUrl(t.imageUrl || '');
+            const art = cardSrc(safeImageUrl(t.imageUrl || ''));
             return `
               <div class="scene-card scene-${t.type}">
                 ${art ? `<img src="${art}" class="pixel scene-art" alt="">` : `<span class="scene-art" style="background:${escapeHtml(t.color || '#555')}"></span>`}

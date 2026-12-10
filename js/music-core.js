@@ -124,9 +124,10 @@ export function firstStep(position, stepDur, totalSteps) {
 }
 
 // Qual música tocar, pelas escolhas do mestre e pelo estado da mesa
-export function desiredTrack({ mode = 'auto', fixed = null, mapTrack = null, battleActive = false, battleMusic = true } = {}) {
+// battleTrack: 'chefe' nos mapas de chefe (covil do dragão, cripta do lich)
+export function desiredTrack({ mode = 'auto', fixed = null, mapTrack = null, battleActive = false, battleMusic = true, battleTrack = 'batalha' } = {}) {
   if (mode === 'off') return null;
   if (mode === 'fixed') return fixed || null;
-  if (battleActive && battleMusic) return 'batalha';
+  if (battleActive && battleMusic) return battleTrack || 'batalha';
   return mapTrack || null;
 }

@@ -2,7 +2,9 @@ import { ref, set, update, onValue } from "firebase/database";
 import { rtdb } from './firebase.js';
 import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
-import { tokenInnerHtml, tokenHasArt, EmptyStates } from './assets.js';
+import { tokenInnerHtml, tokenHasArt, tokenHasBody, EmptyStates } from './assets.js';
+import { BOARD_W, BOARD_H, CELL, GRID_X, GRID_Y, GRID_COLS, METERS_PER_CELL, pieceSize, footprint, snapToGrid, cornerForCenter, depthFor } from './board-grid.js';
+import { sizeForSrc } from './pieces.js';
 import { tokenConditionsHtml } from './conditions-ui.js';
 import { SoundManager } from './sounds.js';
 import { Vitals } from './vitals.js';
@@ -32,7 +34,7 @@ export const MapSystem = {
   gridCanvas: null,
   gridCtx: null,
   isDrawing: false,
-  gridVisible: false,
+  gridVisible: true,   // a grade aparece por padrão; o mestre liga e desliga para a mesa toda
 
   async initialize(containerId, options = {}) {
     const container = document.getElementById(containerId);
@@ -62,18 +64,19 @@ export const MapSystem = {
     this.drawingCanvas = drawingCanvas;
     this.gridCanvas = gridCanvas;
 
+    // Os canvas têm o tamanho lógico do tabuleiro (800×600); o map-fit escala tudo junto
     const setupCanvas = () => {
-      const wrapper = container.querySelector('.map-wrapper');
-      drawingCanvas.width = wrapper.offsetWidth;
-      drawingCanvas.height = wrapper.offsetHeight;
+      drawingCanvas.width = BOARD_W;
+      drawingCanvas.height = BOARD_H;
       this.drawingCtx = drawingCanvas.getContext('2d');
       this.loadDrawingData();
-      
-      gridCanvas.width = wrapper.offsetWidth;
-      gridCanvas.height = wrapper.offsetHeight;
+
+      gridCanvas.width = BOARD_W;
+      gridCanvas.height = BOARD_H;
       this.gridCtx = gridCanvas.getContext('2d');
       this.renderGrid();
     };
+    setupCanvas();
 
     if (RoomSystem.isMaster) {
       dropZone.addEventListener('dragover', (e) => {
@@ -132,9 +135,6 @@ export const MapSystem = {
       });
 
       this.setupDrawing(drawingCanvas, container.querySelector('.map-wrapper'));
-
-      window.addEventListener('resize', setupCanvas);
-      setTimeout(setupCanvas, 100);
     } else {
       dropZone.style.display = 'none';
     }
@@ -216,7 +216,9 @@ export const MapSystem = {
             this.drawingData = data.drawing;
             this.loadDrawingData();
           }
-          
+
+          this._applyGridFlag(data.grid);
+
           if (data.tokens) {
             this.tokens = data.tokens;
             this.renderTokens();
@@ -246,6 +248,9 @@ export const MapSystem = {
           mapImage.style.display = 'block';
         }
       }
+
+      this.currentMap = { ...this.currentMap, ...data };
+      this._applyGridFlag(data.grid);
 
       // Sem "tokens" = a última peça foi removida: limpa o tabuleiro também
       this.tokens = data.tokens || {};
@@ -348,54 +353,75 @@ export const MapSystem = {
     await this.saveMapData({ drawing: null });
   },
 
+  // Grade de 20×20 casas sobre o mapa quadrado (cada casa = 1,5 m)
   renderGrid() {
     if (!this.gridCtx || !this.gridCanvas) return;
-    
+
     const ctx = this.gridCtx;
-    const width = this.gridCanvas.width;
-    const height = this.gridCanvas.height;
-    const cellSize = Math.min(width, height) / 20;
-    
-    ctx.clearRect(0, 0, width, height);
-    
+    ctx.clearRect(0, 0, this.gridCanvas.width, this.gridCanvas.height);
     if (!this.gridVisible) return;
-    
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+
+    const size = CELL * GRID_COLS;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(20, 18, 38, 0.55)';
     ctx.lineWidth = 1;
-    
-    for (let x = 0; x <= 20; x++) {
-      ctx.beginPath();
-      ctx.moveTo(x * cellSize, 0);
-      ctx.lineTo(x * cellSize, height);
-      ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= GRID_COLS; i++) {
+      const p = i * CELL + 0.5;
+      ctx.moveTo(GRID_X + p, GRID_Y); ctx.lineTo(GRID_X + p, GRID_Y + size);
+      ctx.moveTo(GRID_X, GRID_Y + p); ctx.lineTo(GRID_X + size, GRID_Y + p);
     }
-    
-    for (let y = 0; y <= 20; y++) {
-      ctx.beginPath();
-      ctx.moveTo(0, y * cellSize);
-      ctx.lineTo(width, y * cellSize);
-      ctx.stroke();
+    ctx.stroke();
+    // Linha clara por cima da escura: a grade aparece em mapa claro e escuro
+    ctx.strokeStyle = 'rgba(232, 216, 176, 0.18)';
+    ctx.beginPath();
+    for (let i = 0; i <= GRID_COLS; i++) {
+      const p = i * CELL + 1.5;
+      ctx.moveTo(GRID_X + p, GRID_Y); ctx.lineTo(GRID_X + p, GRID_Y + size);
+      ctx.moveTo(GRID_X, GRID_Y + p); ctx.lineTo(GRID_X + size, GRID_Y + p);
     }
+    ctx.stroke();
+
+    // Escala no canto: uma casa e quanto ela vale
+    const label = `1 casa = ${String(METERS_PER_CELL).replace('.', ',')} m`;
+    ctx.font = '10px "Press Start 2P", monospace';
+    const w = ctx.measureText(label).width + CELL + 18;
+    ctx.fillStyle = 'rgba(20, 18, 38, 0.82)';
+    ctx.fillRect(GRID_X + size + 6, BOARD_H - 26, Math.min(w, GRID_X - 10), 20);
+    ctx.strokeStyle = '#c9a84c';
+    ctx.strokeRect(GRID_X + size + 10.5, BOARD_H - 22.5, 12, 12);
+    ctx.fillStyle = '#e8d8b0';
+    ctx.font = '8px "Press Start 2P", monospace';
+    ctx.fillText(`${String(METERS_PER_CELL).replace('.', ',')} m`, GRID_X + size + 28, BOARD_H - 12);
+    ctx.restore();
   },
 
-  toggleGrid() {
-    this.gridVisible = !this.gridVisible;
+  _applyGridFlag(flag) {
+    const on = flag !== false;
+    if (on === this.gridVisible) return;
+    this.gridVisible = on;
     this.renderGrid();
-    return this.gridVisible;
+    document.dispatchEvent(new CustomEvent('mesa:grid', { detail: on }));
   },
 
-  // Ponto do mapa (em pixels lógicos 800×600) onde o evento aconteceu,
-  // descontando a escala do mapa. Usado para a peça cair onde foi solta.
-  pointFromEvent(e) {
+  // O mestre liga e desliga a grade para a mesa toda
+  async toggleGrid() {
+    const on = !this.gridVisible;
+    this.gridVisible = on;
+    this.renderGrid();
+    const code = RoomSystem.currentRoomCode;
+    if (code && RoomSystem.isMaster) await update(ref(rtdb, `rooms/${code}/map`), { grid: on });
+    return on;
+  },
+
+  // Canto da peça (em pixels lógicos 800×600) para ela cair, encaixada
+  // na casa, com o centro onde o evento aconteceu. Desconta a escala do mapa.
+  pointFromEvent(e, size = 1) {
     const layer = document.getElementById('tokensLayer');
     if (!layer || e.clientX == null) return {};
     const rect = layer.getBoundingClientRect();
     const scale = rect.width / layer.offsetWidth || 1;
-    const half = 25; // a peça tem 50px; centraliza no cursor
-    return {
-      x: Math.round(Math.max(0, Math.min(layer.offsetWidth - 50, (e.clientX - rect.left) / scale - half))),
-      y: Math.round(Math.max(0, Math.min(layer.offsetHeight - 50, (e.clientY - rect.top) / scale - half)))
-    };
+    return cornerForCenter((e.clientX - rect.left) / scale, (e.clientY - rect.top) / scale, size);
   },
 
   async addToken(tokenData) {
@@ -403,6 +429,9 @@ export const MapSystem = {
     if (!code) return null;
 
     const tokenId = `token_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    // Tamanho pela peça do catálogo (dragão ancião = 4×4 casas), se não vier outro
+    const size = pieceSize({ size: tokenData.size ?? sizeForSrc(tokenData.imageUrl) });
+    const at = snapToGrid(tokenData.x ?? GRID_X + 9 * CELL, tokenData.y ?? 9 * CELL, size);
     const token = {
       id: tokenId,
       name: tokenData.name || 'Token',
@@ -414,7 +443,10 @@ export const MapSystem = {
       color: tokenData.color || this.getDefaultColor(tokenData.type),
       imageUrl: tokenData.imageUrl || null,
       visible: tokenData.visible !== false,
-      ...tokenData
+      ...tokenData,
+      size,
+      x: at.x,
+      y: at.y
     };
 
     await set(ref(rtdb, `rooms/${code}/map/tokens/${tokenId}`), token);
@@ -471,12 +503,18 @@ export const MapSystem = {
       const canMove = RoomSystem.isMaster ||
         (token.type === TokenTypes.PLAYER && token.ownerId === AuthSystem.currentUser?.uid);
       
+      const size = pieceSize(token);
+      const side = footprint(size);
       const tokenEl = document.createElement('div');
-      tokenEl.className = `map-token ${token.type}`;
+      tokenEl.className = `map-token ${token.type} size-${size}`;
       tokenEl.id = token.id;
       tokenEl.style.cssText = `
         left: ${token.x}px;
         top: ${token.y}px;
+        width: ${side}px;
+        height: ${side}px;
+        z-index: ${depthFor(token)};
+        --token-color: ${token.color || '#8a7f9a'};
         border-color: ${token.color};
         background-color: ${token.imageUrl ? 'transparent' : token.color + '33'};
         ${token.visible === false ? 'opacity: 0.45;' : ''}
@@ -484,19 +522,11 @@ export const MapSystem = {
 
       tokenEl.innerHTML = tokenInnerHtml(token);
       if (tokenHasArt(token)) tokenEl.classList.add('has-art');
+      if (tokenHasBody(token)) tokenEl.classList.add('has-body');
 
       if (token.hpMax > 0 && RoomSystem.isMaster) {
         const hpBar = document.createElement('div');
         hpBar.className = 'token-hp-bar';
-        hpBar.style.cssText = `
-          position: absolute;
-          bottom: -8px;
-          left: 0;
-          width: 100%;
-          height: 4px;
-          background: #3a3760;
-          border-radius: 2px;
-        `;
         const hpFill = document.createElement('div');
         hpFill.style.cssText = `
           width: ${(token.hp / token.hpMax) * 100}%;
@@ -527,12 +557,7 @@ export const MapSystem = {
         // X removal button
         const removeBtn = document.createElement('div');
         removeBtn.className = 'token-remove';
-        removeBtn.style.cssText = `
-          position:absolute;top:-6px;right:-6px;width:18px;height:18px;
-          background:#c0394f;color:white;border-radius:50%;display:flex;align-items:center;
-          justify-content:center;font-size:11px;cursor:pointer;z-index:20;
-          border:1px solid rgba(255,255,255,0.3);line-height:1;
-        `;
+        removeBtn.title = `Tirar ${token.name} do tabuleiro`;
         removeBtn.textContent = '\u2715';
         removeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -575,8 +600,10 @@ export const MapSystem = {
       const dy = (e.clientY - drag.startY) / scale;
       if (!drag.moved && Math.hypot(dx, dy) < 3) return; // toque parado = clique
       drag.moved = true;
-      element.style.left = `${Math.max(0, Math.min(parent.offsetWidth - 50, drag.x + dx))}px`;
-      element.style.top = `${Math.max(0, Math.min(parent.offsetHeight - 50, drag.y + dy))}px`;
+      const side = footprint(pieceSize(token));
+      element.style.left = `${Math.max(0, Math.min(parent.offsetWidth - side, drag.x + dx))}px`;
+      element.style.top = `${Math.max(0, Math.min(parent.offsetHeight - side, drag.y + dy))}px`;
+      element.style.zIndex = 60; // a peça arrastada passa por cima das outras
     });
 
     const finish = (e) => {
@@ -589,8 +616,11 @@ export const MapSystem = {
         if (RoomSystem.isMaster) (window.MasterSystem?.actOn ? window.MasterSystem.actOn(token) : this.showTokenEditor(token));
         return;
       }
-      const newX = parseInt(element.style.left);
-      const newY = parseInt(element.style.top);
+      // Solta encaixada na casa mais próxima
+      const { x: newX, y: newY } = snapToGrid(parseInt(element.style.left), parseInt(element.style.top), pieceSize(token));
+      element.style.left = `${newX}px`;
+      element.style.top = `${newY}px`;
+      element.style.zIndex = depthFor({ ...token, y: newY });
       if (newX !== token.x || newY !== token.y) {
         this.moveToken(token.id, newX, newY);
         token.x = newX;
@@ -632,6 +662,13 @@ export const MapSystem = {
           </select>
         </div>`}
         <div class="form-group">
+          <label for="tokenSize">Tamanho no tabuleiro</label>
+          <select id="tokenSize">
+            ${[[1, '1×1 casa: pequeno ou médio'], [2, '2×2 casas: grande'], [3, '3×3 casas: enorme'], [4, '4×4 casas: imenso']]
+              .map(([n, l]) => `<option value="${n}" ${pieceSize(token) === n ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
           <label>
             <input type="checkbox" id="tokenVisible" ${token.visible ? 'checked' : ''}>
             Visível para jogadores
@@ -657,7 +694,8 @@ export const MapSystem = {
 
       // Vida e nome vão para a fonte (ficha ou card do NPC); a peça é espelhada
       const hasSource = await Vitals.writeForToken(token, vitals);
-      const tokenUpdates = { ...vitals, visible: document.getElementById('tokenVisible').checked };
+      const size = pieceSize({ size: document.getElementById('tokenSize').value });
+      const tokenUpdates = { ...vitals, visible: document.getElementById('tokenVisible').checked, size, ...snapToGrid(token.x, token.y, size) };
       if (!isPlayer) tokenUpdates.type = document.getElementById('tokenType').value;
       if (hasSource) { delete tokenUpdates.hp; delete tokenUpdates.hpMax; }
       await this.updateToken(token.id, tokenUpdates);

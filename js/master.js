@@ -9,7 +9,9 @@ import { SoundManager } from './sounds.js';
 import { escapeHtml, safeImageUrl } from './utils.js';
 import { ChatSystem } from './chat.js';
 import { ATTRIBUTES, modifier, formatMod, rollNotation, normalizeCharacter, describeChanges } from './character.js';
-import { Portraits, PortraitGroupsByAlignment, heroPortraitForClass, hpBarHtml } from './assets.js';
+import { heroPortraitForClass, hpBarHtml } from './assets.js';
+import { PIECE_GROUPS, piecesInGroup, pieceById, pieceBySrc, cardSrc } from './pieces.js';
+import { npcSheetFor } from './npc-sheets.js';
 import { conditionsOf, statusNames, tickConditions } from './condition-state.js';
 import { conditionBadgesHtml, openConditionsModal } from './conditions-ui.js';
 import { openDefensesModal, defensesSummary } from './defenses-modal.js';
@@ -479,9 +481,8 @@ export const MasterSystem = {
         <div class="portrait-picker" id="_npcPortraits">
           <button type="button" class="portrait-option selected" data-src="" data-label="" title="Sem retrato"
             style="color:#b8a888;font-size:0.65rem;">—</button>
-          ${(PortraitGroupsByAlignment[type] || ['npcs', 'enemies', 'objects'])
-            .flatMap(group => Portraits[group])
-            .map(p => `<button type="button" class="portrait-option" data-src="${p.src}" data-label="${escapeHtml(p.label)}" title="${escapeHtml(p.label)}"><img src="${p.src}" alt="${escapeHtml(p.label)}"></button>`)
+          ${PIECE_GROUPS.map(g => `<span class="portrait-group">${escapeHtml(g.label)}</span>`
+            + piecesInGroup(g.id).map(p => `<button type="button" class="portrait-option" data-src="${p.src}" data-label="${escapeHtml(p.label)}" data-piece="${p.id}" title="${escapeHtml(p.label)}"><img src="${p.card}" alt="${escapeHtml(p.label)}" loading="lazy"></button>`).join(''))
             .join('')}
         </div>
 
@@ -517,13 +518,24 @@ export const MasterSystem = {
       const ac    = parseInt(modal.querySelector('#_npcAc').value, 10);
 
       modal.remove();
-      this._createNpc(type, name, hp, hpMax, imageUrl, Number.isFinite(ac) ? { ac: Math.max(0, Math.min(40, ac)) } : {});
+      const piece = pieceById(picked?.dataset.piece);
+      this._createNpc(type, name, hp, hpMax, imageUrl, {
+        ...(piece ? { size: piece.size } : {}),
+        ...(Number.isFinite(ac) ? { ac: Math.max(0, Math.min(40, ac)) } : {})
+      });
     });
 
     modal.querySelectorAll('.portrait-option').forEach(opt => {
       opt.addEventListener('click', () => {
         modal.querySelectorAll('.portrait-option').forEach(o => o.classList.remove('selected'));
         opt.classList.add('selected');
+        // Peça com ficha pronta: já preenche vida e CA (o mestre pode mudar)
+        const sheet = npcSheetFor(opt.dataset.piece);
+        if (sheet) {
+          modal.querySelector('#_npcHp').value = sheet.hpMax;
+          modal.querySelector('#_npcHpMax').value = sheet.hpMax;
+          if (sheet.ac != null) modal.querySelector('#_npcAc').value = sheet.ac;
+        }
       });
     });
 
@@ -567,21 +579,25 @@ export const MasterSystem = {
     }
   },
 
-  // Peça da caixa do kit: objeto vira só peça; inimigo e NPC ganham card em cena
-  // (a vida fica no card, como os outros NPCs) e já caem no tabuleiro.
+  // Peça da caixa: objeto vira só peça; personagem ganha card em cena
+  // (a vida fica no card, como os outros NPCs), já com a ficha pronta
+  // (js/npc-sheets.js), e cai no tabuleiro no tamanho certo.
   async placeKitPiece(piece, at = {}) {
-    if (piece.group === 'objects') {
+    const p = pieceById(piece?.id) || pieceBySrc(piece?.src)
+      || { id: null, label: piece?.label || 'Peça', src: piece?.src, size: 1, align: piece?.group === 'enemies' ? 'hostile' : 'neutral', object: piece?.group === 'objects' };
+    if (p.object) {
       await MapSystem.addToken({
-        name: piece.label, type: TokenTypes.OBJECT, hp: 0, hpMax: 0,
-        imageUrl: piece.src, color: '#8a7f9a', ...at
+        name: p.label, type: TokenTypes.OBJECT, hp: 0, hpMax: 0,
+        imageUrl: p.src, color: '#8a7f9a', size: p.size || 1, ...at
       });
       SoundManager.playTokenPlace();
       return;
     }
-    const alignment = piece.group === 'enemies' ? 'hostile' : 'neutral';
-    const base = piece.label.toLowerCase();
-    const hp = this.npcTemplates.find(t => base.startsWith(t.name.toLowerCase()))?.hp || 10;
-    const npc = await this._createNpc(alignment, piece.label, hp, hp, piece.src);
+    const sheet = npcSheetFor(p.id);
+    const legacyHp = this.npcTemplates.find(t => p.label.toLowerCase().startsWith(t.name.toLowerCase()))?.hp;
+    const hp = sheet?.hpMax || legacyHp || 10;
+    const { hpMax: _h, ...extra } = sheet || {};
+    const npc = await this._createNpc(p.align || 'neutral', p.label, hp, hp, p.src, { ...extra, size: p.size || 1 });
     if (npc) await this.placeNpc(npc, at);
   },
 
@@ -595,6 +611,7 @@ export const MasterSystem = {
       color: npc.color,
       imageUrl: npc.imageUrl || null,
       npcCardId: npc.id,
+      ...(npc.size ? { size: npc.size } : {}),
       status: npc.status || '—',
       conditions: conditionsOf(npc),
       ...at
@@ -629,7 +646,7 @@ export const MasterSystem = {
       <button data-action="remove" class="icon-btn" title="Remover" style="position:absolute;top:2px;right:2px;">✕</button>
       <button data-action="save-model" class="icon-btn npc-save-model" title="Guardar no bestiário" aria-label="Guardar ${escapeHtml(npc.name)} no bestiário" style="position:absolute;top:2px;right:22px;">★</button>
 
-      ${npc.imageUrl ? `<img class="npc-card-portrait" src="${safeImageUrl(npc.imageUrl)}" alt="" style="color:${color};">` : ''}
+      ${npc.imageUrl ? `<img class="npc-card-portrait" src="${escapeHtml(cardSrc(safeImageUrl(npc.imageUrl)))}" alt="" style="color:${color};">` : ''}
 
       <!-- nome -->
       <div style="font-family:var(--font-ui);font-size:0.72rem;color:${color};
@@ -653,7 +670,7 @@ export const MasterSystem = {
           <button data-action="hp-minus" class="btn btn-xs btn-danger">−</button>
           <input data-action="hp-input" type="number"
             value="${npc.hp}" min="0" max="${npc.hpMax}"
-            style="width:36px;text-align:center;background:#141226;border:1px solid #8f7a3f;
+            style="width:44px;text-align:center;background:#141226;border:1px solid #8f7a3f;
                    color:#e8d8b0;border-radius:2px;padding:2px;font-size:0.75rem;">
           <span data-action="hpmax-display" style="color:#8a7f9a;font-size:0.7rem;flex-shrink:0;">/${npc.hpMax}</span>
           ${npc.tempHp ? `<span class="temp-hp" title="Escudo (vida temporária)">🛡️${npc.tempHp}</span>` : ''}
@@ -671,7 +688,7 @@ export const MasterSystem = {
         <button data-action="hpmax-minus" class="btn btn-xs btn-secondary">−</button>
         <input data-action="hpmax-input" type="number"
           value="${npc.hpMax}" min="1"
-          style="width:36px;text-align:center;background:#141226;border:1px solid #8f7a3f;
+          style="width:44px;text-align:center;background:#141226;border:1px solid #8f7a3f;
                  color:#e8d8b0;border-radius:2px;padding:2px;font-size:0.65rem;">
         <button data-action="hpmax-plus" class="btn btn-xs btn-secondary">+</button>
       </div>
@@ -882,18 +899,21 @@ export const MasterSystem = {
 
   async handleMapDrop(e) {
     e.preventDefault();
+    // O centro da peça cai onde foi solta (peça grande ocupa mais casas)
     const at = MapSystem.pointFromEvent(e);
 
     const npcCardData = e.dataTransfer.getData('npcCard');
     if (npcCardData) {
       const dragged = JSON.parse(npcCardData);
-      await this.placeNpc(this.npcCards?.[dragged.id] || dragged, at); // vida mais recente
+      const npc = this.npcCards?.[dragged.id] || dragged; // vida mais recente
+      await this.placeNpc(npc, MapSystem.pointFromEvent(e, npc.size || pieceBySrc(npc.imageUrl)?.size || 1));
       return;
     }
 
     const kitData = e.dataTransfer.getData('kitPiece');
     if (kitData) {
-      await this.placeKitPiece(JSON.parse(kitData), at);
+      const piece = JSON.parse(kitData);
+      await this.placeKitPiece(piece, MapSystem.pointFromEvent(e, pieceById(piece.id)?.size || 1));
       return;
     }
 

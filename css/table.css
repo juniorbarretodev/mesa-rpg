@@ -755,6 +755,23 @@
 .book-map-pick span { padding: 2px 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .book-map-del { position: absolute; top: 2px; right: 2px; background: rgba(20, 18, 38, 0.85); }
 
+/* Grupos que abrem e fecham (mapas e peças) */
+.book-group { border-top: 1px solid var(--color-border); padding: 4px 0; }
+.book-group:first-child { border-top: none; }
+.book-group > summary {
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  letter-spacing: 0.5px;
+  color: var(--color-accent-gold);
+  padding: 4px 2px;
+  list-style-position: inside;
+}
+.book-group > summary:hover, .book-group > summary:focus-visible { color: var(--color-accent-gold-light); }
+.book-group > summary .text-muted { font-size: 0.6rem; margin-left: 4px; }
+.book-group > .book-maps, .book-group > .kit-grid { margin: 4px 0 6px; }
+#kitSearch { margin-bottom: 6px; }
+
 /* Caixa de peças do kit */
 .kit-grid {
   display: grid;
@@ -775,7 +792,18 @@
   touch-action: manipulation;
 }
 .kit-piece:hover, .kit-piece:focus-visible { border-color: var(--color-accent-gold); color: var(--color-text-primary); }
-.kit-piece img { width: 40px; height: 40px; image-rendering: pixelated; object-fit: contain; }
+.kit-piece { position: relative; }
+.kit-piece img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; background: #141226; }
+.kit-size {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 0 2px;
+  font-size: 0.5rem;
+  font-weight: normal;
+  color: var(--color-bg-primary);
+  background: var(--color-accent-gold);
+}
 .kit-piece span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Listas (peças em jogo, bestiário) */
@@ -1061,3 +1089,8 @@
   .combat-actions { width: 100%; }
   .combat-actions .btn { flex: 1 1 auto; }
 }
+
+/* Vida de 3 ou 4 dígitos (dragões, lich) cabe no card: sem as setinhas do campo */
+[data-action="hp-input"], [data-action="hpmax-input"] { -moz-appearance: textfield; appearance: textfield; }
+[data-action="hp-input"]::-webkit-inner-spin-button, [data-action="hp-input"]::-webkit-outer-spin-button,
+[data-action="hpmax-input"]::-webkit-inner-spin-button, [data-action="hpmax-input"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
