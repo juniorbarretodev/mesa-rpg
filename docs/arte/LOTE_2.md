@@ -194,7 +194,7 @@ Autumn: foliage in orange, red and yellow, fallen leaves covering the road and t
 ## 3. Personagens (prontos)
 
 Corpo inteiro no tabuleiro; o "cartão" (lista de peças, ficha, livro do mestre) é um zoom no rosto do mesmo desenho.
-Cada folha tem 6 personagens. Os originais estão guardados localmente em `novas-pecas/` (pasta fora do GitHub).
+Cada folha tem 6 personagens. Os originais (como saíram do gerador) estão em [`folhas/`](folhas/).
 
 | Folha (arquivo) | Personagens | Fundo |
 |---|---|---|
