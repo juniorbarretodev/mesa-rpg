@@ -286,6 +286,8 @@ Troque a descrição do cenário nos prompts acima:
 Seis mapas novos (cemitério, porto, templo, salão do trono, pântano e acampamento), com prompts
 prontos e um script que coloca a imagem no portal: veja [`MAPAS_NOVOS.md`](MAPAS_NOVOS.md).
 
+Lote 2 (mais seis mapas, variações dos atuais e doze retratos de NPC): veja [`LOTE_2.md`](LOTE_2.md).
+
 ---
 
 ## 7. Texturas (tiles repetíveis)

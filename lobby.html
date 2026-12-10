@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/art.css">
   <link rel="icon" type="image/png" href="/img/brand/favicon.png">
+  <meta name="theme-color" content="#141226">
+  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/responsive.css">
 </head>
@@ -153,7 +155,6 @@
       try {
         // ESSENCIAL: Participar da sala para popular o RoomSystem.currentRoomCode e RoomSystem.isMaster
         await RoomSystem.joinRoom(roomCode);
-        console.log("Entrou na sala com sucesso:", roomCode);
         
         // Atualiza UI inicial após confirmação do cargo
         const isMaster = RoomSystem.isMaster;
@@ -175,7 +176,6 @@
 
         // Atualiza UI de Perfil no Lobby
         const profile = await AuthSystem.getUserProfile();
-        console.log("[Lobby] Perfil carregado:", profile);
         if (profile) {
           document.getElementById('yourNick').textContent = profile.nick || AuthSystem.currentNick;
           if (profile.avatarUrl) {
@@ -192,10 +192,8 @@
             document.getElementById('roomStatus').textContent = room.status === 'waiting' ? 'Aguardando' : room.status;
             
             if (room.status === 'playing') {
-              console.log("[Lobby] Sessão iniciada! Verificando isMaster:", RoomSystem.isMaster);
               
               const target = RoomSystem.isMaster ? `master.html?code=${roomCode}` : `player.html?code=${roomCode}`;
-              console.log("[Lobby] Redirecionando para:", target);
               
               // Pequeno delay para garantir que o estado local do RoomSystem esteja sincronizado
               setTimeout(() => {

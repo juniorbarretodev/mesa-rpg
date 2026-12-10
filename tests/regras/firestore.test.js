@@ -6,7 +6,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, collection, getDocs } from 'firebase/firestore';
 
 const ROOM = 'DRAGO';
 let env;
@@ -44,6 +44,18 @@ test('quem não está logado não lê nada', async () => {
   const db = env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(db, 'rooms', ROOM)));
   await assertFails(getDoc(doc(db, 'sheets', ROOM, 'players', 'lia')));
+});
+
+test('abre sala, jogador e perfil pelo id, mas não lista (não dá para garimpar códigos)', async () => {
+  const db = as('kael');
+  await assertSucceeds(getDoc(doc(db, 'rooms', ROOM)));
+  await assertSucceeds(getDoc(doc(db, 'rooms', ROOM, 'players', 'lia')));
+  await assertSucceeds(getDoc(doc(db, 'users', 'lia')));
+  await assertFails(getDocs(collection(db, 'rooms')));
+  await assertFails(getDocs(collection(db, 'rooms', ROOM, 'players')));
+  await assertFails(getDocs(collection(db, 'users')));
+  // A lista de fichas da mesa continua (faixa do grupo e iniciativa)
+  await assertSucceeds(getDocs(collection(as('lia'), 'sheets', ROOM, 'players')));
 });
 
 test('ninguém escreve o registro de outro jogador, só o mestre', async () => {

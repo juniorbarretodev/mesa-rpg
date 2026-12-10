@@ -11,7 +11,9 @@ const EMU_PROJECT = 'demo-mesa-rpg';
 const firebaseConfig = useEmulators ? {
   apiKey: 'demo-chave-local-emulador',
   authDomain: `${EMU_PROJECT}.firebaseapp.com`,
-  databaseURL: `http://127.0.0.1:9000?ns=${EMU_PROJECT}`,
+  // O emulador aplica database.rules.json só no banco padrão "<projeto>-default-rtdb";
+  // outro nome teria regras abertas e o teste local não pegaria erro de permissão.
+  databaseURL: `http://127.0.0.1:9000?ns=${EMU_PROJECT}-default-rtdb`,
   projectId: EMU_PROJECT,
   appId: 'demo-app'
 } : {

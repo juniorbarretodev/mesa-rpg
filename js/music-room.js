@@ -3,6 +3,7 @@
 // rooms/{sala}/music = { mode, fixed, battle, track, startedAt }
 //   mode      'auto' (pelo mapa) | 'fixed' (uma faixa escolhida) | 'off'
 //   battle    true: no modo automático, toca "Lâminas Cruzadas" durante a batalha
+//             ("Fúria Ancestral" nos mapas de chefe: covil do dragão e cripta do lich)
 //   track     a faixa que está tocando (ou null)
 //   startedAt hora do servidor em que a faixa começou (para todos ouvirem juntos)
 //
@@ -12,7 +13,7 @@ import { ref, onValue, set, serverTimestamp } from 'firebase/database';
 import { rtdb } from './firebase.js';
 import { MusicPlayer, compiledTrack } from './music.js';
 import { desiredTrack, loopPosition } from './music-core.js';
-import { musicForMap } from './assets.js';
+import { musicForMap, battleTrackForMap } from './assets.js';
 
 export const MusicRoom = {
   code: null,
@@ -89,7 +90,8 @@ export const MusicRoom = {
     const next = { ...this.settings, ...changes };
     const track = desiredTrack({
       mode: next.mode, fixed: next.fixed, mapTrack: this.mapTrack,
-      battleActive: this.battleActive, battleMusic: next.battle
+      battleActive: this.battleActive, battleMusic: next.battle,
+      battleTrack: battleTrackForMap(this.mapUrl)
     });
     const cur = this.state || {};
     const same = cur.track === track && cur.mode === next.mode

@@ -11,7 +11,7 @@ import { weaponAttackBonus, spellAttackBonus, spellSaveDC, RESOLVE_LABEL, SAVE_A
 const DAMAGE_OPTIONS = [['', '—'], ...Object.entries(DAMAGE_TYPES)];
 import { escapeHtml, safeImageUrl } from './utils.js';
 import { heroPortraitForClass } from './assets.js';
-import { uploadImage } from './upload.js';
+import { uploadImage, AVATAR_SIDE } from './upload.js';
 
 const LISTS = {
   attacks: {
@@ -237,7 +237,7 @@ export function mountCharacterEditor(container, character, { onChange = () => {}
     if (!file) return;
     msg.textContent = 'Enviando foto...';
     try {
-      state.avatarUrl = await uploadImage(file);
+      state.avatarUrl = await uploadImage(file, { maxSide: AVATAR_SIDE });
       render();
       changed();
     } catch (err) {

@@ -5,7 +5,7 @@ import {
   compileTrack, loopPosition, firstStep, desiredTrack
 } from '../js/music-core.js';
 import { TRACKS, TRACK_BY_ID } from '../js/music-tracks.js';
-import { PresetMaps, musicForMap } from '../js/assets.js';
+import { PresetMaps, musicForMap, battleTrackForMap } from '../js/assets.js';
 
 test('notas viram números MIDI e frequências', () => {
   assert.equal(noteToMidi('A4'), 69);
@@ -77,6 +77,7 @@ test('escolha da música: mapa, batalha, fixa e silêncio', () => {
   assert.equal(desiredTrack({ mapTrack: 'taverna' }), 'taverna');
   assert.equal(desiredTrack({ mapTrack: 'taverna', battleActive: true }), 'batalha');
   assert.equal(desiredTrack({ mapTrack: 'taverna', battleActive: true, battleMusic: false }), 'taverna');
+  assert.equal(desiredTrack({ mapTrack: 'dragao', battleActive: true, battleTrack: 'chefe' }), 'chefe');
   assert.equal(desiredTrack({ mode: 'fixed', fixed: 'templo', battleActive: true }), 'templo');
   assert.equal(desiredTrack({ mode: 'off', mapTrack: 'taverna' }), null);
   assert.equal(desiredTrack({ mapTrack: null }), null);
@@ -88,4 +89,7 @@ test('cada mapa pronto tem uma música que existe', () => {
   assert.equal(musicForMap('https://mesa.exemplo/img/maps/caverna.png?v=2'), 'caverna');
   assert.equal(musicForMap('https://i.ibb.co/abc/meu-mapa.png'), null);
   assert.equal(musicForMap(null), null);
+  assert.equal(battleTrackForMap('/img/maps/covil-dragao.png'), 'chefe');
+  assert.equal(battleTrackForMap('/img/maps/taverna.png'), 'batalha');
+  assert.ok(TRACK_BY_ID.chefe);
 });

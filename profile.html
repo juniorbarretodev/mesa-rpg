@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/art.css">
   <link rel="icon" type="image/png" href="/img/brand/favicon.png">
+  <meta name="theme-color" content="#141226">
+  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/responsive.css">
 </head>
@@ -34,7 +36,7 @@
                 <span id="avatarPlaceholder">?</span>
               </div>
               <div class="file-input-wrapper">
-                <button type="button" class="btn btn-secondary">Alterar Foto (imgBB)</button>
+                <button type="button" class="btn btn-secondary">Alterar foto</button>
                 <input type="file" id="avatarInput" accept="image/*">
               </div>
               <p class="text-muted text-center" style="font-size: 0.85rem;">
@@ -73,9 +75,8 @@
   <script type="module">
     import { AuthSystem } from './js/auth.js';
     import { SoundManager } from './js/sounds.js';
-
-    const IMGBB_API_KEY = '00e4e8b63e8248b4e584774dad7cff00'; // Fallback se não houver no env
-    const IMGBB_URL = 'https://api.imgbb.com/1/upload';
+    import { uploadImage, AVATAR_SIDE } from './js/upload.js';
+    import { safeImageUrl } from './js/utils.js';
 
     async function init() {
       await AuthSystem.waitForInitialization();
@@ -106,8 +107,10 @@
     }
 
     function updateAvatarPreview(url) {
+      const safe = safeImageUrl(url);
+      if (!safe) return;
       const preview = document.getElementById('avatarPreview');
-      preview.innerHTML = `<img src="${url}" alt="Avatar">`;
+      preview.innerHTML = `<img src="${safe}" alt="Avatar">`;
     }
 
     document.getElementById('avatarInput').addEventListener('change', async (e) => {
@@ -119,27 +122,13 @@
       saveBtn.textContent = 'Enviando imagem...';
 
       try {
-        const formData = new FormData();
-        formData.append('key', IMGBB_API_KEY);
-        formData.append('image', file);
-
-        const response = await fetch(IMGBB_URL, {
-          method: 'POST',
-          body: formData
-        });
-
-        const data = await response.json();
-        if (data.success) {
-          const imageUrl = data.data.url;
-          updateAvatarPreview(imageUrl);
-          window.pendingAvatarUrl = imageUrl;
-          SoundManager.playConfirm();
-        } else {
-          throw new Error('Falha no upload');
-        }
+        const imageUrl = await uploadImage(file, { maxSide: AVATAR_SIDE });
+        updateAvatarPreview(imageUrl);
+        window.pendingAvatarUrl = imageUrl;
+        SoundManager.playConfirm();
       } catch (err) {
         SoundManager.playError();
-        alert('Erro ao carregar imagem no imgBB. Verifique sua chave API.');
+        alert(err.message || 'Não foi possível enviar a imagem.');
         console.error(err);
       } finally {
         saveBtn.disabled = false;

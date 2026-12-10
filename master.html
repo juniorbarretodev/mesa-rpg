@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/art.css">
   <link rel="icon" type="image/png" href="/img/brand/favicon.png">
+  <meta name="theme-color" content="#141226">
+  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="css/map.css">
   <style>
     .master-layout {
@@ -469,7 +471,7 @@
               <button class="btn btn-secondary btn-sm" id="toggleGridBtn">Grade</button>
             </div>
             <h4 class="book-sub">Mapas prontos</h4>
-            <div class="book-maps" id="presetMaps"></div>
+            <div id="presetMaps"></div>
             <h4 class="book-sub">Meus mapas</h4>
             <div class="book-maps" id="myMaps"></div>
             <p class="book-hint text-muted">Toda imagem enviada fica aqui para as próximas mesas.</p>
@@ -502,7 +504,8 @@
         <div class="book-pane hidden" data-pane="pecas" role="tabpanel">
           <div class="panel">
             <h3 class="panel-title">Caixa de peças</h3>
-            <p class="book-hint text-muted">Arraste para o tabuleiro ou toque para pôr no centro. Inimigos e NPCs ganham card em cena.</p>
+            <p class="book-hint text-muted">Arraste para o tabuleiro ou toque para pôr no centro. Personagens ganham card em cena, já com a ficha.</p>
+            <input type="search" class="input" id="kitSearch" placeholder="Procurar peça (ex.: dragão, saci)" aria-label="Procurar peça">
             <div id="kitBox"></div>
           </div>
           <div class="panel">
@@ -650,7 +653,6 @@
         }
         });
 
-        console.log("[Master] Inicializando Chat e Batalha...");
         ChatSystem.subscribeToChat(roomCode, renderChat);
         DiceTray.mount(document.getElementById('diceTray'), { isMaster: true });
 
@@ -681,7 +683,6 @@
         chatInput.placeholder = "Digite sua mensagem...";
         document.getElementById('chatSendBtn').disabled = false;
 
-        console.log("[Master] Sistemas prontos!");
 
       } catch (error) {
         console.error("[Master] Erro crítico na inicialização:", error);
@@ -754,9 +755,15 @@
       fileInput.click();
     });
 
-    document.getElementById('toggleGridBtn').addEventListener('click', () => {
-      MapSystem.toggleGrid();
-    });
+    // Grade de casas (1 casa = 1,5 m): o mestre liga e desliga para a mesa toda
+    const gridBtn = document.getElementById('toggleGridBtn');
+    const showGridState = (on) => {
+      gridBtn.setAttribute('aria-pressed', String(on));
+      gridBtn.textContent = on ? 'Grade: ligada' : 'Grade: desligada';
+    };
+    showGridState(MapSystem.gridVisible);
+    document.addEventListener('mesa:grid', (e) => showGridState(e.detail));
+    gridBtn.addEventListener('click', async () => showGridState(await MapSystem.toggleGrid()));
 
     document.getElementById('toggleBattleBtn').addEventListener('click', () => CombatSystem.call());
 

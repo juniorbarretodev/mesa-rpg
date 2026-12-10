@@ -1,5 +1,8 @@
 # 🗺️ Mapas novos: prompts e importação
 
+> **Lote 2** (10 mapas novos, como mansão do vampiro, rio amazônico e navio pirata,
+> variações dos mapas atuais e 84 personagens): veja [`LOTE_2.md`](LOTE_2.md).
+
 Seis mapas prontos novos, cada um com a sua música já composta (`js/music-tracks.js`).
 Gere as imagens no Gemini (ou em outro gerador), salve com o nome indicado e rode um comando.
 

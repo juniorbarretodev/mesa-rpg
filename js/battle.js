@@ -167,7 +167,7 @@ export const BattleSystem = {
     const absorbed = shield?.absorbed ? ` (o escudo absorveu ${shield.absorbed})` : '';
     await ChatSystem.sendMessage(heal
       ? `💚 **${myName}** recuperou ${diff} de vida (${after}/${sheet.hpMax}).`
-      : `🩸 **${myName}** sofreu ${diff} de dano${absorbed} (${after}/${sheet.hpMax}).`, 'system');
+      : `🩸 **${myName}** sofreu ${diff} de dano${absorbed} (${after}/${sheet.hpMax}).`, 'battle');
   },
 
   async _requestAction({ target, amount, heal, ability, myName, res = {}, hitRoll = null }) {

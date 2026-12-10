@@ -206,7 +206,7 @@ export const CombatSystem = {
         canEndTurn(cur, me, { isMaster: this.isMaster }) ? advanceTurn(cur, { expectedTurn: expected }) : null);
       if (s) {
         const round = s.round > (this.state?.round || 0) && s.turn === s.order[0] ? ` **Rodada ${s.round}.**` : '';
-        await ChatSystem.sendMessage(`⏭️${round} Vez de **${s.entries[s.turn].name}**.`, 'system');
+        await ChatSystem.sendMessage(`⏭️${round} Vez de **${s.entries[s.turn].name}**.`, 'initiative');
       }
     } finally {
       this._busy = false;

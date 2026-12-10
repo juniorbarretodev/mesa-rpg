@@ -6,7 +6,7 @@
 // A rolagem secreta deixa no registro público só "o mestre rolou em segredo",
 // com o mesmo id; o resultado fica fora de rooms/, que qualquer conta pode ler.
 
-import { ref, push, set, onValue } from 'firebase/database';
+import { ref, push, set, onValue, query, orderByChild, limitToLast } from 'firebase/database';
 import { rtdb } from './firebase.js';
 import { AuthSystem } from './auth.js';
 import { RoomSystem } from './room.js';
@@ -65,9 +65,11 @@ export const DiceLog = {
       callback(list);
     };
 
-    const offs = [onValue(ref(rtdb, `rooms/${code}/dice`), (snap) => { publicRolls = snap.val() || {}; emit(); })];
+    // Só as últimas rolagens: o registro cresce a sessão inteira
+    const latest = (path) => query(ref(rtdb, path), orderByChild('timestamp'), limitToLast(MAX_ENTRIES));
+    const offs = [onValue(latest(`rooms/${code}/dice`), (snap) => { publicRolls = snap.val() || {}; emit(); })];
     if (RoomSystem.isMaster) {
-      offs.push(onValue(ref(rtdb, `masterRolls/${code}`), (snap) => { secretRolls = snap.val() || {}; emit(); }));
+      offs.push(onValue(latest(`masterRolls/${code}`), (snap) => { secretRolls = snap.val() || {}; emit(); }));
     }
     return () => offs.forEach(off => off());
   }

@@ -3,10 +3,6 @@ import {
   setDoc,
   getDoc,
   updateDoc,
-  collection,
-  query,
-  where,
-  getDocs,
   serverTimestamp,
   onSnapshot
 } from "firebase/firestore";
@@ -97,11 +93,6 @@ export const RoomSystem = {
     const avatarUrl = globalProfile?.avatarUrl || '';
     const nick = globalProfile?.nick || AuthSystem.currentNick || user.displayName || 'Jogador';
 
-    console.group(`[RoomSystem] Entrando na sala: ${upperCode}`);
-    console.log('User UID:', user.uid);
-    console.log('Room Master ID:', roomData.masterId);
-    console.log('Coincidem?', roomData.masterId === user.uid);
-    console.groupEnd();
 
     this.currentRoom = roomData;
     this.currentRoomCode = upperCode;

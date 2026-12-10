@@ -15,7 +15,9 @@ import { RoomSystem } from './room.js';
 import { MapSystem } from './map.js';
 import { MasterSystem } from './master.js';
 import { SoundManager } from './sounds.js';
-import { Portraits, PresetMaps } from './assets.js';
+import { PresetMaps, MAP_GROUPS } from './assets.js';
+import { PIECE_GROUPS, piecesInGroup, searchPieces, cardSrc } from './pieces.js';
+import { GRID_X, CELL } from './board-grid.js';
 import { SRD_ATTRIBUTION, SRD_CHANGES, searchConditions } from './conditions.js';
 import { escapeHtml, safeImageUrl } from './utils.js';
 import { ALIGN_LABEL, modelFromNpc } from './bestiary.js';
@@ -76,7 +78,15 @@ export const MasterBook = {
   // ---------- Mapa ----------
   _mountMaps() {
     const preset = this.root.querySelector('#presetMaps');
-    preset.innerHTML = PresetMaps.map(m => this._mapButton(m.src, m.label, null, TRACK_BY_ID[m.music]?.name)).join('');
+    // Mapas por grupo; o grupo do mapa em uso abre sozinho
+    const groups = MAP_GROUPS.map(g => ({ ...g, maps: PresetMaps.filter(m => m.group === g.id) }));
+    const loose = PresetMaps.filter(m => !MAP_GROUPS.some(g => g.id === m.group));
+    if (loose.length) groups.push({ id: 'outros', label: 'Outros', maps: loose });
+    preset.innerHTML = groups.filter(g => g.maps.length).map((g, i) => `
+      <details class="book-group" data-map-group="${g.id}"${i === 0 ? ' open' : ''}>
+        <summary>${escapeHtml(g.label)} <span class="text-muted">${g.maps.length}</span></summary>
+        <div class="book-maps">${g.maps.map(m => this._mapButton(m.src, m.label, null, TRACK_BY_ID[m.music]?.name)).join('')}</div>
+      </details>`).join('');
     this.root.querySelector('[data-pane="mapa"]').addEventListener('click', async (e) => {
       const del = e.target.closest('[data-map-del]');
       if (del) { e.stopPropagation(); await this.forgetMap(del.dataset.mapDel); return; }
@@ -159,18 +169,34 @@ export const MasterBook = {
 
   // ---------- Peças ----------
   _mountKit() {
-    const groups = [['enemies', 'Inimigos'], ['npcs', 'NPCs'], ['objects', 'Objetos']];
     const box = this.root.querySelector('#kitBox');
-    box.innerHTML = groups.map(([g, title]) => `
-      <h4 class="book-sub">${title}</h4>
-      <div class="kit-grid">
-        ${Portraits[g].map(p => `
-          <button type="button" class="kit-piece" draggable="true"
-            data-kit='${escapeHtml(JSON.stringify({ group: g, label: p.label, src: p.src }))}'
-            title="${escapeHtml(p.label)}">
-            <img src="${p.src}" alt="" draggable="false"><span>${escapeHtml(p.label)}</span>
-          </button>`).join('')}
-      </div>`).join('');
+    const search = this.root.querySelector('#kitSearch');
+    const pieceBtn = (p) => `
+          <button type="button" class="kit-piece${p.size > 1 ? ' is-big' : ''}" draggable="true"
+            data-kit='${escapeHtml(JSON.stringify({ id: p.id }))}'
+            title="${escapeHtml(p.label)}${p.size > 1 ? ` (${p.size}×${p.size} casas)` : ''}">
+            <img src="${p.card}" alt="" draggable="false" loading="lazy"><span>${escapeHtml(p.label)}</span>
+            ${p.size > 1 ? `<b class="kit-size" aria-hidden="true">${p.size}×${p.size}</b>` : ''}
+          </button>`;
+    const render = () => {
+      const q = search?.value.trim();
+      if (q) {
+        const found = searchPieces(q);
+        box.innerHTML = found.length
+          ? `<div class="kit-grid">${found.map(pieceBtn).join('')}</div>`
+          : '<p class="text-muted book-empty">Nenhuma peça com esse nome.</p>';
+        return;
+      }
+      box.innerHTML = PIECE_GROUPS.map(g => {
+        const list = piecesInGroup(g.id);
+        return `<details class="book-group" data-kit-group="${g.id}">
+          <summary>${escapeHtml(g.label)} <span class="text-muted">${list.length}</span></summary>
+          <div class="kit-grid">${list.map(pieceBtn).join('')}</div>
+        </details>`;
+      }).join('');
+    };
+    search?.addEventListener('input', render);
+    render();
 
     box.addEventListener('dragstart', (e) => {
       const el = e.target.closest('[data-kit]');
@@ -178,12 +204,12 @@ export const MasterBook = {
       e.dataTransfer.setData('kitPiece', el.dataset.kit);
       e.dataTransfer.effectAllowed = 'copy';
     });
-    // Toque/clique: põe no centro do tabuleiro (celular não tem arrastar-e-soltar nativo)
+    // Toque/clique: põe perto do centro do mapa (celular não tem arrastar-e-soltar nativo)
     box.addEventListener('click', (e) => {
       const el = e.target.closest('[data-kit]');
       if (!el) return;
-      const jitter = () => Math.round((Math.random() - 0.5) * 60);
-      MasterSystem.placeKitPiece(JSON.parse(el.dataset.kit), { x: 375 + jitter(), y: 275 + jitter() });
+      const jitter = () => Math.round((Math.random() - 0.5) * 4) * CELL;
+      MasterSystem.placeKitPiece(JSON.parse(el.dataset.kit), { x: GRID_X + 9 * CELL + jitter(), y: 9 * CELL + jitter() });
     });
 
     // Lista "No tabuleiro": reage às peças (evento disparado pelo MapSystem)
@@ -301,7 +327,7 @@ export const MasterBook = {
     const items = this.bestiary.filter(m => !q || m.name.toLowerCase().includes(q));
     list.innerHTML = items.length ? items.map(m => `
       <li class="book-item book-model" style="--accent:${m.alignment === 'hostile' ? '#c0394f' : m.alignment === 'friendly' ? '#4f9f5f' : '#d08a2c'}">
-        ${m.imageUrl ? `<img class="book-model-img" src="${safeImageUrl(m.imageUrl)}" alt="">` : ''}
+        ${m.imageUrl ? `<img class="book-model-img" src="${escapeHtml(cardSrc(safeImageUrl(m.imageUrl)))}" alt="">` : ''}
         <div class="book-model-info">
           <span class="book-item-name">${escapeHtml(m.name)}</span>
           <span class="text-muted book-item-meta">${ALIGN_LABEL[m.alignment] || 'NPC'} · ${m.hpMax} PV${m.ac != null ? ` · CA ${m.ac}` : ''}${m.initMod ? ` · Init ${m.initMod > 0 ? '+' : ''}${m.initMod}` : ''}</span>

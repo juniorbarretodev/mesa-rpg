@@ -19,14 +19,11 @@ export const SheetSystem = {
         return null;
       }
 
-      console.log(`[SheetSystem] Carregando ficha para sala ${roomCode}, usuário ${user.uid}...`);
       const sheetRef = doc(db, 'sheets', roomCode, 'players', user.uid);
       
-      console.log("[SheetSystem] Buscando documento no Firestore...");
       const sheetSnap = await getDoc(sheetRef);
 
       if (sheetSnap.exists()) {
-        console.log("[SheetSystem] Ficha encontrada!");
         this.currentSheet = { id: sheetSnap.id, ...sheetSnap.data() };
         return this.currentSheet;
       }
@@ -40,10 +37,8 @@ export const SheetSystem = {
         return this.currentSheet;
       }
 
-      console.log("[SheetSystem] Ficha não existe. Buscando Perfil Global...");
       // Se não existir ficha na sala, busca os dados Globais do Perfil
       const globalProfile = await AuthSystem.getUserProfile();
-      console.log("[SheetSystem] Perfil global carregado:", globalProfile);
 
       const defaultSheet = {
         ...toRoomSheet(normalizeCharacter({
@@ -58,10 +53,8 @@ export const SheetSystem = {
         updatedAt: serverTimestamp()
       };
 
-      console.log("[SheetSystem] Criando nova ficha na sala...");
       await setDoc(sheetRef, defaultSheet);
       this.currentSheet = { id: user.uid, ...defaultSheet };
-      console.log("[SheetSystem] Ficha inicializada com sucesso!");
       return this.currentSheet;
     } catch (error) {
       console.error("[SheetSystem] Erro ao carregar/criar ficha:", error);
