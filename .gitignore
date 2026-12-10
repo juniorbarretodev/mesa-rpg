@@ -36,3 +36,4 @@ novas-pecas/
 
 # Configuração local do Claude Code (permissões desta máquina)
 .claude/settings.local.json
+__pycache__/
