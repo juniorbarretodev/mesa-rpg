@@ -136,6 +136,9 @@ body.page.lobby-bg {
   transition: transform 0.12s ease;
 }
 
+/* Dragões animados: o <picture> não vira caixa, a imagem se posiciona como as outras */
+.map-token picture { display: contents; }
+
 /* Criaturas grandes já ocupam várias casas: crescem menos para cima */
 .map-token.size-2 .token-body { height: 125%; }
 .map-token.size-3 .token-body,

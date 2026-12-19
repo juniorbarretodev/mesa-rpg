@@ -3,7 +3,7 @@
 // então '/img/...' funciona tanto em desenvolvimento quanto no build.
 
 import { escapeHtml, safeImageUrl } from './utils.js';
-import { isBodyArt, cardSrc } from './pieces.js';
+import { isBodyArt, cardSrc, animSrc } from './pieces.js';
 
 const IMG = '/img';
 
@@ -169,8 +169,14 @@ export function tokenInnerHtml(token) {
   }
 
   if (isBodyArt(portrait)) {
+    const body = `<img class="token-body" src="${portrait}" alt="" draggable="false">`;
+    // Peça animada (dragões): o navegador usa o WebP animado, mas fica com o
+    // desenho parado se a pessoa pediu menos movimento no sistema
+    const anim = animSrc(portrait);
     return '<span class="token-base" aria-hidden="true"></span>'
-         + `<img class="token-body" src="${portrait}" alt="" draggable="false">`;
+         + (anim
+           ? `<picture><source srcset="${anim}" type="image/webp" media="(prefers-reduced-motion: no-preference)">${body}</picture>`
+           : body);
   }
 
   const frame = TokenFrames[token.type] || TokenFrames.npc;
