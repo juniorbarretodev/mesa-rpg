@@ -192,6 +192,16 @@ export function cardSrc(url) {
   return m ? `${ROOT}/cartao/${m[1]}.png` : url;
 }
 
+// Peças que se mexem no tabuleiro: WebP animado em anim/<id>.webp, gerado por
+// tools/tokens/animar_dragoes.py a partir de docs/arte/animacoes/dragoes.mp4.
+// O cartão continua parado.
+const ANIMATED = new Set(['dragao-vermelho', 'dragao-dourado', 'dragao-negro', 'dragao-azul', 'dragao-prateado', 'dracolich']);
+
+export function animSrc(url) {
+  const m = pathOf(url).match(/^\/img\/pecas\/corpo\/([a-z0-9-]+)\.png$/);
+  return m && ANIMATED.has(m[1]) ? `${ROOT}/anim/${m[1]}.webp` : '';
+}
+
 // Tamanho sugerido (casas de lado) pela imagem da peça
 export function sizeForSrc(url) {
   return pieceBySrc(url)?.size || 1;

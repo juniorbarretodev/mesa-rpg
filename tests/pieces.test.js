@@ -50,3 +50,16 @@ test('busca sem acento e sem maiúscula', () => {
   assert.deepEqual(searchPieces('mula').map(p => p.id), ['mula-sem-cabeca']);
   assert.equal(searchPieces('').length, PIECES.length);
 });
+
+test('só os dragões anciões e o dracolich têm animação', async () => {
+  const { animSrc } = await import('../js/pieces.js');
+  assert.equal(animSrc('/img/pecas/corpo/dragao-vermelho.png'), '/img/pecas/anim/dragao-vermelho.webp');
+  assert.equal(animSrc('https://mesa.example/img/pecas/corpo/dracolich.png?v=2'), '/img/pecas/anim/dracolich.webp');
+  assert.equal(animSrc('/img/pecas/corpo/dragao-jovem.png'), '');
+  assert.equal(animSrc('/img/pecas/corpo/ogro.png'), '');
+  assert.equal(animSrc('/img/pecas/cartao/dragao-azul.png'), '');
+  assert.equal(animSrc(''), '');
+  for (const id of ['dragao-vermelho', 'dragao-dourado', 'dragao-negro', 'dragao-azul', 'dragao-prateado', 'dracolich']) {
+    assert.ok(existsSync(`public${animSrc(`/img/pecas/corpo/${id}.png`)}`), id);
+  }
+});
