@@ -50,4 +50,5 @@ if (useEmulators && app) {
   connectDatabaseEmulator(rtdb, '127.0.0.1', 9000);
   console.info('Firebase: usando os emuladores locais (projeto de teste, nada vai para o banco real).');
 }
+export const APP_INTERNAL_DOMAIN = import.meta.env.VITE_APP_INTERNAL_DOMAIN || 'rpgapp.internal';
 export const firebaseInitialized = isConfigValid;

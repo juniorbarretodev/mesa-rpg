@@ -7,7 +7,6 @@ import {
 } from "firebase/auth";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db, firebaseInitialized } from './firebase.js';
-import { nickToEmail, shouldTryLegacy, LEGACY_LOGIN_DOMAIN } from './login-email.js';
 
 const checkInit = () => {
   if (!firebaseInitialized) {
@@ -32,23 +31,7 @@ export const AuthSystem = {
   },
 
   generateFakeEmail(username) {
-    return nickToEmail(username);
-  },
-
-  // Entra pelo domínio novo; se a conta não estiver lá, tenta o antigo
-  // (contas criadas antes da migração). Se nenhum servir, devolve o erro
-  // do domínio novo, como antes.
-  async _signIn(username, password) {
-    try {
-      return await signInWithEmailAndPassword(auth, nickToEmail(username), password);
-    } catch (error) {
-      if (!shouldTryLegacy(error)) throw error;
-      try {
-        return await signInWithEmailAndPassword(auth, nickToEmail(username, LEGACY_LOGIN_DOMAIN), password);
-      } catch {
-        throw error;
-      }
-    }
+    return `${username.toLowerCase().trim()}@mesarpg.com`;
   },
 
   // Salva/garante o perfil no Firestore (cria se não existir para evitar 404)
@@ -95,8 +78,10 @@ export const AuthSystem = {
 
   async login(username, password) {
     checkInit();
+    const fakeEmail = this.generateFakeEmail(username);
+
     try {
-      const userCredential = await this._signIn(username, password);
+      const userCredential = await signInWithEmailAndPassword(auth, fakeEmail, password);
 
       this.currentUser = userCredential.user;
       this.currentNick = userCredential.user.displayName || username;
